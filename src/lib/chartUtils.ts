@@ -57,11 +57,7 @@ export const chartColors = {
     fill: "fill-fuchsia-500",
     text: "text-fuchsia-500",
   },
-} as const satisfies {
-  [color: string]: {
-    [key in ColorUtility]: string;
-  };
-};
+} as const satisfies Record<string, Record<ColorUtility, string>>;
 
 export type AvailableChartColorsKeys = keyof typeof chartColors;
 
@@ -108,10 +104,10 @@ export const getYAxisDomain = (
 // Tremor Raw hasOnlyOneValueForKey [v0.1.0]
 
 export function hasOnlyOneValueForKey(
-  array: any[],
+  array: Record<string, unknown>[],
   keyToCheck: string,
 ): boolean {
-  const val: any[] = [];
+  const val: unknown[] = [];
 
   for (const obj of array) {
     if (Object.prototype.hasOwnProperty.call(obj, keyToCheck)) {

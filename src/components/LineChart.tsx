@@ -14,9 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type {
-  AxisDomain,
-} from "recharts/types/util/types";
+import type { AxisDomain } from "recharts/types/util/types";
 
 import {
   AvailableChartColors,
@@ -25,50 +23,22 @@ import {
   getColorClassName,
   getYAxisDomain,
 } from "~/lib/chartUtils";
+import type {
+  ChartDataPoint,
+  DotClickData,
+  ActiveDot,
+  RechartsPayloadItem,
+} from "~/lib/chartTypes";
 import { cn } from "~/lib/utils";
 
-//#region Shape
-function renderShape(
-  props: any,
-  activeBar: any | undefined,
-  activeLegend: string | undefined,
-  layout: string,
-) {
-  const { fillOpacity, name, payload, value } = props;
-  let { x, width, y, height } = props;
-
-  if (layout === "horizontal" && height < 0) {
-    y += height;
-    height = Math.abs(height); // height must be a positive number
-  } else if (layout === "vertical" && width < 0) {
-    x += width;
-    width = Math.abs(width); // width must be a positive number
-  }
-
-  return (
-    <circle
-      cx={x}
-      cy={y}
-      r={5}
-      opacity={
-        activeBar || (activeLegend && activeLegend !== name)
-          ? 0.3
-          : fillOpacity
-      }
-    />
-  );
-}
-
 //#region Tooltip
-type TooltipProps = Pick<ChartTooltipProps, "active" | "payload" | "label">;
-
 type PayloadItem = {
   category: string;
   value: number;
   index: string;
   color: AvailableChartColorsKeys;
   type?: string;
-  payload: any;
+  payload: ChartDataPoint;
 };
 
 interface ChartTooltipProps {
@@ -84,7 +54,7 @@ const ChartTooltip = ({
   label,
   valueFormatter,
 }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
+  if (active && payload?.length) {
     return (
       <div
         className={cn(
@@ -157,7 +127,7 @@ type BaseEventProps = {
 type LineChartEventProps = BaseEventProps | null | undefined;
 
 interface LineChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
+  data: ChartDataPoint[];
   index: string;
   categories: string[];
   colors?: AvailableChartColorsKeys[];
@@ -196,8 +166,6 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
       showGridLines = true,
       yAxisWidth = 56,
       intervalType = "equidistantPreserveStart",
-      showTooltip = true,
-      showLegend = true,
       autoMinValue = false,
       minValue,
       maxValue,
@@ -205,16 +173,13 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
       connectNulls = false,
       className,
       onValueChange,
-      enableLegendSlider = false,
       tickGap = 5,
       xAxisLabel,
       yAxisLabel,
       ...other
     } = props;
-    const paddingValue =
-      (!showXAxis && !showYAxis) || (startEndOnly && !showYAxis) ? 0 : 20;
-    const [legendHeight, setLegendHeight] = React.useState(60);
-    const [activeDot, setActiveDot] = React.useState<any | undefined>(
+
+    const [activeDot, setActiveDot] = React.useState<ActiveDot | undefined>(
       undefined,
     );
     const [activeLegend, setActiveLegend] = React.useState<
@@ -225,13 +190,13 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
     const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue);
     const hasOnValueChange = !!onValueChange;
 
-    function onDotClick(itemData: any, event: React.MouseEvent) {
+    function onDotClick(itemData: DotClickData, event: React.MouseEvent) {
       event.stopPropagation();
 
       if (!hasOnValueChange) return;
       if (
         (itemData.index === activeDot?.index &&
-          itemData.dataKey === activeDot?.dataKey) ??
+          itemData.dataKey === activeDot?.dataKey) ||
         (hasOnValueChange && activeDot)
       ) {
         setActiveDot(undefined);
@@ -239,29 +204,14 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
       } else {
         setActiveDot({
           index: itemData.index,
-          dataKey: itemData.dataKey,
+          dataKey: String(itemData.dataKey),
         });
         onValueChange?.({
           eventType: "dot",
-          categoryClicked: itemData.dataKey,
+          categoryClicked: String(itemData.dataKey),
           ...itemData.payload,
         });
       }
-    }
-
-    function onCategoryClick(dataKey: string) {
-      if (!hasOnValueChange) return;
-      if (dataKey === activeLegend && !activeDot) {
-        setActiveLegend(undefined);
-        onValueChange?.(null);
-      } else {
-        setActiveLegend(dataKey);
-        onValueChange?.({
-          eventType: "category",
-          categoryClicked: dataKey,
-        });
-      }
-      setActiveDot(undefined);
     }
 
     return (
@@ -303,7 +253,9 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
               tick={{ transform: "translate(0, 6)" }}
               ticks={
                 startEndOnly
-                  ? [data[0]?.[index], data[data.length - 1]?.[index]]
+                  ? ([data[0]?.[index], data[data.length - 1]?.[index]].filter(
+                      (v) => v != null,
+                    ) as number[] | string[])
                   : undefined
               }
               fill=""
@@ -370,13 +322,11 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                 <ChartTooltip
                   active={active}
                   payload={
-                    payload?.map((payloadItem: any) => ({
+                    payload?.map((payloadItem: RechartsPayloadItem) => ({
                       category: payloadItem.dataKey,
                       value: payloadItem.value,
-                      index: payloadItem.payload[index],
-                      color: categoryColors.get(
-                        payloadItem.dataKey,
-                      ) as AvailableChartColorsKeys,
+                      index: String(payloadItem.payload[index] ?? ""),
+                      color: categoryColors.get(payloadItem.dataKey) ?? "gray",
                       type: payloadItem.type,
                       payload: payloadItem.payload,
                     })) ?? []
@@ -389,67 +339,64 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
             {categories.map((category) => (
               <Line
                 className={cn(
-                  getColorClassName(
-                    categoryColors.get(category) as AvailableChartColorsKeys,
-                    "stroke",
-                  ),
+                  getColorClassName(categoryColors.get(category) ?? "gray", "stroke"),
                 )}
                 strokeOpacity={
                   activeDot || (activeLegend && activeLegend !== category)
                     ? 0.3
                     : 1
                 }
-                activeDot={(props: any) => {
+                activeDot={(props: unknown) => {
+                  const dotProps = props as DotClickData;
                   const {
-                    cx: cnCoord,
-                    cy: cyCoord,
-                    stroke,
-                    strokeLinecap,
-                    strokeLinejoin,
-                    strokeWidth,
+                    cx = 0,
+                    cy = 0,
+                    stroke = "",
+                    strokeLinecap = "round",
+                    strokeLinejoin = "round",
+                    strokeWidth = 2,
                     dataKey,
-                  } = props;
+                  } = dotProps;
                   return (
                     <Dot
                       className={cn(
                         "stroke-white dark:stroke-gray-950",
                         onValueChange ? "cursor-pointer" : "",
                         getColorClassName(
-                          categoryColors.get(
-                            dataKey,
-                          ) as AvailableChartColorsKeys,
+                          categoryColors.get(String(dataKey)) ?? "gray",
                           "fill",
                         ),
                       )}
-                      cx={cnCoord}
-                      cy={cyCoord}
+                      cx={cx}
+                      cy={cy}
                       r={5}
                       fill=""
                       stroke={stroke}
-                      strokeLinecap={strokeLinecap}
-                      strokeLinejoin={strokeLinejoin}
+                      strokeLinecap={strokeLinecap as "round" | "butt" | "square"}
+                      strokeLinejoin={strokeLinejoin as "round" | "miter" | "bevel"}
                       strokeWidth={strokeWidth}
-                      onClick={(_, event) => onDotClick(props, event)}
+                      onClick={(_, event) => onDotClick(dotProps, event)}
                     />
                   );
                 }}
-                dot={(props: any) => {
+                dot={(props: unknown) => {
+                  const dotProps = props as DotClickData;
                   const {
-                    stroke,
-                    strokeLinecap,
-                    strokeLinejoin,
-                    strokeWidth,
-                    cx: cnCoord,
-                    cy: cyCoord,
+                    stroke = "",
+                    strokeLinecap = "round",
+                    strokeLinejoin = "round",
+                    strokeWidth = 2,
+                    cx = 0,
+                    cy = 0,
                     dataKey,
                     index: itemIndex,
-                  } = props;
+                  } = dotProps;
 
                   if (
                     (hasOnValueChange || activeDot || activeLegend) &&
                     !(
                       activeDot?.index === itemIndex &&
-                      activeDot?.dataKey === dataKey
+                      activeDot?.dataKey === String(dataKey)
                     )
                   ) {
                     return <React.Fragment key={itemIndex}></React.Fragment>;
@@ -458,21 +405,19 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                   return (
                     <Dot
                       key={itemIndex}
-                      cx={cnCoord}
-                      cy={cyCoord}
+                      cx={cx}
+                      cy={cy}
                       r={5}
                       stroke={stroke}
                       fill=""
-                      strokeLinecap={strokeLinecap}
-                      strokeLinejoin={strokeLinejoin}
+                      strokeLinecap={strokeLinecap as "round" | "butt" | "square"}
+                      strokeLinejoin={strokeLinejoin as "round" | "miter" | "bevel"}
                       strokeWidth={strokeWidth}
                       className={cn(
                         "stroke-white dark:stroke-gray-950",
                         onValueChange ? "cursor-pointer" : "",
                         getColorClassName(
-                          categoryColors.get(
-                            dataKey,
-                          ) as AvailableChartColorsKeys,
+                          categoryColors.get(String(dataKey)) ?? "gray",
                           "fill",
                         ),
                       )}
@@ -502,5 +447,3 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
 LineChart.displayName = "LineChart";
 
 export { LineChart, type LineChartProps };
-
-

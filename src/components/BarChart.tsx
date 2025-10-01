@@ -23,11 +23,17 @@ import {
   getColorClassName,
   getYAxisDomain,
 } from "~/lib/chartUtils";
+import type {
+  ChartDataPoint,
+  BarClickData,
+  ActiveBar,
+  RechartsPayloadItem,
+  LegendPayloadItem,
+  ShapeProps,
+} from "~/lib/chartTypes";
 import { cn } from "~/lib/utils";
 
 //#region Tooltip
-type TooltipProps = Pick<ChartTooltipProps, "active" | "payload" | "label">;
-
 type PayloadItem = {
   category: string;
   value: number;
@@ -50,7 +56,7 @@ const ChartTooltip = ({
   label,
   valueFormatter,
 }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
+  if (active && payload?.length) {
     return (
       <div
         className={cn(
@@ -123,7 +129,7 @@ type BaseEventProps = {
 type BarChartEventProps = BaseEventProps | null | undefined;
 
 interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
-  data: Record<string, any>[];
+  data: ChartDataPoint[];
   index: string;
   categories: string[];
   colors?: AvailableChartColorsKeys[];
@@ -165,7 +171,6 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       showGridLines = true,
       yAxisWidth = 56,
       intervalType = "equidistantPreserveStart",
-      showTooltip = true,
       showLegend = true,
       autoMinValue = false,
       minValue,
@@ -184,10 +189,8 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       ...other
     } = props;
 
-    const paddingValue =
-      (!showXAxis && !showYAxis) || (startEndOnly && !showYAxis) ? 0 : 20;
     const [legendHeight, setLegendHeight] = React.useState(60);
-    const [activeBar, setActiveBar] = React.useState<any | undefined>(
+    const [activeBar, setActiveBar] = React.useState<ActiveBar | undefined>(
       undefined,
     );
     const [activeLegend, setActiveLegend] = React.useState<string | undefined>(
@@ -199,27 +202,35 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
     const hasOnValueChange = !!onValueChange;
     const stacked = type === "stacked" || type === "percent";
 
-    function onBarClick(data: any, _: any, event: React.MouseEvent) {
+    function onBarClick(
+      barData: BarClickData,
+      itemIndex: number,
+      event: React.MouseEvent,
+    ) {
       event.stopPropagation();
 
       if (!hasOnValueChange) return;
+      
+      const index = barData.index ?? itemIndex;
+      const key = barData.key ?? String(itemIndex);
+      
       if (
-        (data.index === activeBar?.index && data.key === activeBar?.key) ??
+        (index === activeBar?.index && key === activeBar?.key) ||
         (hasOnValueChange && activeBar)
       ) {
         setActiveLegend(undefined);
         setActiveBar(undefined);
         onValueChange?.(null);
       } else {
-        setActiveLegend(data.key);
+        setActiveLegend(key);
         setActiveBar({
-          index: data.index,
-          key: data.key,
+          index,
+          key,
         });
         onValueChange?.({
           eventType: "bar",
-          categoryClicked: data.key,
-          ...data.payload,
+          categoryClicked: key,
+          ...barData.payload,
         });
       }
     }
@@ -289,11 +300,13 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               axisLine={false}
               minTickGap={tickGap}
               {...(layout !== "vertical"
-                ? {
+                  ? {
                     dataKey: index,
                     interval: startEndOnly ? "preserveStartEnd" : intervalType,
                     ticks: startEndOnly
-                      ? [data[0]?.[index], data[data.length - 1]?.[index]]
+                      ? ([data[0]?.[index], data[data.length - 1]?.[index]].filter(
+                          (v) => v != null,
+                        ) as number[] | string[])
                       : undefined,
                   }
                 : {
@@ -342,7 +355,9 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                     type: "category",
                     interval: startEndOnly ? "preserveStartEnd" : intervalType,
                     ticks: startEndOnly
-                      ? [data[0]?.[index], data[data.length - 1]?.[index]]
+                      ? ([data[0]?.[index], data[data.length - 1]?.[index]].filter(
+                          (v) => v != null,
+                        ) as number[] | string[])
                       : undefined,
                   })}
             >
@@ -369,13 +384,11 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 <ChartTooltip
                   active={active}
                   payload={
-                    payload?.map((payloadItem: any) => ({
+                    payload?.map((payloadItem: RechartsPayloadItem) => ({
                       category: payloadItem.dataKey,
                       value: payloadItem.value,
-                      index: payloadItem.payload[index],
-                      color: categoryColors.get(
-                        payloadItem.dataKey,
-                      ) as AvailableChartColorsKeys,
+                      index: String(payloadItem.payload[index] ?? ""),
+                      color: categoryColors.get(payloadItem.dataKey) ?? "gray",
                       type: payloadItem.type,
                       payload: payloadItem.payload,
                     })) ?? []
@@ -391,7 +404,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 height={legendHeight}
                 content={({ payload }) =>
                   ChartLegend(
-                    { payload: payload as any },
+                    { payload: payload as LegendPayloadItem[] },
                     categoryColors,
                     setLegendHeight,
                     activeLegend,
@@ -408,10 +421,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             {categories.map((category) => (
               <Bar
                 className={cn(
-                  getColorClassName(
-                    categoryColors.get(category) as AvailableChartColorsKeys,
-                    "fill",
-                  ),
+                  getColorClassName(categoryColors.get(category) ?? "gray", "fill"),
                   onValueChange ? "cursor-pointer" : "",
                 )}
                 key={category}
@@ -421,10 +431,14 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 stackId={stacked ? "stack" : undefined}
                 isAnimationActive={true}
                 fill=""
-                shape={(props: any) =>
-                  renderShape(props, activeBar, activeLegend, layout)
+                shape={(props: unknown) =>
+                  renderShape(props as ShapeProps, activeBar, activeLegend, layout)
                 }
-                onClick={onBarClick as any}
+                onClick={(data, index, event) => {
+                  if (data && typeof data === 'object' && 'payload' in data) {
+                    onBarClick(data as unknown as BarClickData, index, event);
+                  }
+                }}
               />
             ))}
           </RechartsBarChart>
@@ -435,12 +449,12 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
 );
 
 function renderShape(
-  props: any,
-  activeBar: any | undefined,
+  props: ShapeProps,
+  activeBar: ActiveBar | undefined,
   activeLegend: string | undefined,
   layout: string,
 ) {
-  const { fillOpacity, name, payload, value } = props;
+  const { fillOpacity, name } = props;
   let { x, width, y, height } = props;
 
   if (layout === "horizontal" && height < 0) {
@@ -467,7 +481,7 @@ function renderShape(
 //#region Legend
 
 interface ChartLegendProps {
-  payload?: any[];
+  payload?: LegendPayloadItem[];
 }
 
 type HasOnValueChange = (value: string) => void;
@@ -493,7 +507,7 @@ function ChartLegend(
     return () => window.removeEventListener("resize", calculateHeight);
   }, [setLegendHeight]);
 
-  const filteredPayload = payload?.filter((item: any) => item.type !== "none");
+  const filteredPayload = payload?.filter((item) => item.type !== "none");
 
   const justifyContent = {
     left: "justify-start",
@@ -531,19 +545,16 @@ function ChartLegend(
               onClick ? "cursor-pointer" : "cursor-default",
             )}
           >
-            <span
-              className={cn(
-                "size-2 shrink-0 rounded-sm",
-                getColorClassName(
-                  categoryColors.get(dataKey) as AvailableChartColorsKeys,
-                  "bg",
-                ),
-                activeLegend && activeLegend !== dataKey
-                  ? "opacity-40"
-                  : "opacity-100",
-              )}
-              aria-hidden={true}
-            />
+              <span
+                className={cn(
+                  "size-2 shrink-0 rounded-sm",
+                  getColorClassName(categoryColors.get(dataKey) ?? "gray", "bg"),
+                  activeLegend && activeLegend !== dataKey
+                    ? "opacity-40"
+                    : "opacity-100",
+                )}
+                aria-hidden={true}
+              />
             <p
               className={cn(
                 "text-xs whitespace-nowrap",
