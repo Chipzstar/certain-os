@@ -7,6 +7,7 @@ import {
   Bar,
   CartesianGrid,
   Label,
+  LabelList,
   BarChart as RechartsBarChart,
   Legend as RechartsLegend,
   ResponsiveContainer,
@@ -155,6 +156,9 @@ interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   layout?: "vertical" | "horizontal";
   type?: "default" | "stacked" | "percent";
   legendPosition?: "left" | "center" | "right";
+  showBarLabels?: boolean;
+  barLabelKey?: string;
+  barLabelFormatter?: (value: unknown) => React.ReactNode;
 }
 
 const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
@@ -186,6 +190,9 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       layout = "horizontal",
       type = "default",
       legendPosition = "right",
+      showBarLabels = false,
+      barLabelKey,
+      barLabelFormatter = (value: unknown) => String(value),
       ...other
     } = props;
 
@@ -418,7 +425,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 }
               />
             ) : null}
-            {categories.map((category) => (
+            {categories.map((category, idx) => (
               <Bar
                 className={cn(
                   getColorClassName(categoryColors.get(category) ?? "gray", "fill"),
@@ -439,7 +446,16 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                     onBarClick(data as unknown as BarClickData, index, event);
                   }
                 }}
-              />
+              >
+                {showBarLabels && barLabelKey && idx === categories.length - 1 && (
+                  <LabelList
+                    dataKey={barLabelKey}
+                    position="top"
+                    formatter={barLabelFormatter}
+                    className="fill-gray-600 text-xs font-medium"
+                  />
+                )}
+              </Bar>
             ))}
           </RechartsBarChart>
         </ResponsiveContainer>

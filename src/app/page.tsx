@@ -15,7 +15,7 @@ export default function Home() {
   const [agentDropdownOpen, setAgentDropdownOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen">
       <DashboardSidebar 
         insightsOpen={insightsOpen}
         setInsightsOpen={setInsightsOpen}
