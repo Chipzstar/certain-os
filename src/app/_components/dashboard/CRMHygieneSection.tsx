@@ -1,0 +1,151 @@
+"use client";
+
+import { useState } from "react";
+import { RiDownloadLine } from "@remixicon/react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import { crmIssues } from "../constants";
+
+export function CRMHygieneSection() {
+  const [accountFilter, setAccountFilter] = useState("all");
+
+  const getPriorityBadgeVariant = (priority: string) => {
+    switch (priority) {
+      case "High":
+        return "error";
+      case "Medium":
+        return "warning";
+      case "Low":
+        return "success";
+      default:
+        return "neutral";
+    }
+  };
+
+  return (
+    <section className="mb-8">
+      <div className="rounded-lg border border-gray-200 bg-white">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-gray-200 p-6">
+          <h2 className="text-xl font-semibold text-gray-900">
+            CRM Hygiene Issues
+          </h2>
+          <div className="flex items-center gap-3">
+            <Select value={accountFilter} onValueChange={setAccountFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="All Accounts" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="all">All Accounts</SelectItem>
+                <SelectItem value="enterprise">Enterprise</SelectItem>
+                <SelectItem value="mid-market">Mid-Market</SelectItem>
+                <SelectItem value="smb">SMB</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="default">
+              <span>Export</span>
+              <RiDownloadLine className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-gray-200 bg-gray-50">
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Account / Opportunity
+                </TableHead>
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Issue Detected
+                </TableHead>
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  AI Suggestion
+                </TableHead>
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Priority
+                </TableHead>
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Last Updated
+                </TableHead>
+                <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Action
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {crmIssues.map((issue) => (
+                <TableRow
+                  key={issue.id}
+                  className="border-b border-gray-200 hover:bg-gray-50"
+                >
+                  <TableCell className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${issue.avatarColor} text-sm font-semibold text-white`}
+                      >
+                        {issue.avatar}
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {issue.account} - {issue.opportunity}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          Owner: {issue.owner}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-6 py-4 text-gray-700">
+                    {issue.issueDetected}
+                  </TableCell>
+                  <TableCell className="px-6 py-4 text-gray-700">
+                    {issue.aiSuggestion}
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
+                    <Badge variant={getPriorityBadgeVariant(issue.priority)}>
+                      {issue.priority}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="px-6 py-4 text-gray-700">
+                    {issue.lastUpdated}
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        className="bg-indigo-600 text-white hover:bg-indigo-700"
+                      >
+                        Execute AI
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-gray-600">
+                        Assign
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </section>
+  );
+}
+

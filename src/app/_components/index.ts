@@ -1,6 +1,7 @@
 export { DashboardSidebar } from "./DashboardSidebar";
 export { MainDashboard } from "./MainDashboard";
 export { AICopilot } from "./AICopilot";
-export { agents, pipelineData, forecastData, formatCurrency } from "./constants";
+export { agents, pipelineData, forecastData, formatCurrency, aiSuggestions } from "./constants";
 export type { Agent } from "./types";
+export type { AISuggestion, CRMIssue } from "./constants";
 

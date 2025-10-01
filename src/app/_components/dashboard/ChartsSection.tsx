@@ -140,24 +140,26 @@ export function ChartsSection() {
             </div>
           </div>
           <div className="space-y-4 p-6">
-            <div className="relative rounded-lg border-l-4 border-indigo-500 bg-indigo-50/50 p-4">
-              <div className="flex items-start gap-3">
-                <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
-                <p className="flex-1 text-sm leading-relaxed text-gray-700">
-                  <span className="font-semibold text-gray-900">
-                    AI Analysis:
-                  </span>{" "}
-                  Forecast up 12% vs last quarter. £180k at risk in late-stage
-                  deals. AI confidence: Medium (78%)
-                </p>
-                <button
-                  onClick={() => setShowAnalysis2(false)}
-                  className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
-                >
-                  <RiCloseLine className="h-4 w-4" />
-                </button>
+            {showAnalysis2 && (
+              <div className="relative rounded-lg border-l-4 border-indigo-500 bg-indigo-50/50 p-4">
+                <div className="flex items-start gap-3">
+                  <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
+                  <p className="flex-1 text-sm leading-relaxed text-gray-700">
+                    <span className="font-semibold text-gray-900">
+                      AI Analysis:
+                    </span>{" "}
+                    Forecast up 12% vs last quarter. £180k at risk in late-stage
+                    deals. AI confidence: Medium (78%)
+                  </p>
+                  <button
+                    onClick={() => setShowAnalysis2(false)}
+                    className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
+                  >
+                    <RiCloseLine className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <BarChart
               data={forecastData}

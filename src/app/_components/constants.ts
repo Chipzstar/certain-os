@@ -47,3 +47,106 @@ export const agents: Agent[] = [
   },
 ];
 
+export interface CRMIssue {
+  id: string;
+  account: string;
+  opportunity: string;
+  owner: string;
+  avatar: string;
+  avatarColor: string;
+  issueDetected: string;
+  aiSuggestion: string;
+  priority: "High" | "Medium" | "Low";
+  lastUpdated: string;
+}
+
+export const crmIssues: CRMIssue[] = [
+  {
+    id: "1",
+    account: "Acme Corp",
+    opportunity: "Enterprise Deal",
+    owner: "Sarah Johnson",
+    avatar: "AC",
+    avatarColor: "bg-blue-500",
+    issueDetected: "No activity in 30 days",
+    aiSuggestion: "Draft re-engagement email",
+    priority: "High",
+    lastUpdated: "Sep 25, 2024",
+  },
+  {
+    id: "2",
+    account: "TechFlow Inc",
+    opportunity: "Mid-Market",
+    owner: "David Chen",
+    avatar: "TF",
+    avatarColor: "bg-emerald-500",
+    issueDetected: "Meeting not logged",
+    aiSuggestion: "Auto-log from calendar",
+    priority: "Medium",
+    lastUpdated: "Oct 18, 2024",
+  },
+  {
+    id: "3",
+    account: "Global Systems",
+    opportunity: "SMB",
+    owner: "Mike Thompson",
+    avatar: "GS",
+    avatarColor: "bg-purple-500",
+    issueDetected: "Stage missing in pipeline",
+    aiSuggestion: "Trigger follow-up sequence",
+    priority: "Low",
+    lastUpdated: "Oct 20, 2024",
+  },
+  {
+    id: "4",
+    account: "Innovate Solutions",
+    opportunity: "Enterprise",
+    owner: "Sarah Johnson",
+    avatar: "IS",
+    avatarColor: "bg-orange-500",
+    issueDetected: "Contact info incomplete",
+    aiSuggestion: "Research and update contacts",
+    priority: "Medium",
+    lastUpdated: "Oct 15, 2024",
+  },
+];
+
+export interface AISuggestion {
+  id: string;
+  title: string;
+  description: string;
+  confidence: number;
+  action: string;
+}
+
+export const aiSuggestions: AISuggestion[] = [
+  {
+    id: "1",
+    title: "Reschedule meeting with Acme Corp",
+    description: "Conflict detected with board meeting",
+    confidence: 85,
+    action: "Send",
+  },
+  {
+    id: "2",
+    title: "Follow up on TechFlow proposal",
+    description: "7 days since last contact",
+    confidence: 72,
+    action: "Approve",
+  },
+  {
+    id: "3",
+    title: "Update CRM data for 3 contacts",
+    description: "Missing phone numbers detected",
+    confidence: 45,
+    action: "Trigger",
+  },
+  {
+    id: "4",
+    title: "Schedule coaching session with Mike",
+    description: "Performance review due",
+    confidence: 90,
+    action: "Send",
+  },
+];
+

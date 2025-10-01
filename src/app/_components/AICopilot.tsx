@@ -1,6 +1,15 @@
-import { RiArrowDownSLine } from "@remixicon/react";
+"use client";
+
+import { useState } from "react";
+import {
+  RiSparklingLine,
+  RiCloseLine,
+  RiArrowDownSLine,
+  RiMicLine,
+} from "@remixicon/react";
 import { Input } from "~/components/ui/input";
 import type { Agent } from "./types";
+import type { AISuggestion } from "./constants";
 
 interface AICopilotProps {
   selectedAgent: Agent;
@@ -17,67 +26,186 @@ export function AICopilot({
   setAgentDropdownOpen,
   agents,
 }: AICopilotProps) {
-  return (
-    <div className="fixed bottom-8 right-8 w-80 rounded-lg border border-gray-200/60 bg-white p-4 shadow-lg">
-      <div className="flex items-center space-x-3">
-        <div className="relative">
-          <div
-            className="relative cursor-pointer"
-            onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={selectedAgent.avatar}
-              alt={selectedAgent.name}
-              className="h-10 w-10 rounded-full border-2 border-indigo-600"
-            />
-            <div className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600">
-              <RiArrowDownSLine className="h-3 w-3 text-white" />
-            </div>
-          </div>
+  const [isExpanded, setIsExpanded] = useState(false);
 
-          {agentDropdownOpen && (
-            <div className="absolute bottom-full left-0 mb-2 w-80 overflow-hidden rounded-lg border border-gray-200/60 bg-white shadow-lg">
-              {agents.map((agent) => (
-                <div
-                  key={agent.name}
-                  className="flex cursor-pointer items-center p-3 hover:bg-indigo-50"
-                  onClick={() => {
-                    setSelectedAgent(agent);
-                    setAgentDropdownOpen(false);
-                  }}
+  const suggestions: AISuggestion[] = [
+    {
+      id: "1",
+      title: "Reschedule meeting with Acme Corp",
+      description: "Conflict detected with board meeting",
+      confidence: 85,
+      action: "Send",
+    },
+    {
+      id: "2",
+      title: "Follow up on TechFlow proposal",
+      description: "7 days since last contact",
+      confidence: 72,
+      action: "Approve",
+    },
+    {
+      id: "3",
+      title: "Update CRM data for 3 contacts",
+      description: "Missing phone numbers detected",
+      confidence: 45,
+      action: "Trigger",
+    },
+    {
+      id: "4",
+      title: "Schedule coaching session with Mike",
+      description: "Performance review due",
+      confidence: 90,
+      action: "Send",
+    },
+  ];
+
+  const getConfidenceBadgeColor = (confidence: number) => {
+    if (confidence >= 80) return "bg-green-100 text-green-700";
+    if (confidence >= 60) return "bg-yellow-100 text-yellow-700";
+    if (confidence >= 40) return "bg-red-100 text-red-700";
+    return "bg-blue-100 text-blue-700";
+  };
+
+  return (
+    <>
+      {/* FAB Button - Closed State */}
+      {!isExpanded && (
+        <button
+          onClick={() => setIsExpanded(true)}
+          className="fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl flex items-center justify-center"
+        >
+          <RiSparklingLine className="h-6 w-6 animate-pulse" />
+        </button>
+      )}
+
+      {/* Expanded Overlay Panel */}
+      {isExpanded && (
+        <div className="fixed bottom-8 right-8 w-[40vw] overflow-hidden rounded-2xl border border-gray-200/50 bg-white/95 shadow-2xl backdrop-blur-md">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-gray-200/50 bg-white/80 p-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              AI Agent Assistant
+            </h3>
+            <div className="flex items-center space-x-3">
+              {/* Agent Selector Dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
+                  className="flex items-center space-x-2 rounded-lg border border-gray-200 bg-white/80 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-50"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={agent.avatar}
-                    alt={agent.name}
-                    className="mr-3 h-8 w-8 rounded-full"
+                    src={selectedAgent.avatar}
+                    alt={selectedAgent.name}
+                    className="h-5 w-5 rounded-full"
                   />
-                  <div>
-                    <div className="text-sm font-medium text-gray-900">
-                      {agent.name}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {agent.description}
-                    </div>
+                  <span>{selectedAgent.name}</span>
+                  <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                  <RiArrowDownSLine className="h-4 w-4" />
+                </button>
+
+                {/* Agent Dropdown */}
+                {agentDropdownOpen && (
+                  <div className="absolute right-0 top-full z-10 mt-2 w-72 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                    {agents.map((agent) => (
+                      <div
+                        key={agent.name}
+                        className="flex cursor-pointer items-center p-3 hover:bg-indigo-50"
+                        onClick={() => {
+                          setSelectedAgent(agent);
+                          setAgentDropdownOpen(false);
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={agent.avatar}
+                          alt={agent.name}
+                          className="mr-3 h-8 w-8 rounded-full"
+                        />
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">
+                            {agent.name}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {agent.description}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
-              ))}
+                )}
+              </div>
+
+              {/* Close Button */}
+              <button
+                onClick={() => {
+                  setIsExpanded(false);
+                  setAgentDropdownOpen(false);
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              >
+                <RiCloseLine className="h-5 w-5" />
+              </button>
             </div>
-          )}
+          </div>
+
+          {/* AI Suggestions */}
+          <div className="max-h-80 space-y-3 overflow-y-auto p-4">
+            {suggestions.map((suggestion: AISuggestion) => (
+              <div
+                key={suggestion.id}
+                className="flex items-center justify-between rounded-lg border border-gray-100 bg-white/60 p-3 transition-colors hover:bg-white/80"
+              >
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">
+                    {suggestion.title}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {suggestion.description}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span
+                    className={`rounded-full px-2 py-1 text-xs font-medium ${getConfidenceBadgeColor(suggestion.confidence)}`}
+                  >
+                    {suggestion.confidence}%
+                  </span>
+                  <button className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-600/90">
+                    {suggestion.action}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Input Bar */}
+          <div className="border-t border-gray-200/50 bg-white/80 p-4">
+            <div className="relative">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedAgent.avatar}
+                  alt={selectedAgent.name}
+                  className="h-6 w-6 rounded-full"
+                />
+              </div>
+              <Input
+                type="text"
+                placeholder={selectedAgent.placeholder}
+                className="w-full rounded-xl border-gray-200 bg-white/90 py-3 pl-12 pr-20 text-gray-900 shadow-sm placeholder:text-gray-400 focus-visible:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-600/30"
+              />
+              <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center space-x-2">
+                <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 shadow-sm transition-colors hover:bg-gray-50">
+                  <RiMicLine className="h-4 w-4" />
+                </button>
+                <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm transition-colors hover:bg-indigo-600/90">
+                  <RiSparklingLine className="h-4 w-4 animate-pulse" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="flex-1">
-          <Input
-            type="text"
-            placeholder={selectedAgent.placeholder}
-            className="h-auto border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
-          />
-        </div>
-        <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-600/90">
-          Ask
-        </button>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
-
