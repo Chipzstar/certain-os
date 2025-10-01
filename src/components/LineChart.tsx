@@ -47,7 +47,7 @@ function renderShape(
 
   return (
     <circle
-      cn={x}
+      cx={x}
       cy={y}
       r={5}
       opacity={
@@ -401,7 +401,7 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                 }
                 activeDot={(props: any) => {
                   const {
-                    cn: cnCoord,
+                    cx: cnCoord,
                     cy: cyCoord,
                     stroke,
                     strokeLinecap,
@@ -421,7 +421,7 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                           "fill",
                         ),
                       )}
-                      cn={cnCoord}
+                      cx={cnCoord}
                       cy={cyCoord}
                       r={5}
                       fill=""
@@ -439,7 +439,7 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                     strokeLinecap,
                     strokeLinejoin,
                     strokeWidth,
-                    cn: cnCoord,
+                    cx: cnCoord,
                     cy: cyCoord,
                     dataKey,
                     index: itemIndex,
@@ -458,7 +458,7 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                   return (
                     <Dot
                       key={itemIndex}
-                      cn={cnCoord}
+                      cx={cnCoord}
                       cy={cyCoord}
                       r={5}
                       stroke={stroke}
