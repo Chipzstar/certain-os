@@ -85,7 +85,7 @@ export function AICopilot() {
 
       {/* Expanded Overlay Panel */}
       {isExpanded && (
-        <div className="z-20fixed bottom-8 right-8 w-[40vw] overflow-hidden rounded-2xl border border-gray-200/50 bg-white/95 shadow-2xl backdrop-blur-md">
+        <div className="z-20 fixed bottom-8 right-8 w-[40vw] overflow-hidden rounded-2xl border border-gray-200/50 bg-white/95 shadow-2xl backdrop-blur-md">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200/50 bg-white/80 p-4">
             <h3 className="text-lg font-semibold text-gray-900">
