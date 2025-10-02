@@ -1,6 +1,7 @@
 export { DashboardSidebar } from "./DashboardSidebar";
 export { MainDashboard } from "./MainDashboard";
 export { ForecastsDashboard } from "./ForecastsDashboard";
+export { PipelineHealthDashboard } from "./PipelineHealthDashboard";
 export { AICopilot } from "./AICopilot";
 export { AIWorkflowDialog } from "./AIWorkflowDialog";
 export { agents, pipelineData, forecastData, formatCurrency, aiSuggestions } from "./constants";

@@ -67,10 +67,23 @@ export function DashboardSidebar() {
             </Link>
           </li>
           <li>
-            <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-              <RiHeartPulseLine className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+            <Link
+              href="/pipeline-health"
+              className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                pathname === "/pipeline-health"
+                  ? "bg-indigo-600/8 text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <RiHeartPulseLine
+                className={`mr-3 h-4 w-4 ${
+                  pathname === "/pipeline-health"
+                    ? "text-indigo-600"
+                    : "text-gray-400 group-hover:text-gray-600"
+                }`}
+              />
               Pipeline Health
-            </span>
+            </Link>
           </li>
           <li>
             <div>

@@ -251,6 +251,7 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+    /* @apply bg-background text-foreground; */
   }
 
   .test1 {
