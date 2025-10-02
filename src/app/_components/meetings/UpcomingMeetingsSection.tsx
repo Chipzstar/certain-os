@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { RiDownloadLine } from "@remixicon/react";
+import {
+  RiDownloadLine,
+  RiCloseLine,
+  RiLightbulbLine,
+  RiMagicLine,
+  RiUserAddLine,
+  RiBellLine,
+  RiMailLine,
+} from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import {
@@ -12,6 +20,13 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { Button } from "~/components/ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "~/components/ui/drawer";
 
 interface Meeting {
   rep: {
@@ -21,6 +36,11 @@ interface Meeting {
   account: string;
   time: string;
   status: "accepted" | "pending" | "declined";
+  meetingType: string;
+  showProbability: string;
+  participants: string;
+  location: string;
+  aiRecommendations: string[];
 }
 
 const meetingsData: Meeting[] = [
@@ -33,6 +53,14 @@ const meetingsData: Meeting[] = [
     account: "Acme Corp",
     time: "Today, 2:00 PM",
     status: "accepted",
+    meetingType: "Discovery Call",
+    showProbability: "92%",
+    participants: "Sarah Johnson, John Doe (Acme Corp)",
+    location: "Zoom Meeting",
+    aiRecommendations: [
+      "Send confirmation reminder 2 hours before meeting",
+      "Prepare discovery questions based on company research",
+    ],
   },
   {
     rep: {
@@ -43,6 +71,15 @@ const meetingsData: Meeting[] = [
     account: "TechFlow Inc",
     time: "Tomorrow, 10:30 AM",
     status: "pending",
+    meetingType: "Demo Call",
+    showProbability: "78%",
+    participants: "Mike Chen, Jane Smith (TechFlow Inc)",
+    location: "Google Meet",
+    aiRecommendations: [
+      "Follow up on pending meeting confirmation",
+      "Review product demo materials for technical audience",
+      "Prepare answers for common technical objections",
+    ],
   },
   {
     rep: {
@@ -53,6 +90,14 @@ const meetingsData: Meeting[] = [
     account: "DataCore Systems",
     time: "Tomorrow, 3:15 PM",
     status: "accepted",
+    meetingType: "Qualification Call",
+    showProbability: "88%",
+    participants: "Alex Rivera, Bob Johnson (DataCore Systems)",
+    location: "Microsoft Teams",
+    aiRecommendations: [
+      "Review previous meeting notes",
+      "Prepare BANT qualification questions",
+    ],
   },
   {
     rep: {
@@ -63,6 +108,14 @@ const meetingsData: Meeting[] = [
     account: "GlobalTech Solutions",
     time: "Friday, 11:00 AM",
     status: "declined",
+    meetingType: "Discovery Call",
+    showProbability: "0%",
+    participants: "Emma Thompson, Mark Wilson (GlobalTech Solutions)",
+    location: "Zoom Meeting",
+    aiRecommendations: [
+      "Reach out to reschedule meeting",
+      "Send value proposition reminder email",
+    ],
   },
 ];
 
@@ -74,82 +127,233 @@ const statusConfig = {
 
 export function UpcomingMeetingsSection() {
   const [selectedRep, setSelectedRep] = useState("all");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+
+  const handleMeetingClick = (meeting: Meeting) => {
+    setSelectedMeeting(meeting);
+    setDrawerOpen(true);
+  };
 
   return (
-    <section className="mb-8">
-      <CustomCard>
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Upcoming Meetings
-          </h2>
-          <div className="flex items-center gap-3">
-            <Select value={selectedRep} onValueChange={setSelectedRep}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="All Reps" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Reps</SelectItem>
-                <SelectItem value="sarah">Sarah Johnson</SelectItem>
-                <SelectItem value="mike">Mike Chen</SelectItem>
-                <SelectItem value="alex">Alex Rivera</SelectItem>
-                <SelectItem value="emma">Emma Thompson</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm">
-              <RiDownloadLine className="mr-2 h-4 w-4" />
-              Export
-            </Button>
+    <>
+      <section className="mb-8">
+        <CustomCard>
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Upcoming Meetings
+            </h2>
+            <div className="flex items-center gap-3">
+              <Select value={selectedRep} onValueChange={setSelectedRep}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="All Reps" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Reps</SelectItem>
+                  <SelectItem value="sarah">Sarah Johnson</SelectItem>
+                  <SelectItem value="mike">Mike Chen</SelectItem>
+                  <SelectItem value="alex">Alex Rivera</SelectItem>
+                  <SelectItem value="emma">Emma Thompson</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm">
+                <RiDownloadLine className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </div>
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Rep
-                </th>
-                <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Account
-                </th>
-                <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Time
-                </th>
-                <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {meetingsData.map((meeting, index) => (
-                <tr key={index} className="group hover:bg-gray-50">
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={meeting.rep.avatar}
-                        alt={meeting.rep.name}
-                        className="h-8 w-8 rounded-full"
-                      />
-                      <span className="font-medium text-gray-900">
-                        {meeting.rep.name}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-4 text-gray-700">{meeting.account}</td>
-                  <td className="py-4 text-gray-700">{meeting.time}</td>
-                  <td className="py-4">
-                    <Badge variant={statusConfig[meeting.status].variant}>
-                      {statusConfig[meeting.status].label}
-                    </Badge>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Rep
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Account
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Time
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Status
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CustomCard>
-    </section>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {meetingsData.map((meeting, index) => (
+                  <tr
+                    key={index}
+                    className="group cursor-pointer hover:bg-gray-50"
+                    onClick={() => handleMeetingClick(meeting)}
+                  >
+                    <td className="py-4">
+                      <div className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={meeting.rep.avatar}
+                          alt={meeting.rep.name}
+                          className="h-8 w-8 rounded-full"
+                        />
+                        <span className="font-medium text-gray-900">
+                          {meeting.rep.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-4 text-gray-700">{meeting.account}</td>
+                    <td className="py-4 text-gray-700">{meeting.time}</td>
+                    <td className="py-4">
+                      <Badge variant={statusConfig[meeting.status].variant}>
+                        {statusConfig[meeting.status].label}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CustomCard>
+      </section>
+
+      {/* Meeting Details Drawer */}
+      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} direction="right">
+        <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
+          {selectedMeeting && (
+            <div className="flex h-full flex-col">
+              {/* Header */}
+              <DrawerHeader className="border-b border-gray-200 p-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <DrawerTitle className="text-xl font-semibold text-gray-900">
+                      {selectedMeeting.rep.name} • {selectedMeeting.account}
+                    </DrawerTitle>
+                    <p className="mt-1 text-sm text-gray-500">
+                      {selectedMeeting.time} • {selectedMeeting.meetingType}
+                    </p>
+                  </div>
+                  <DrawerClose asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <RiCloseLine className="h-5 w-5 text-gray-400" />
+                    </Button>
+                  </DrawerClose>
+                </div>
+              </DrawerHeader>
+
+              {/* Content */}
+              <div className="flex-1 overflow-y-auto p-6">
+                <div className="space-y-6">
+                  {/* Meeting Details */}
+                  <div>
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Meeting Details
+                    </h3>
+                    <div className="space-y-4 rounded-lg bg-gray-50 p-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Status
+                          </p>
+                          <Badge
+                            variant={statusConfig[selectedMeeting.status].variant}
+                          >
+                            {statusConfig[selectedMeeting.status].label}
+                          </Badge>
+                        </div>
+                        <div>
+                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Show Probability
+                          </p>
+                          <p className="text-lg font-semibold text-gray-900">
+                            {selectedMeeting.showProbability}
+                          </p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                          Participants
+                        </p>
+                        <p className="text-sm text-gray-900">
+                          {selectedMeeting.participants}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                          Location
+                        </p>
+                        <p className="text-sm text-gray-900">
+                          {selectedMeeting.location}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* AI Recommendations */}
+                  <div>
+                    <div className="mb-4 flex items-center gap-2">
+                      <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        AI Recommendations
+                      </h3>
+                    </div>
+                    <div className="space-y-3">
+                      {selectedMeeting.aiRecommendations.map(
+                        (recommendation, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-start gap-3 rounded-lg bg-indigo-50 p-4"
+                          >
+                            <RiLightbulbLine className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-600" />
+                            <p className="text-sm text-gray-700">
+                              {recommendation}
+                            </p>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="border-t border-gray-200 p-6">
+                <div className="space-y-3">
+                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                    <RiMagicLine className="mr-2 h-4 w-4" />
+                    Execute AI Action
+                  </Button>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="w-full">
+                      <RiUserAddLine className="mr-2 h-4 w-4" />
+                      Assign to Rep
+                    </Button>
+                    <Button variant="outline" className="w-full">
+                      <RiBellLine className="mr-2 h-4 w-4" />
+                      Notify Team
+                    </Button>
+                    <Button variant="outline" className="w-full">
+                      <RiDownloadLine className="mr-2 h-4 w-4" />
+                      Export
+                    </Button>
+                    <Button variant="outline" className="w-full">
+                      <RiMailLine className="mr-2 h-4 w-4" />
+                      AI-Draft Email
+                    </Button>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
 
