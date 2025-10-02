@@ -263,8 +263,8 @@ export function DiscoveryMeetingFeedbackSection() {
           {/* AI Feedback Detail Panel */}
           <div>
             {selectedFeedback ? (
-              <div className="max-h-[800px] overflow-y-auto rounded-lg border border-gray-200 bg-white">
-                <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-6">
+              <div className="flex max-h-[700px] flex-col rounded-lg border border-gray-200 bg-white">
+                <div className="flex-shrink-0 border-b border-gray-200 bg-white p-6">
                   <div className="mb-4 flex items-start gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -301,7 +301,8 @@ export function DiscoveryMeetingFeedbackSection() {
                   </div>
                 </div>
 
-                <div className="space-y-6 p-6">
+                <div className="flex-1 overflow-y-auto p-6">
+                  <div className="space-y-6">
                   {/* Key Metrics */}
                   <div>
                     <div className="mb-3 flex items-center gap-2">
@@ -382,30 +383,33 @@ export function DiscoveryMeetingFeedbackSection() {
                     </ul>
                   </div>
 
-                  {/* AI Coaching Suggestions */}
-                  <div>
-                    <div className="mb-3 flex items-center gap-2">
-                      <RiLightbulbLine className="h-4 w-4 text-indigo-600" />
-                      <h4 className="text-sm font-semibold text-gray-900">
-                        AI Coaching Suggestions
-                      </h4>
-                    </div>
-                    <div className="space-y-2">
-                      {selectedFeedback.details.coachingSuggestions.map(
-                        (suggestion, idx) => (
-                          <div
-                            key={idx}
-                            className="rounded-lg bg-indigo-50 p-3 text-sm text-gray-700"
-                          >
-                            {suggestion}
-                          </div>
-                        ),
-                      )}
+                    {/* AI Coaching Suggestions */}
+                    <div>
+                      <div className="mb-3 flex items-center gap-2">
+                        <RiLightbulbLine className="h-4 w-4 text-indigo-600" />
+                        <h4 className="text-sm font-semibold text-gray-900">
+                          AI Coaching Suggestions
+                        </h4>
+                      </div>
+                      <div className="space-y-2">
+                        {selectedFeedback.details.coachingSuggestions.map(
+                          (suggestion, idx) => (
+                            <div
+                              key={idx}
+                              className="rounded-lg bg-indigo-50 p-3 text-sm text-gray-700"
+                            >
+                              {suggestion}
+                            </div>
+                          ),
+                        )}
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Action Buttons */}
-                  <div className="space-y-3 pt-4">
+                {/* Action Buttons - Fixed at Bottom */}
+                <div className="flex-shrink-0 border-t border-gray-200 bg-white p-6">
+                  <div className="space-y-3">
                     <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
                       <RiMagicLine className="mr-2 h-4 w-4" />
                       Execute AI Action

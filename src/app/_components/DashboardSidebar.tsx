@@ -113,9 +113,16 @@ export function DashboardSidebar() {
                   >
                     Meetings
                   </Link>
-                  <span className="flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700">
+                  <Link
+                    href="/rep-performance"
+                    className={`flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium ${
+                      pathname === "/rep-performance"
+                        ? "bg-indigo-600/8 text-indigo-600"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                    }`}
+                  >
                     Rep Performance
-                  </span>
+                  </Link>
                 </div>
               )}
             </div>

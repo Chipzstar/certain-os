@@ -5,6 +5,21 @@
 import "./src/env.js";
 
 /** @type {import("next").NextConfig} */
-const config = {};
+const config = {
+    images: {
+        remotePatterns: [
+            {
+                protocol: "https",
+                hostname: "storage.googleapis.com",
+                pathname: "/uxpilot-auth.appspot.com/**",
+            },
+            {
+                protocol: "https",
+                hostname: "uxpilot-auth.appspot.com",
+                pathname: "/**",
+            },
+        ],
+    },
+};
 
 export default config;

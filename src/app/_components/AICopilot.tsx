@@ -77,7 +77,7 @@ export function AICopilot() {
         <Button
           onClick={() => setIsExpanded(true)}
           size="icon"
-          className="cursor-pointer fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl"
+          className="z-20 cursor-pointer fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl"
         >
           <WandSparklesIcon size={60} className="h-14 w-14 animate-pulse" />
         </Button>
@@ -85,7 +85,7 @@ export function AICopilot() {
 
       {/* Expanded Overlay Panel */}
       {isExpanded && (
-        <div className="fixed bottom-8 right-8 w-[40vw] overflow-hidden rounded-2xl border border-gray-200/50 bg-white/95 shadow-2xl backdrop-blur-md">
+        <div className="z-20 fixed bottom-8 right-8 w-[40vw] overflow-hidden rounded-2xl border border-gray-200/50 bg-white/95 shadow-2xl backdrop-blur-md">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200/50 bg-white/80 p-4">
             <h3 className="text-lg font-semibold text-gray-900">

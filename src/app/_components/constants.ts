@@ -150,3 +150,55 @@ export const aiSuggestions: AISuggestion[] = [
   },
 ];
 
+export interface RepPerformance {
+  id: string;
+  name: string;
+  avatar: string;
+  coldCalls: number;
+  connected: number;
+  conversionPercent: number;
+  meetings: number;
+  discoveryQuality: number;
+  followUpScore: number;
+  aiNotes: string;
+}
+
+export const repPerformanceData: RepPerformance[] = [
+  {
+    id: "1",
+    name: "Sarah Johnson",
+    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg",
+    coldCalls: 47,
+    connected: 11,
+    conversionPercent: 23,
+    meetings: 23,
+    discoveryQuality: 58,
+    followUpScore: 92,
+    aiNotes: "Low question count",
+  },
+  {
+    id: "2",
+    name: "Mike Chen",
+    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg",
+    coldCalls: 52,
+    connected: 8,
+    conversionPercent: 15,
+    meetings: 31,
+    discoveryQuality: 89,
+    followUpScore: 61,
+    aiNotes: "Missing follow-ups",
+  },
+  {
+    id: "3",
+    name: "Alex Rivera",
+    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg",
+    coldCalls: 38,
+    connected: 14,
+    conversionPercent: 37,
+    meetings: 19,
+    discoveryQuality: 76,
+    followUpScore: 88,
+    aiNotes: "Consistent performer",
+  },
+];
+
