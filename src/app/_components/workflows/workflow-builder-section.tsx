@@ -3,8 +3,8 @@
 import { useState, useCallback } from "react";
 import {
   ReactFlow,
-  Node,
-  Edge,
+  type Node,
+  type Edge,
   Controls,
   Background,
   BackgroundVariant,
@@ -12,9 +12,9 @@ import {
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
-  OnNodesChange,
-  OnEdgesChange,
-  OnConnect,
+  type OnNodesChange,
+  type OnEdgesChange,
+  type OnConnect,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { RiAddLine, RiTimeLine } from "@remixicon/react";
@@ -31,17 +31,17 @@ export function WorkflowBuilderSection() {
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
-    []
+    [],
   );
 
   const onEdgesChange: OnEdgesChange = useCallback(
     (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
-    []
+    [],
   );
 
   const onConnect: OnConnect = useCallback(
     (params) => setEdges((eds) => addEdge(params, eds)),
-    []
+    [],
   );
 
   const handleAddTrigger = () => {
@@ -117,12 +117,7 @@ export function WorkflowBuilderSection() {
         >
           <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
           <Controls />
-          <MiniMap
-            nodeStrokeWidth={3}
-            zoomable
-            pannable
-            className="bg-white"
-          />
+          <MiniMap nodeStrokeWidth={3} zoomable pannable className="bg-white" />
         </ReactFlow>
 
         {/* Empty State - Add Trigger Button */}
@@ -173,4 +168,3 @@ export function WorkflowBuilderSection() {
     </div>
   );
 }
-
