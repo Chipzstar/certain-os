@@ -18,6 +18,7 @@ import {
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 
 interface CallInsightDetail {
   analysis: Array<{
@@ -262,206 +263,218 @@ export function AICallInsightsSection() {
   const [selectedInsight, setSelectedInsight] = useState<CallInsight | null>(
     null,
   );
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
 
   return (
-    <section className="mb-8">
-      <CustomCard>
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-lg font-semibold text-gray-900">
-              AI Call Insights
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-indigo-600">Powered by Chloe</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Insights List */}
-          <div>
-            <div className="space-y-3">
-              {callInsightsData.map((insight) => {
-                const IconComponent = getIconComponent(insight.icon);
-                const priorityBadge = getPriorityBadge(insight.priority);
-                const iconBgColor = getIconBgColor(insight.icon);
-
-                return (
-                  <div
-                    key={insight.id}
-                    className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
-                      selectedInsight?.id === insight.id
-                        ? "border-indigo-500 bg-indigo-50/50"
-                        : "border-gray-200 bg-white"
-                    }`}
-                    onClick={() => setSelectedInsight(insight)}
-                  >
-                    <div className="mb-3 flex items-start justify-between">
-                      <div className="flex items-start gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={insight.rep.avatar}
-                          alt={insight.rep.name}
-                          className="h-10 w-10 rounded-full"
-                        />
-                        <div className="flex-1">
-                          <div className="mb-1 flex items-center gap-2">
-                            <span className="font-semibold text-gray-900">
-                              {insight.rep.name}
-                            </span>
-                            <span className="text-xs text-gray-500">•</span>
-                            <span className="text-xs text-gray-500">
-                              {insight.company}
-                            </span>
-                          </div>
-                          <h4 className="mb-2 font-medium text-gray-900">
-                            {insight.title}
-                          </h4>
-                          <div className="text-xs text-gray-500">
-                            {insight.callType} • {insight.time}
-                          </div>
-                        </div>
-                      </div>
-                      <Badge variant={priorityBadge.variant}>
-                        {priorityBadge.label}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-end">
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full ${iconBgColor}`}
-                      >
-                        <IconComponent className="h-4 w-4 text-gray-700" />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+    <>
+      <AIWorkflowDialog
+        open={workflowDialogOpen}
+        onOpenChange={setWorkflowDialogOpen}
+      />
+      <section className="mb-8">
+        <CustomCard>
+          <div className="mb-6 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
+              <h2 className="text-lg font-semibold text-gray-900">
+                AI Call Insights
+              </h2>
             </div>
+            <Badge
+              className="text-sm font-medium"
+              style={{ backgroundColor: "#EDF2FF", color: "#3730A3" }}
+            >
+              Powered by Chloe
+            </Badge>
           </div>
 
-          {/* AI Insight Detail Panel */}
-          <div>
-            {selectedInsight ? (
-              <div className="flex max-h-[700px] flex-col rounded-lg border border-gray-200 bg-white">
-                {/* Header */}
-                <div className="flex-shrink-0 border-b border-gray-200 bg-white p-6">
-                  <div className="mb-4 flex items-start gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={selectedInsight.rep.avatar}
-                      alt={selectedInsight.rep.name}
-                      className="h-12 w-12 rounded-full"
-                    />
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        {selectedInsight.rep.name}
-                      </h3>
-                      <p className="text-sm text-gray-500">
-                        {selectedInsight.callType} with {selectedInsight.company}{" "}
-                        • {selectedInsight.time}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Insights List */}
+            <div>
+              <div className="space-y-3">
+                {callInsightsData.map((insight) => {
+                  const IconComponent = getIconComponent(insight.icon);
+                  const priorityBadge = getPriorityBadge(insight.priority);
+                  const iconBgColor = getIconBgColor(insight.icon);
 
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6">
-                  <div className="space-y-6">
-                    {/* AI Analysis */}
-                    <div>
-                      <div className="mb-4 flex items-center gap-2">
-                        <RiLightbulbLine className="h-4 w-4 text-indigo-600" />
-                        <h4 className="text-sm font-semibold text-gray-900">
-                          AI Analysis
-                        </h4>
-                      </div>
-                      <div className="space-y-4">
-                        {selectedInsight.details.analysis.map((item, idx) => (
-                          <div key={idx}>
-                            <div className="mb-2 flex items-start gap-2">
-                              {getAnalysisIcon(item.type)}
-                              <h5 className="font-medium text-gray-900">
-                                {item.title}
-                              </h5>
-                            </div>
-                            <p className="ml-4 text-sm leading-relaxed text-gray-600">
-                              {item.description}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* AI Recommendations */}
-                    <div>
-                      <div className="mb-4 flex items-center gap-2">
-                        <RiStarLine className="h-4 w-4 text-indigo-600" />
-                        <h4 className="text-sm font-semibold text-gray-900">
-                          AI Recommendations
-                        </h4>
-                      </div>
-                      <div className="space-y-2">
-                        {selectedInsight.details.recommendations.map(
-                          (recommendation, idx) => (
-                            <div
-                              key={idx}
-                              className="flex items-start gap-3 rounded-lg bg-gray-50 p-3"
-                            >
-                              <RiCheckLine className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
-                              <span className="text-sm text-gray-700">
-                                {recommendation}
+                  return (
+                    <div
+                      key={insight.id}
+                      className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
+                        selectedInsight?.id === insight.id
+                          ? "border-indigo-500 bg-indigo-50/50"
+                          : "border-gray-200 bg-white"
+                      }`}
+                      onClick={() => setSelectedInsight(insight)}
+                    >
+                      <div className="mb-3 flex items-start justify-between">
+                        <div className="flex items-start gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={insight.rep.avatar}
+                            alt={insight.rep.name}
+                            className="h-10 w-10 rounded-full"
+                          />
+                          <div className="flex-1">
+                            <div className="mb-1 flex items-center gap-2">
+                              <span className="font-semibold text-gray-900">
+                                {insight.rep.name}
+                              </span>
+                              <span className="text-xs text-gray-500">•</span>
+                              <span className="text-xs text-gray-500">
+                                {insight.company}
                               </span>
                             </div>
-                          ),
-                        )}
+                            <h4 className="mb-2 font-medium text-gray-900">
+                              {insight.title}
+                            </h4>
+                            <div className="text-xs text-gray-500">
+                              {insight.callType} • {insight.time}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge variant={priorityBadge.variant}>
+                          {priorityBadge.label}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-end">
+                        <div
+                          className={`flex h-8 w-8 items-center justify-center rounded-full ${iconBgColor}`}
+                        >
+                          <IconComponent className="h-4 w-4 text-gray-700" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* AI Insight Detail Panel */}
+            <div>
+              {selectedInsight ? (
+                <div className="flex max-h-[700px] flex-col rounded-lg border border-gray-200 bg-white">
+                  {/* Header */}
+                  <div className="flex-shrink-0 border-b border-gray-200 bg-white p-6">
+                    <div className="mb-4 flex items-start gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={selectedInsight.rep.avatar}
+                        alt={selectedInsight.rep.name}
+                        className="h-12 w-12 rounded-full"
+                      />
+                      <div className="flex-1">
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {selectedInsight.rep.name}
+                        </h3>
+                        <p className="text-sm text-gray-500">
+                          {selectedInsight.callType} with{" "}
+                          {selectedInsight.company} • {selectedInsight.time}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 overflow-y-auto p-6">
+                    <div className="space-y-6">
+                      {/* AI Analysis */}
+                      <div>
+                        <div className="mb-4 flex items-center gap-2">
+                          <RiLightbulbLine className="h-4 w-4 text-indigo-600" />
+                          <h4 className="text-sm font-semibold text-gray-900">
+                            AI Analysis
+                          </h4>
+                        </div>
+                        <div className="space-y-4">
+                          {selectedInsight.details.analysis.map((item, idx) => (
+                            <div key={idx}>
+                              <div className="mb-2 flex items-start gap-2">
+                                {getAnalysisIcon(item.type)}
+                                <h5 className="font-medium text-gray-900">
+                                  {item.title}
+                                </h5>
+                              </div>
+                              <p className="ml-4 text-sm leading-relaxed text-gray-600">
+                                {item.description}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* AI Recommendations */}
+                      <div>
+                        <div className="mb-4 flex items-center gap-2">
+                          <RiStarLine className="h-4 w-4 text-indigo-600" />
+                          <h4 className="text-sm font-semibold text-gray-900">
+                            AI Recommendations
+                          </h4>
+                        </div>
+                        <div className="space-y-2">
+                          {selectedInsight.details.recommendations.map(
+                            (recommendation, idx) => (
+                              <div
+                                key={idx}
+                                className="flex items-start gap-3 rounded-lg bg-gray-50 p-3"
+                              >
+                                <RiCheckLine className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
+                                <span className="text-sm text-gray-700">
+                                  {recommendation}
+                                </span>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons - Fixed at Bottom */}
+                  <div className="flex-shrink-0 border-t border-gray-200 bg-white p-6">
+                    <div className="space-y-3">
+                      <Button
+                        className="w-full bg-indigo-600 hover:bg-indigo-700"
+                        onClick={() => setWorkflowDialogOpen(true)}
+                      >
+                        <RiMagicLine className="mr-2 h-4 w-4" />
+                        Execute AI Action
+                      </Button>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button variant="outline" className="w-full">
+                          <RiUserAddLine className="mr-2 h-4 w-4" />
+                          Assign to Rep
+                        </Button>
+                        <Button variant="outline" className="w-full">
+                          <RiMailLine className="mr-2 h-4 w-4" />
+                          AI-Draft Message
+                        </Button>
+                        <Button variant="outline" className="w-full">
+                          <RiBellLine className="mr-2 h-4 w-4" />
+                          Notify Team
+                        </Button>
+                        <Button variant="outline" className="w-full">
+                          <RiPlayLine className="mr-2 h-4 w-4" />
+                          View Recording
+                        </Button>
                       </div>
                     </div>
                   </div>
                 </div>
-
-                {/* Action Buttons - Fixed at Bottom */}
-                <div className="flex-shrink-0 border-t border-gray-200 bg-white p-6">
-                  <div className="space-y-3">
-                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
-                      <RiMagicLine className="mr-2 h-4 w-4" />
-                      Execute AI Action
-                    </Button>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Button variant="outline" className="w-full">
-                        <RiUserAddLine className="mr-2 h-4 w-4" />
-                        Assign to Rep
-                      </Button>
-                      <Button variant="outline" className="w-full">
-                        <RiMailLine className="mr-2 h-4 w-4" />
-                        AI-Draft Message
-                      </Button>
-                      <Button variant="outline" className="w-full">
-                        <RiBellLine className="mr-2 h-4 w-4" />
-                        Notify Team
-                      </Button>
-                      <Button variant="outline" className="w-full">
-                        <RiPlayLine className="mr-2 h-4 w-4" />
-                        View Recording
-                      </Button>
-                    </div>
+              ) : (
+                <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                  <div className="text-center">
+                    <RiLightbulbLine className="mx-auto mb-3 h-12 w-12 text-gray-400" />
+                    <p className="text-sm text-gray-500">
+                      Select a call insight to view AI analysis
+                    </p>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
-                <div className="text-center">
-                  <RiLightbulbLine className="mx-auto mb-3 h-12 w-12 text-gray-400" />
-                  <p className="text-sm text-gray-500">
-                    Select a call insight to view AI analysis
-                  </p>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      </CustomCard>
-    </section>
+        </CustomCard>
+      </section>
+    </>
   );
 }
-

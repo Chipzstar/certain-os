@@ -12,6 +12,7 @@ import {
 } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 import {
   Select,
   SelectContent,
@@ -129,6 +130,7 @@ export function UpcomingMeetingsSection() {
   const [selectedRep, setSelectedRep] = useState("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
 
   const handleMeetingClick = (meeting: Meeting) => {
     setSelectedMeeting(meeting);
@@ -137,6 +139,10 @@ export function UpcomingMeetingsSection() {
 
   return (
     <>
+      <AIWorkflowDialog
+        open={workflowDialogOpen}
+        onOpenChange={setWorkflowDialogOpen}
+      />
       <section className="mb-8">
         <CustomCard>
           <div className="mb-6 flex items-center justify-between">
@@ -318,7 +324,10 @@ export function UpcomingMeetingsSection() {
               {/* Footer Actions */}
               <div className="border-t border-gray-200 p-6">
                 <div className="space-y-3">
-                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                  <Button
+                    className="w-full bg-indigo-600 hover:bg-indigo-700"
+                    onClick={() => setWorkflowDialogOpen(true)}
+                  >
                     <RiMagicLine className="mr-2 h-4 w-4" />
                     Execute AI Action
                   </Button>

@@ -15,7 +15,7 @@ alwaysApply: true
   
   Naming Conventions
   - Use lowercase with dashes for directories (e.g., components/auth-wizard).
-  - Also use lowercase case with dashes for component file names e.g. components/ai-workflow-dialog.tsx
+  - Also use kebab-case naming convention for component file names e.g. components/ai-workflow-dialog.tsx
   - Favor named exports for components.
   
   TypeScript Usage

@@ -16,6 +16,7 @@ import {
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 import {
   Select,
   SelectContent,
@@ -176,10 +177,16 @@ export function DiscoveryMeetingFeedbackSection() {
   const [selectedFeedback, setSelectedFeedback] = useState<Feedback | null>(
     null,
   );
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
 
   return (
-    <section className="mb-8">
-      <CustomCard>
+    <>
+      <AIWorkflowDialog
+        open={workflowDialogOpen}
+        onOpenChange={setWorkflowDialogOpen}
+      />
+      <section className="mb-8">
+        <CustomCard>
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <RiMessage3Line className="h-5 w-5 text-indigo-600" />
@@ -410,7 +417,10 @@ export function DiscoveryMeetingFeedbackSection() {
                 {/* Action Buttons - Fixed at Bottom */}
                 <div className="flex-shrink-0 border-t border-gray-200 bg-white p-6">
                   <div className="space-y-3">
-                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                    <Button
+                      className="w-full bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => setWorkflowDialogOpen(true)}
+                    >
                       <RiMagicLine className="mr-2 h-4 w-4" />
                       Execute AI Action
                     </Button>
@@ -449,6 +459,7 @@ export function DiscoveryMeetingFeedbackSection() {
         </div>
       </CustomCard>
     </section>
+    </>
   );
 }
 
