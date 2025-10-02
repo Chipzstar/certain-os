@@ -9,6 +9,7 @@ import {
 import { LineChart } from "~/components/LineChart";
 import { BarChart } from "~/components/BarChart";
 import { CustomCard } from "~/components/CustomCard";
+import { Button } from "~/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -61,9 +62,9 @@ export function ChartsSection() {
                   <SelectItem value="180">Last 6 months</SelectItem>
                 </SelectContent>
               </Select>
-              <button className="rounded-md border border-gray-200 p-2 hover:bg-gray-50">
+              <Button variant="outline" size="icon" className="border-gray-200 hover:bg-gray-50">
                 <RiFullscreenLine className="h-4 w-4 text-gray-500" />
-              </button>
+              </Button>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
                 <input
                   type="checkbox"
@@ -87,12 +88,14 @@ export function ChartsSection() {
                     Pipeline activity up 18% vs last month. 3 deals flagged as
                     at risk due to extended cycles.
                   </p>
-                  <button
+                  <Button
                     onClick={() => setShowAnalysis2(false)}
-                    className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
+                    variant="ghost"
+                    size="icon"
+                    className="h-auto w-auto shrink-0 p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
                   >
                     <RiCloseLine className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -134,9 +137,9 @@ export function ChartsSection() {
                   <SelectItem value="q2-2025">Q2 2025</SelectItem>
                 </SelectContent>
               </Select>
-              <button className="rounded-md border border-gray-200 p-2 hover:bg-gray-50">
+              <Button variant="outline" size="icon" className="border-gray-200 hover:bg-gray-50">
                 <RiFullscreenLine className="h-4 w-4 text-gray-500" />
-              </button>
+              </Button>
             </div>
           </div>
           <div className="space-y-4 p-6">
@@ -151,12 +154,14 @@ export function ChartsSection() {
                     Forecast up 12% vs last quarter. £180k at risk in late-stage
                     deals. AI confidence: Medium (78%)
                   </p>
-                  <button
+                  <Button
                     onClick={() => setShowAnalysis2(false)}
-                    className="shrink-0 rounded-md p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
+                    variant="ghost"
+                    size="icon"
+                    className="h-auto w-auto shrink-0 p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
                   >
                     <RiCloseLine className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

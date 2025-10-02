@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import {
-  RiSparklingLine,
   RiCloseLine,
   RiArrowDownSLine,
   RiMicLine,
 } from "@remixicon/react";
+import { WandSparklesIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { AIWorkflowDialog } from "./AIWorkflowDialog";
 import type { Agent } from "./types";
 import type { AISuggestion } from "./constants";
 
@@ -27,6 +29,8 @@ export function AICopilot({
   agents,
 }: AICopilotProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [selectedSuggestion, setSelectedSuggestion] = useState<AISuggestion | null>(null);
 
   const suggestions: AISuggestion[] = [
     {
@@ -66,16 +70,28 @@ export function AICopilot({
     return "bg-blue-100 text-blue-700";
   };
 
+  function handleActionClick(suggestion: AISuggestion) {
+    setSelectedSuggestion(suggestion);
+    setWorkflowDialogOpen(true);
+  }
+
   return (
     <>
+      <AIWorkflowDialog
+        open={workflowDialogOpen}
+        onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={selectedSuggestion?.title ?? "AI Workflow"}
+        workflowDescription={selectedSuggestion?.description ?? "AI-powered workflow execution"}
+      />
       {/* FAB Button - Closed State */}
       {!isExpanded && (
-        <button
+        <Button
           onClick={() => setIsExpanded(true)}
-          className="fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl flex items-center justify-center"
+          size="icon"
+          className="cursor-pointer fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl"
         >
-          <RiSparklingLine className="h-6 w-6 animate-pulse" />
-        </button>
+          <WandSparklesIcon className="h-6 w-6 animate-pulse" />
+        </Button>
       )}
 
       {/* Expanded Overlay Panel */}
@@ -89,9 +105,11 @@ export function AICopilot({
             <div className="flex items-center space-x-3">
               {/* Agent Selector Dropdown */}
               <div className="relative">
-                <button
+                <Button
                   onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
-                  className="flex items-center space-x-2 rounded-lg border border-gray-200 bg-white/80 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-50"
+                  variant="outline"
+                  size="sm"
+                  className="border-gray-200 bg-white/80 text-gray-600 hover:bg-gray-50"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -102,7 +120,7 @@ export function AICopilot({
                   <span>{selectedAgent.name}</span>
                   <div className="h-2 w-2 rounded-full bg-green-500"></div>
                   <RiArrowDownSLine className="h-4 w-4" />
-                </button>
+                </Button>
 
                 {/* Agent Dropdown */}
                 {agentDropdownOpen && (
@@ -137,15 +155,17 @@ export function AICopilot({
               </div>
 
               {/* Close Button */}
-              <button
+              <Button
                 onClick={() => {
                   setIsExpanded(false);
                   setAgentDropdownOpen(false);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-gray-400 hover:text-gray-600"
               >
                 <RiCloseLine className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -170,9 +190,13 @@ export function AICopilot({
                   >
                     {suggestion.confidence}%
                   </span>
-                  <button className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-600/90">
+                  <Button 
+                    size="sm" 
+                    className="bg-indigo-600 text-white hover:bg-indigo-600/90"
+                    onClick={() => handleActionClick(suggestion)}
+                  >
                     {suggestion.action}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -192,15 +216,15 @@ export function AICopilot({
               <Input
                 type="text"
                 placeholder={selectedAgent.placeholder}
-                className="w-full rounded-xl border-gray-200 bg-white/90 py-3 pl-12 pr-20 text-gray-900 shadow-sm placeholder:text-gray-400 focus-visible:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-600/30"
+                className="w-full rounded-xl border-gray-200 bg-white/90 py-4 pl-12 pr-20 text-gray-900 shadow-sm placeholder:text-gray-400 focus-visible:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-600/30"
               />
               <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center space-x-2">
-                <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 shadow-sm transition-colors hover:bg-gray-50">
+                <Button variant="outline" size="icon" className="h-7 w-7 border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
                   <RiMicLine className="h-4 w-4" />
-                </button>
-                <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm transition-colors hover:bg-indigo-600/90">
-                  <RiSparklingLine className="h-4 w-4 animate-pulse" />
-                </button>
+                </Button>
+                <Button size="icon" className="h-7 w-7 bg-indigo-600 text-white hover:bg-indigo-600/90">
+                  <WandSparklesIcon className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           </div>

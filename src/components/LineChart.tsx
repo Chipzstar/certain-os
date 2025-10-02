@@ -94,7 +94,7 @@ const ChartTooltip = ({
                 <p
                   className={cn(
                     // text color
-                    "whitespace-nowrap text-right text-gray-700 dark:text-gray-300",
+                    "text-right whitespace-nowrap text-gray-700 dark:text-gray-300",
                   )}
                 >
                   {category}
@@ -103,7 +103,7 @@ const ChartTooltip = ({
               <p
                 className={cn(
                   // text color
-                  "whitespace-nowrap text-right font-medium tabular-nums text-gray-900 dark:text-gray-50",
+                  "text-right font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50",
                 )}
               >
                 {valueFormatter(value)}
@@ -182,9 +182,9 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
     const [activeDot, setActiveDot] = React.useState<ActiveDot | undefined>(
       undefined,
     );
-    const [activeLegend, setActiveLegend] = React.useState<
-      string | undefined
-    >(undefined);
+    const [activeLegend, setActiveLegend] = React.useState<string | undefined>(
+      undefined,
+    );
     const categoryColors = constructCategoryColors(categories, colors);
 
     const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue);
@@ -339,7 +339,10 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
             {categories.map((category) => (
               <Line
                 className={cn(
-                  getColorClassName(categoryColors.get(category) ?? "gray", "stroke"),
+                  getColorClassName(
+                    categoryColors.get(category) ?? "gray",
+                    "stroke",
+                  ),
                 )}
                 strokeOpacity={
                   activeDot || (activeLegend && activeLegend !== category)
@@ -372,8 +375,12 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                       r={5}
                       fill=""
                       stroke={stroke}
-                      strokeLinecap={strokeLinecap as "round" | "butt" | "square"}
-                      strokeLinejoin={strokeLinejoin as "round" | "miter" | "bevel"}
+                      strokeLinecap={
+                        strokeLinecap as "round" | "butt" | "square"
+                      }
+                      strokeLinejoin={
+                        strokeLinejoin as "round" | "miter" | "bevel"
+                      }
                       strokeWidth={strokeWidth}
                       onClick={(_, event) => onDotClick(dotProps, event)}
                     />
@@ -410,8 +417,12 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>(
                       r={5}
                       stroke={stroke}
                       fill=""
-                      strokeLinecap={strokeLinecap as "round" | "butt" | "square"}
-                      strokeLinejoin={strokeLinejoin as "round" | "miter" | "bevel"}
+                      strokeLinecap={
+                        strokeLinecap as "round" | "butt" | "square"
+                      }
+                      strokeLinejoin={
+                        strokeLinejoin as "round" | "miter" | "bevel"
+                      }
                       strokeWidth={strokeWidth}
                       className={cn(
                         "stroke-white dark:stroke-gray-950",

@@ -9,6 +9,7 @@ import {
   RiArrowRightSLine,
 } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import { CustomCard } from "~/components/CustomCard";
 
 export function AlertsSection() {
@@ -56,9 +57,9 @@ export function AlertsSection() {
                     AI recommends re-engaging with personalized follow-up
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <button className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                    <Button variant="outline" size="sm" className="border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-900">
                       View Accounts
-                    </button>
+                    </Button>
                   </td>
                 </tr>
                 <tr className="hover:bg-indigo-50/30">
@@ -77,9 +78,9 @@ export function AlertsSection() {
                     Proposal stage delays detected. Trigger follow-up sequence.
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <button className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                    <Button variant="outline" size="sm" className="border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-900">
                       Trigger Workflow
-                    </button>
+                    </Button>
                   </td>
                 </tr>
                 <tr className="hover:bg-indigo-50/30">
@@ -98,9 +99,9 @@ export function AlertsSection() {
                     Auto-reschedule sequence has been initiated.
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <button className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                    <Button variant="outline" size="sm" className="border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-900">
                       View Details
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               </tbody>
