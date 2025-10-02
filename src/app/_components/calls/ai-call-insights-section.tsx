@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import {
-  RiLightbulbLine,
-  RiQuestionLine,
-  RiMailLine,
-  RiMicLine,
-  RiTrophyLine,
-  RiCheckLine,
-  RiErrorWarningLine,
-  RiStarLine,
-  RiUserAddLine,
-  RiBellLine,
-  RiPlayLine,
-  RiMagicLine,
+    RiBellLine,
+    RiCheckLine,
+    RiLightbulbLine,
+    RiMagicLine,
+    RiMailLine,
+    RiMicLine,
+    RiPlayLine,
+    RiQuestionLine,
+    RiStarLine,
+    RiTrophyLine,
+    RiUserAddLine
 } from "@remixicon/react";
+import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";

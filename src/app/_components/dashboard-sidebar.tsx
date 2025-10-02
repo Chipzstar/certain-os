@@ -22,7 +22,7 @@ export function DashboardSidebar() {
   const [insightsOpen, setInsightsOpen] = useState(false);
   const pathname = usePathname();
   return (
-    <aside className="fixed left-0 top-0 flex h-full w-64 flex-col border-r border-gray-200 bg-white">
+    <aside className="fixed top-0 left-0 flex h-full w-64 flex-col border-r border-gray-200 bg-white">
       <div className="border-b border-gray-100 p-6">
         <div className="flex items-center space-x-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
@@ -102,7 +102,7 @@ export function DashboardSidebar() {
                 />
               </span>
               {insightsOpen && (
-                <div className="ml-7 mt-1 space-y-0.5">
+                <div className="mt-1 ml-7 space-y-0.5">
                   <Link
                     href="/meetings"
                     className={`flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium ${
@@ -114,30 +114,66 @@ export function DashboardSidebar() {
                     Meetings
                   </Link>
                   <Link
-                    href="/rep-performance"
+                    href="/calls"
                     className={`flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium ${
-                      pathname === "/rep-performance"
+                      pathname === "/calls"
                         ? "bg-indigo-600/8 text-indigo-600"
                         : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                     }`}
                   >
-                    Rep Performance
+                    Calls
+                  </Link>
+                  <Link
+                    href="/analytics"
+                    className={`flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium ${
+                      pathname === "/analytics"
+                        ? "bg-indigo-600/8 text-indigo-600"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                    }`}
+                  >
+                    Analytics
                   </Link>
                 </div>
               )}
             </div>
           </li>
           <li>
-            <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-              <RiAlarmWarningLine className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+            <Link
+              href="/recovery-alerts"
+              className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                pathname === "/recovery-alerts"
+                  ? "bg-indigo-600/8 text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <RiAlarmWarningLine
+                className={`mr-3 h-4 w-4 ${
+                  pathname === "/recovery-alerts"
+                    ? "text-indigo-600"
+                    : "text-gray-400 group-hover:text-gray-600"
+                }`}
+              />
               Recovery Alerts
-            </span>
+            </Link>
           </li>
           <li>
-            <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-              <RiFlowChart className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+            <Link
+              href="/workflows"
+              className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                pathname === "/workflows"
+                  ? "bg-indigo-600/8 text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <RiFlowChart
+                className={`mr-3 h-4 w-4 ${
+                  pathname === "/workflows"
+                    ? "text-indigo-600"
+                    : "text-gray-400 group-hover:text-gray-600"
+                }`}
+              />
               Workflows
-            </span>
+            </Link>
           </li>
           <li>
             <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
@@ -148,7 +184,7 @@ export function DashboardSidebar() {
         </ul>
 
         <div className="mt-8">
-          <h3 className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h3 className="mb-3 px-3 text-xs font-semibold tracking-wider text-gray-400 uppercase">
             Settings
           </h3>
           <ul className="space-y-0.5">
@@ -183,7 +219,7 @@ export function DashboardSidebar() {
               alt="Profile"
               className="h-8 w-8 rounded-full"
             />
-            <div className="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-white bg-green-500"></div>
+            <div className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-green-500"></div>
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium text-gray-900">
@@ -198,4 +234,3 @@ export function DashboardSidebar() {
     </aside>
   );
 }
-

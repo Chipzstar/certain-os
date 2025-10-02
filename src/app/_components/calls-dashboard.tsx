@@ -2,7 +2,7 @@ import {
   RepPerformanceKPISection,
   RepPerformanceTable,
   AICallInsightsSection,
-} from "./rep-performance";
+} from "./calls";
 
 export function RepPerformanceDashboard() {
   return (
