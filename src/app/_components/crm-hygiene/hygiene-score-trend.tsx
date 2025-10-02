@@ -39,7 +39,7 @@ export function HygieneScoreTrend() {
           data={chartData}
           index="date"
           categories={["Score"]}
-          colors={["indigo"]}
+          colors={["violet"]}
           valueFormatter={(value) => `${value}%`}
           showLegend={false}
           yAxisWidth={40}
