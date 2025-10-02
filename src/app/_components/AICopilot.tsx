@@ -12,22 +12,11 @@ import { Button } from "~/components/ui/button";
 import { AIWorkflowDialog } from "./AIWorkflowDialog";
 import type { Agent } from "./types";
 import type { AISuggestion } from "./constants";
+import { agents as defaultAgents } from "./constants";
 
-interface AICopilotProps {
-  selectedAgent: Agent;
-  setSelectedAgent: (agent: Agent) => void;
-  agentDropdownOpen: boolean;
-  setAgentDropdownOpen: (open: boolean) => void;
-  agents: Agent[];
-}
-
-export function AICopilot({
-  selectedAgent,
-  setSelectedAgent,
-  agentDropdownOpen,
-  setAgentDropdownOpen,
-  agents,
-}: AICopilotProps) {
+export function AICopilot() {
+  const [selectedAgent, setSelectedAgent] = useState<Agent>(defaultAgents[0]!);
+  const [agentDropdownOpen, setAgentDropdownOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [selectedSuggestion, setSelectedSuggestion] = useState<AISuggestion | null>(null);
@@ -125,7 +114,7 @@ export function AICopilot({
                 {/* Agent Dropdown */}
                 {agentDropdownOpen && (
                   <div className="absolute right-0 top-full z-10 mt-2 w-72 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
-                    {agents.map((agent) => (
+                    {defaultAgents.map((agent) => (
                       <div
                         key={agent.name}
                         className="flex cursor-pointer items-center p-3 hover:bg-indigo-50"

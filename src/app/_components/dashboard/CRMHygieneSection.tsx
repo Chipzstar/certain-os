@@ -19,10 +19,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { AIWorkflowDialog } from "../AIWorkflowDialog";
 import { crmIssues } from "../constants";
+import type { CRMIssue } from "../constants";
 
 export function CRMHygieneSection() {
   const [accountFilter, setAccountFilter] = useState("all");
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<CRMIssue | null>(null);
 
   const getPriorityBadgeVariant = (priority: string) => {
     switch (priority) {
@@ -37,8 +41,20 @@ export function CRMHygieneSection() {
     }
   };
 
+  function handleExecuteAI(issue: CRMIssue) {
+    setSelectedIssue(issue);
+    setWorkflowDialogOpen(true);
+  }
+
   return (
-    <section className="mb-8">
+    <>
+      <AIWorkflowDialog
+        open={workflowDialogOpen}
+        onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={selectedIssue ? `${selectedIssue.account} - ${selectedIssue.opportunity}` : "CRM Hygiene Workflow"}
+        workflowDescription={selectedIssue?.aiSuggestion ?? "AI-powered CRM data optimization"}
+      />
+      <section className="mb-8">
       <div className="rounded-lg border border-gray-200 bg-white">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 p-6">
@@ -131,6 +147,7 @@ export function CRMHygieneSection() {
                       <Button
                         size="sm"
                         className="bg-indigo-600 text-white hover:bg-indigo-700"
+                        onClick={() => handleExecuteAI(issue)}
                       >
                         Execute AI
                       </Button>
@@ -146,6 +163,7 @@ export function CRMHygieneSection() {
         </div>
       </div>
     </section>
+    </>
   );
 }
 

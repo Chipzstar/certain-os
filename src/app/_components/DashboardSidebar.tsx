@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   RiHomeLine,
   RiLineChartLine,
@@ -13,12 +18,9 @@ import {
   RiBox3Line,
 } from "@remixicon/react";
 
-interface DashboardSidebarProps {
-  insightsOpen: boolean;
-  setInsightsOpen: (open: boolean) => void;
-}
-
-export function DashboardSidebar({ insightsOpen, setInsightsOpen }: DashboardSidebarProps) {
+export function DashboardSidebar() {
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  const pathname = usePathname();
   return (
     <aside className="fixed left-0 top-0 flex h-full w-64 flex-col border-r border-gray-200 bg-white">
       <div className="border-b border-gray-100 p-6">
@@ -33,16 +35,36 @@ export function DashboardSidebar({ insightsOpen, setInsightsOpen }: DashboardSid
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-0.5">
           <li>
-            <span className="flex cursor-pointer items-center rounded-md bg-indigo-600/8 px-3 py-2.5 text-sm font-medium text-indigo-600">
+            <Link
+              href="/"
+              className={`flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                pathname === "/"
+                  ? "bg-indigo-600/8 text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
               <RiHomeLine className="mr-3 h-4 w-4" />
               Home
-            </span>
+            </Link>
           </li>
           <li>
-            <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-              <RiLineChartLine className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+            <Link
+              href="/forecasts"
+              className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                pathname === "/forecasts"
+                  ? "bg-indigo-600/8 text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <RiLineChartLine
+                className={`mr-3 h-4 w-4 ${
+                  pathname === "/forecasts"
+                    ? "text-indigo-600"
+                    : "text-gray-400 group-hover:text-gray-600"
+                }`}
+              />
               Forecasts
-            </span>
+            </Link>
           </li>
           <li>
             <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
