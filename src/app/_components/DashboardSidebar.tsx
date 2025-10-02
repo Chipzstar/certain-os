@@ -103,9 +103,16 @@ export function DashboardSidebar() {
               </span>
               {insightsOpen && (
                 <div className="ml-7 mt-1 space-y-0.5">
-                  <span className="flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700">
+                  <Link
+                    href="/meetings"
+                    className={`flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium ${
+                      pathname === "/meetings"
+                        ? "bg-indigo-600/8 text-indigo-600"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                    }`}
+                  >
                     Meetings
-                  </span>
+                  </Link>
                   <span className="flex cursor-pointer items-center rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700">
                     Rep Performance
                   </span>

@@ -13,7 +13,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
-import { AIWorkflowDialog } from "../AIWorkflowDialog";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 
 interface RiskCategory {
   label: string;

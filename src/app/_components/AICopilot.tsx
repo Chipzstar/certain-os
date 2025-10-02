@@ -9,7 +9,7 @@ import {
 import { WandSparklesIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "./AIWorkflowDialog";
+import { AIWorkflowDialog } from "./modals/AIWorkflowDialog";
 import type { Agent } from "./types";
 import type { AISuggestion } from "./constants";
 import { agents as defaultAgents } from "./constants";
@@ -79,7 +79,7 @@ export function AICopilot() {
           size="icon"
           className="cursor-pointer fixed bottom-8 right-8 h-14 w-14 rounded-full bg-indigo-600 text-white shadow-lg transition-all duration-300 hover:scale-110 hover:bg-indigo-600/90 hover:shadow-xl"
         >
-          <WandSparklesIcon className="h-6 w-6 animate-pulse" />
+          <WandSparklesIcon size={60} className="h-14 w-14 animate-pulse" />
         </Button>
       )}
 

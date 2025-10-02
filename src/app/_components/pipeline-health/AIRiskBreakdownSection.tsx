@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { AIWorkflowDialog } from "../AIWorkflowDialog";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 
 interface Deal {
   id: string;

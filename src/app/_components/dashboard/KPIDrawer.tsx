@@ -20,7 +20,7 @@ import {
   DrawerTitle,
 } from "~/components/ui/drawer";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "../AIWorkflowDialog";
+import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 
 interface KPIData {
   title: string;
