@@ -127,7 +127,7 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className={cn("px-3 py-4", {
-        "px-4§": state === "collapsed",
+        "px-4": state === "collapsed",
       })}>
           <SidebarMenu className="gap-0.5">
             {mainNavItems.map((item) => (
