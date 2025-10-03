@@ -1,16 +1,12 @@
 "use client";
 
-import {
-  RiMoreLine,
-  RiArrowDownSLine,
-} from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "~/components/ui/select";
 
 interface Workflow {

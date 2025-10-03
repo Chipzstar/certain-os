@@ -9,6 +9,7 @@ export { RecoveryAlertsDashboard } from "./recovery-alerts-dashboard";
 export { WorkflowsDashboard } from "./workflows-dashboard";
 export { CRMHygieneDashboard } from "./crm-hygiene-dashboard";
 export { AgentsDashboard } from "./agents-dashboard";
+export { IntegrationsDashboard } from "./integrations-dashboard";
 export { AICopilot } from "./AICopilot";
 export { AIWorkflowDialog } from "./modals/AIWorkflowDialog";
 export { agents, pipelineData, forecastData, formatCurrency, aiSuggestions } from "./constants";
