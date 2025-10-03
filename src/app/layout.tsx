@@ -8,7 +8,7 @@ import { TRPCReactProvider } from "~/trpc/react";
 export const metadata: Metadata = {
   title: "CertainOS - Revenue & Visibility Platform",
   description: "One place for Sales Managers and RevOps to see the full picture",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+  icons: [{ rel: "icon", url: "/icon.svg" }],
 };
 
 const geist = Geist({

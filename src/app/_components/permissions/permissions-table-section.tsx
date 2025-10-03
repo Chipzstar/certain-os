@@ -1,17 +1,16 @@
 "use client";
 
+import {
+    RiCheckLine,
+    RiCloseLine
+} from "@remixicon/react";
 import { useState } from "react";
 import {
-  RiCheckLine,
-  RiCloseLine,
-  RiArrowDownSLine,
-} from "@remixicon/react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "~/components/ui/select";
 
 interface Role {
