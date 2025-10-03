@@ -2,6 +2,7 @@
 
 import { CustomCard } from "~/components/CustomCard";
 import { LineChart } from "~/components/LineChart";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 
 const chartData = [
   {
@@ -28,11 +29,16 @@ export function HygieneScoreTrend() {
       <CustomCard>
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">Hygiene Score Trend</h2>
-          <select className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <option>Last 30 days</option>
-            <option>Last 60 days</option>
-            <option>Last 90 days</option>
-          </select>
+          <Select defaultValue="30">
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="Last 30 days" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="30">Last 30 days</SelectItem>
+              <SelectItem value="60">Last 60 days</SelectItem>
+              <SelectItem value="90">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <LineChart

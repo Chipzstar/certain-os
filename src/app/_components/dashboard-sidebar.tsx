@@ -202,10 +202,23 @@ export function DashboardSidebar() {
           </h3>
           <ul className="space-y-0.5">
             <li>
-              <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-                <RiRobotLine className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+              <Link
+                href="/agents"
+                className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/agents"
+                    ? "bg-indigo-600/8 text-indigo-600"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`}
+              >
+                <RiRobotLine
+                  className={`mr-3 h-4 w-4 ${
+                    pathname === "/agents"
+                      ? "text-indigo-600"
+                      : "text-gray-400 group-hover:text-gray-600"
+                  }`}
+                />
                 AI Agents
-              </span>
+              </Link>
             </li>
             <li>
               <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
