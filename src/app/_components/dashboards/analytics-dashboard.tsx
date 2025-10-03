@@ -9,7 +9,7 @@ import {
   EmailProficiencySection,
   ActivityOutcomesSection,
   AnalyticsChartDrawer,
-} from "./analytics";
+} from "../analytics";
 
 interface AnalyticsChartData {
   id: string;
@@ -68,7 +68,7 @@ export function AnalyticsDashboard() {
   }
 
   return (
-    <main className="relative ml-64 min-h-screen w-[calc(100%-16rem)] p-8">
+    <main className="relative min-h-screen w-full p-8">
       <AnalyticsKPISection />
 
       <div className="mb-6 grid grid-cols-2 gap-6">

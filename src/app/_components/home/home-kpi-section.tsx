@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
-import { KPIDrawer } from "./KPIDrawer";
+import { KPIDrawer } from "./home-kpi-drawer";
 
 interface KPIData {
   title: string;

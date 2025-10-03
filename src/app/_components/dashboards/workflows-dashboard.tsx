@@ -5,7 +5,7 @@ import {
   TemplateLibrarySection,
   WorkflowBuilderSection,
   ActiveWorkflowsSection,
-} from "./workflows";
+} from "../workflows";
 
 export function WorkflowsDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function WorkflowsDashboard() {
   }
 
   return (
-    <main className="relative ml-64 flex h-screen w-[calc(100%-16rem)]">
+    <main className="relative flex h-screen w-full">
       {/* Template Library - Left Sidebar */}
       <div className="w-80">
         <TemplateLibrarySection

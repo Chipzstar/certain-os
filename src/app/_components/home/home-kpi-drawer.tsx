@@ -1,25 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import {
-  RiArrowUpLine,
   RiArrowDownLine,
-  RiCloseLine,
-  RiSparklingLine,
+  RiArrowUpLine,
   RiContrastDropLine,
-  RiUserAddLine,
-  RiTeamLine,
   RiDownloadLine,
   RiMailLine,
+  RiSparklingLine,
+  RiTeamLine,
+  RiUserAddLine
 } from "@remixicon/react";
+import { useState } from "react";
+import { Button } from "~/components/ui/button";
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerHeader,
-  DrawerTitle,
+  DrawerTitle
 } from "~/components/ui/drawer";
-import { Button } from "~/components/ui/button";
 import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
 
 interface KPIData {

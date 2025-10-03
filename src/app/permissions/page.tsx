@@ -1,12 +1,11 @@
-import { DashboardSidebar } from "../_components/dashboard-sidebar";
-import { PermissionsDashboard } from "../_components/permissions-dashboard";
+import { PermissionsDashboard } from "../_components/dashboards/permissions-dashboard";
 
 export default function PermissionsPage() {
   return (
     <>
-      <DashboardSidebar />
       <PermissionsDashboard />
     </>
   );
 }
+
 

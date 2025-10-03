@@ -3,11 +3,11 @@ import {
   ForecastTimelineSection,
   AIForecastInsightsSection,
   ForecastBreakdownSection,
-} from "./forecasts";
+} from "../forecasts";
 
 export function ForecastsDashboard() {
   return (
-    <main className="relative ml-64 min-h-screen w-[calc(100%-16rem)] p-8">
+    <main className="relative min-h-screen w-full p-8">
       <ForecastKPISection />
       
       <div className="mb-8 grid grid-cols-2 gap-8">
