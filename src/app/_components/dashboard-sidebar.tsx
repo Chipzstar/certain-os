@@ -240,10 +240,23 @@ export function DashboardSidebar() {
               </Link>
             </li>
             <li>
-              <span className="group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-                <RiShieldLine className="mr-3 h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+              <Link
+                href="/permissions"
+                className={`group flex cursor-pointer items-center rounded-md px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/permissions"
+                    ? "bg-indigo-600/8 text-indigo-600"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`}
+              >
+                <RiShieldLine
+                  className={`mr-3 h-4 w-4 ${
+                    pathname === "/permissions"
+                      ? "text-indigo-600"
+                      : "text-gray-400 group-hover:text-gray-600"
+                  }`}
+                />
                 Permissions
-              </span>
+              </Link>
             </li>
           </ul>
         </div>
