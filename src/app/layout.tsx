@@ -31,13 +31,7 @@ export default async function RootLayout({
     <html lang="en" className={`${geist.variable} antialiased`}>
       <body>
         <TRPCReactProvider>
-          <SidebarProvider
-            defaultOpen={defaultOpen}
-            style={{
-              "--sidebar-width": "16rem",
-              "--sidebar-width-mobile": "20rem",
-            }}
-          >
+          <SidebarProvider defaultOpen={defaultOpen}>
             <AppSidebar />
             <main className="flex h-full min-h-screen w-full grow flex-col overflow-x-hidden bg-gray-50">
               {children}
