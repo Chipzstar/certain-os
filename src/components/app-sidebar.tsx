@@ -16,6 +16,7 @@ import {
   RiBox3Line,
   RiArrowDownSLine,
 } from "@remixicon/react";
+import Image from "next/image";
 import {
   Sidebar,
   SidebarContent,
@@ -115,13 +116,13 @@ export function AppSidebar() {
         })}
       >
         <div className="flex items-center space-x-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
-            <RiBox3Line className="h-4 w-4 text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg">
+            <Image src="/logo.svg" alt="CertainOS" width={32} height={32} />
           </div>
           {state === "expanded" && (
-            <span className="text-lg font-bold text-gray-900 group-data-[collapsible=icon]:hidden">
-              CertainOS
-            </span>
+            <div className="group-data-[collapsible=icon]:hidden">
+              <Image src="/logo_text.png" alt="CertainOS" width={100} height={32} />
+            </div>
           )}
         </div>
       </SidebarHeader>
