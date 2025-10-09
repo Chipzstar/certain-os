@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { CustomCard } from "~/components/CustomCard";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -335,8 +336,22 @@ export function AgentsListSection() {
                     Icon (emoji)
                   </label>
                   <div className="flex gap-2">
-                    <div className="flex h-10 w-14 items-center justify-center rounded-md border border-input bg-background text-2xl">
-                      {newAgent.icon || "🤖"}
+                    <div className="flex h-10 w-14 items-center justify-center rounded-md border border-input bg-background text-2xl overflow-hidden">
+                      {newAgent.icon ? (
+                        newAgent.icon.startsWith("/") ? (
+                          <Image
+                            src={newAgent.icon}
+                            alt="Agent icon"
+                            width={40}
+                            height={40}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          newAgent.icon
+                        )
+                      ) : (
+                        "🤖"
+                      )}
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -445,8 +460,18 @@ export function AgentsListSection() {
             <CustomCard key={agent.id}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-indigo-100 text-2xl">
-                    {agent.icon}
+                  <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-indigo-100 text-2xl overflow-hidden">
+                    {agent.icon.startsWith("/") ? (
+                      <Image
+                        src={agent.icon}
+                        alt={agent.name}
+                        width={48}
+                        height={48}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      agent.icon
+                    )}
                   </div>
                   <div>
                     <h3 className="font-semibold text-gray-900">{agent.name}</h3>
