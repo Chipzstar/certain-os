@@ -62,12 +62,12 @@ export function RepPerformanceTable() {
 
   // Build context for the AI workflow dialog based on selected rep
   const workflowContext: WorkflowContext | undefined = selectedRep ? {
-    currentState: `Rep Performance - ${selectedRep.name}: ${selectedRep.aiNotes}. Call quality: ${selectedRep.quality}%, Total calls: ${selectedRep.calls}, Meetings booked: ${selectedRep.meetings}.`,
+    currentState: `Rep Performance - ${selectedRep.name}: ${selectedRep.aiNotes}. Call quality: ${selectedRep.discoveryQuality}%, Total calls: ${selectedRep.coldCalls}, Meetings booked: ${selectedRep.meetings}.`,
     historicalPerformance: [
-      { metric: "Call Quality:", value: `${selectedRep.quality}%` },
-      { metric: "Total Calls:", value: selectedRep.calls },
-      { metric: "Meetings Booked:", value: selectedRep.meetings },
-      { metric: "Performance:", value: selectedRep.quality >= 80 ? "Excellent" : selectedRep.quality >= 70 ? "Good" : "Needs Improvement" }
+      { metric: "Call Quality:", value: `${selectedRep.discoveryQuality}%` },
+      { metric: "Total Calls:", value: String(selectedRep.coldCalls) },
+      { metric: "Meetings Booked:", value: String(selectedRep.meetings) },
+      { metric: "Performance:", value: selectedRep.discoveryQuality >= 80 ? "Excellent" : selectedRep.discoveryQuality >= 70 ? "Good" : "Needs Improvement" }
     ],
     executionSteps: selectedRep.aiNotes === "Low question count" ? [
       "Review discovery question framework with rep",
@@ -85,7 +85,7 @@ export function RepPerformanceTable() {
       "Schedule peer mentoring sessions",
       "Share success patterns with team"
     ],
-    workflowSummary: selectedRep.quality >= 80 
+    workflowSummary: selectedRep.discoveryQuality >= 80 
       ? `Share ${selectedRep.name}'s best practices with the team. Create training materials based on their successful approach.`
       : `Execute coaching workflow to improve ${selectedRep.name}'s performance. Focus on ${selectedRep.aiNotes.toLowerCase()}.`
   } : undefined;

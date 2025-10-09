@@ -1,6 +1,6 @@
 import { RepPerformanceDashboard, AICopilot } from "~/app/_components";
 
-export default function RepPerformancePage() {
+export default function CallsPage() {
   return (
     <>
       <RepPerformanceDashboard />
