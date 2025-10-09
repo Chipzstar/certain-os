@@ -14,6 +14,14 @@ import {
   DialogTitle,
   DialogFooter,
 } from "~/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 
 interface Integration {
   id: string;
@@ -127,10 +135,23 @@ export function IntegrationsGrid() {
   const [connectOpen, setConnectOpen] = useState(false);
   const [selectedIntegration, setSelectedIntegration] =
     useState<Integration | null>(null);
+  const [statusFilters, setStatusFilters] = useState({
+    connected: true,
+    error: true,
+    disconnected: true,
+  });
 
-  const filteredIntegrations = integrations.filter((integration) =>
-    integration.name.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const filteredIntegrations = integrations.filter((integration) => {
+    const matchesSearch = integration.name
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilters[integration.status];
+    return matchesSearch && matchesStatus;
+  });
+
+  const activeFilterCount = Object.values(statusFilters).filter(
+    (v) => !v,
+  ).length;
 
   const handleOpenSettings = (integration: Integration) => {
     setSelectedIntegration(integration);
@@ -168,10 +189,56 @@ export function IntegrationsGrid() {
             className="pl-9"
           />
         </div>
-        <Button variant="outline" className="gap-2">
-          <span>Filter</span>
-          <RiFilterLine className="h-4 w-4" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-xs font-medium text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+              <RiFilterLine className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>Filter by status</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem
+              checked={statusFilters.connected}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, connected: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>Connected</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={statusFilters.error}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, error: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-orange-500" />
+                <span>Connection Issue</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={statusFilters.disconnected}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, disconnected: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-gray-400" />
+                <span>Not Connected</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="grid grid-cols-4 gap-6">
