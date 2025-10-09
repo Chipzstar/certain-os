@@ -1,6 +1,6 @@
-export { ForecastKPISection } from "./ForecastKPISection";
-export { ForecastTimelineSection } from "./ForecastTimelineSection";
-export { AIForecastInsightsSection } from "./AIForecastInsightsSection";
-export { ForecastBreakdownSection } from "./ForecastBreakdownSection";
-export { ForecastKPIDrawer } from "./ForecastKPIDrawer";
+export { ForecastKPISection } from "./forecast-kpi-section";
+export { ForecastTimelineSection } from "./forecast-timeline-section";
+export { AIForecastInsightsSection } from "./ai-forecast-insights-section";
+export { ForecastBreakdownSection } from "./forecast-breakdown-section";
+export { ForecastKPIDrawer } from "./forecast-kpi-drawer";
 

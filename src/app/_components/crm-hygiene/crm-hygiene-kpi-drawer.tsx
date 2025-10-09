@@ -13,6 +13,8 @@ import {
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { ExportDataDialog } from "../modals/export-data-dialog";
+import { HygieneActionDialog } from "./hygiene-action-dialog";
 
 interface ScoreBreakdownItem {
   label: string;
@@ -59,14 +61,68 @@ interface CRMHygieneKPIDrawerProps {
 
 export function CRMHygieneKPIDrawer({ open, onOpenChange, data }: CRMHygieneKPIDrawerProps) {
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [hygieneActionDialogOpen, setHygieneActionDialogOpen] = useState(false);
+  const [selectedIssueIndex, setSelectedIssueIndex] = useState<number | null>(null);
+  const [selectedActionType, setSelectedActionType] = useState<"primary" | "secondary" | null>(null);
 
   if (!data) return null;
+
+  const handleIssueAction = (index: number, actionType: "primary" | "secondary") => {
+    setSelectedIssueIndex(index);
+    setSelectedActionType(actionType);
+    setHygieneActionDialogOpen(true);
+  };
+
+  const handleActionConfirm = () => {
+    console.log("Action confirmed for issue:", selectedIssueIndex);
+    setHygieneActionDialogOpen(false);
+  };
+
+  const handleActionReject = () => {
+    console.log("Action rejected for issue:", selectedIssueIndex);
+    setHygieneActionDialogOpen(false);
+  };
+
+  const handleActionArchive = () => {
+    console.log("Issue archived:", selectedIssueIndex);
+    setHygieneActionDialogOpen(false);
+  };
+
+  // Create a mock issue object for the HygieneActionDialog
+  const selectedIssue = selectedIssueIndex !== null && data.issues
+    ? {
+        id: `issue-${selectedIssueIndex}`,
+        status: "open" as const,
+        issue: data.issues[selectedIssueIndex]?.title ?? "",
+        type: "Opportunity",
+        owner: "Sales Rep",
+        valueImpact: "$50K",
+        primaryAction: data.issues[selectedIssueIndex]?.buttons.primary ?? "",
+        secondaryAction: data.issues[selectedIssueIndex]?.buttons.secondary ?? "",
+      }
+    : null;
 
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+      />
+      <ExportDataDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Export CRM Hygiene Report"
+        dataType="crm-hygiene"
+      />
+      <HygieneActionDialog
+        open={hygieneActionDialogOpen}
+        onOpenChange={setHygieneActionDialogOpen}
+        issue={selectedIssue}
+        actionType={selectedActionType}
+        onConfirm={handleActionConfirm}
+        onReject={handleActionReject}
+        onArchive={handleActionArchive}
       />
       <Drawer open={open} onOpenChange={onOpenChange} direction="right">
         <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -179,10 +235,17 @@ export function CRMHygieneKPIDrawer({ open, onOpenChange, data }: CRMHygieneKPID
                       </div>
 
                       <div className="flex gap-3">
-                        <Button className="flex-1 bg-indigo-600 text-white hover:bg-indigo-700">
+                        <Button 
+                          className="flex-1 bg-indigo-600 text-white hover:bg-indigo-700"
+                          onClick={() => handleIssueAction(index, "primary")}
+                        >
                           {issue.buttons.primary}
                         </Button>
-                        <Button variant="outline" className="flex-1">
+                        <Button 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={() => handleIssueAction(index, "secondary")}
+                        >
                           {issue.buttons.secondary}
                         </Button>
                       </div>
@@ -212,6 +275,7 @@ export function CRMHygieneKPIDrawer({ open, onOpenChange, data }: CRMHygieneKPID
                   variant="outline"
                   size="lg"
                   className="flex items-center justify-center gap-2"
+                  onClick={() => setExportDialogOpen(true)}
                 >
                   {data.actionButtons?.secondary ?? "Export"}
                 </Button>
@@ -220,6 +284,7 @@ export function CRMHygieneKPIDrawer({ open, onOpenChange, data }: CRMHygieneKPID
                     variant="outline"
                     size="lg"
                     className="flex items-center justify-center gap-2"
+                    onClick={() => setWorkflowDialogOpen(true)}
                   >
                     {data.bulkAction}
                   </Button>

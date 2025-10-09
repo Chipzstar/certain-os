@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
-import { ForecastKPIDrawer } from "./ForecastKPIDrawer";
+import { ForecastKPIDrawer } from "./forecast-kpi-drawer";
 
 // Function to calculate current quarter progress
 function getCurrentQuarterProgress() {

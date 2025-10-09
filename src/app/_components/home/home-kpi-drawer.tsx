@@ -19,6 +19,10 @@ import {
   DrawerTitle
 } from "~/components/ui/drawer";
 import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
+import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import { ExportDataDialog } from "../modals/export-data-dialog";
+import { DraftEmailDialog } from "../modals/draft-email-dialog";
 
 interface KPIData {
   title: string;
@@ -40,6 +44,10 @@ interface KPIDrawerProps {
 
 export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [draftEmailDialogOpen, setDraftEmailDialogOpen] = useState(false);
 
   if (!data) return null;
 
@@ -48,6 +56,22 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+      />
+      <AssignToRepDialog
+        open={assignDialogOpen}
+        onOpenChange={setAssignDialogOpen}
+      />
+      <NotifyTeamDialog
+        open={notifyDialogOpen}
+        onOpenChange={setNotifyDialogOpen}
+      />
+      <ExportDataDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+      />
+      <DraftEmailDialog
+        open={draftEmailDialogOpen}
+        onOpenChange={setDraftEmailDialogOpen}
       />
       <Drawer open={open} onOpenChange={onOpenChange} direction="right">
         <DrawerContent direction="right" className="overflow-y-auto">
@@ -154,6 +178,7 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
                     variant="outline"
                     className="flex items-center justify-center gap-2"
                     size="sm"
+                    onClick={() => setAssignDialogOpen(true)}
                   >
                     <RiUserAddLine className="h-4 w-4" />
                     Assign to Rep
@@ -162,6 +187,7 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
                     variant="outline"
                     className="flex items-center justify-center gap-2"
                     size="sm"
+                    onClick={() => setNotifyDialogOpen(true)}
                   >
                     <RiTeamLine className="h-4 w-4" />
                     Notify Team
@@ -172,6 +198,7 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
                     variant="outline"
                     className="flex items-center justify-center gap-2"
                     size="sm"
+                    onClick={() => setExportDialogOpen(true)}
                   >
                     <RiDownloadLine className="h-4 w-4" />
                     Export Data
@@ -180,6 +207,7 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
                     variant="outline"
                     className="flex items-center justify-center gap-2"
                     size="sm"
+                    onClick={() => setDraftEmailDialogOpen(true)}
                   >
                     <RiMailLine className="h-4 w-4" />
                     AI-Draft Email

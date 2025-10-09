@@ -14,6 +14,8 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { ExportDataDialog } from "../modals/export-data-dialog";
+import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 
 interface RiskCategory {
   label: string;
@@ -77,6 +79,8 @@ interface ForecastKPIDrawerProps {
 
 export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawerProps) {
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   if (!data) return null;
@@ -88,6 +92,16 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+      />
+      <ExportDataDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Export Forecast Data"
+        dataType="forecast"
+      />
+      <AssignToRepDialog
+        open={assignDialogOpen}
+        onOpenChange={setAssignDialogOpen}
       />
       <Drawer open={open} onOpenChange={onOpenChange} direction="right">
         <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -323,6 +337,13 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                         variant="outline"
                         className="flex items-center justify-center gap-2"
                         size="default"
+                        onClick={() => {
+                          if (button.toLowerCase().includes("assign")) {
+                            setAssignDialogOpen(true);
+                          } else if (button.toLowerCase().includes("export")) {
+                            setExportDialogOpen(true);
+                          }
+                        }}
                       >
                         {button}
                       </Button>
@@ -333,6 +354,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                         variant="outline"
                         className="flex items-center justify-center gap-2"
                         size="default"
+                        onClick={() => setAssignDialogOpen(true)}
                       >
                         Assign to Rep
                       </Button>
@@ -340,6 +362,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                         variant="outline"
                         className="flex items-center justify-center gap-2"
                         size="default"
+                        onClick={() => setExportDialogOpen(true)}
                       >
                         Export
                       </Button>

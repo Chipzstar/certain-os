@@ -1,29 +1,310 @@
-# Create T3 App
+# certain-os
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+**certain-os** is the web platform for [certain.ai](https://certain-ai.framer.website/) - an AI-powered Sales Manager that protects your pipeline, starting from meeting reliability.
 
-## What's next? How do I make an app with this?
+## Overview
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+Sales teams spend hours booking meetings, only to see prospects ghost, forecasts slip, and pipeline leak away. Managers waste time chasing confirmations, checking calendars, and reminding reps. **certain.ai** fixes this by synthesizing signals from calendar, CRM, and communications tools so no meeting—and no pipeline—slips through the cracks.
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+### The Problem
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+- **Prospects don't show up** - Industry show-up rates hover around 60-70%
+- **Forecasts get distorted** - Deals look healthy on paper but disappear before they even start
+- **Managers become babysitters** - Instead of coaching reps, they're stuck chasing meetings and policing calendars
 
-## Learn More
+### The Solution
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+certain.ai integrates with your calendar, CRM, and sales communication tools to:
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+- **Predict** who is at risk of no-showing with AI reliability scores
+- **Prevent** missed meetings with smart nudges, agenda confirmations, and personalized reminders
+- **Recover** no-shows with automated reschedules and follow-up cadences
+- **Measure** show-up rates as a KPI across reps and teams, enabling data-driven coaching
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+### Target Users
 
-## How do I deploy this?
+- **Sales Managers & BDMs** → Protect pipeline, improve forecasting, and coach reps with real data
+- **BDRs & AEs** → Get more meetings to actually happen
+- **RevOps Leaders** → Gain visibility and control over no-shows, pipeline leakage, and recovery
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+## Features & Dashboards
+
+certain-os includes comprehensive dashboards for sales visibility and management:
+
+### 🏠 Home Dashboard
+Central command center with key KPIs, activity charts, and CRM hygiene overview
+
+### 📊 Pipeline Health
+- Pipeline funnel visualization
+- AI-powered health insights
+- Risk breakdown and analysis
+- Pipeline quality tracking
+
+### 🔮 Forecasts
+- AI forecast insights and predictions
+- Forecast timeline visualization
+- Breakdown by stage and rep
+- Confidence scoring
+
+### 🚨 Recovery Alerts
+- Stalled deal risk alerts
+- Alert feed with actionable recovery steps
+- Recovery impact tracking
+- One-click recovery workflows
+
+### 🧹 CRM Hygiene
+- Dormant account identification
+- Hygiene score tracking and trends
+- Bulk cleanup with rollback capabilities
+- Automated data quality monitoring
+
+### 📅 Meetings
+- Upcoming meeting tracking
+- Discovery meeting feedback
+- No-show detection and auto-follow-up
+- Meeting KPIs and trends
+
+### 🔄 Workflows
+- AI workflow builder
+- Active workflow monitoring
+- Template library
+- Calendar→Gmail automation
+- Reply→Reschedule flows
+
+### 📈 Analytics
+- Activity outcomes tracking
+- Rep performance proficiency
+- Call and email style analysis
+- Engagement scoring
+
+### 🔗 Integrations
+- **Gmail** - Email monitoring, intent detection, and automated follow-ups
+- **HubSpot** - Real-time CRM data sync and updates
+- **Google Calendar** - Meeting detection, no-show tracking, and scheduling
+
+### 🤖 AI Agents
+- Autonomous workflow execution
+- Recent actions monitoring
+- Agent performance KPIs
+
+### 🔐 Permissions
+- User permission management
+- Audit log tracking
+- Role-based access control
+
+## Tech Stack
+
+Built with the [T3 Stack](https://create.t3.gg/) and modern web technologies:
+
+### Core Framework
+- **[Next.js 15](https://nextjs.org)** - React framework with App Router
+- **[TypeScript](https://www.typescriptlang.org/)** - Type-safe JavaScript
+- **[React 19](https://react.dev)** - UI library
+
+### Backend & Data
+- **[tRPC](https://trpc.io)** - End-to-end typesafe APIs
+- **[Drizzle ORM](https://orm.drizzle.team)** - TypeScript SQL ORM
+- **[PostgreSQL](https://www.postgresql.org/)** - Database (via [Vercel Postgres](https://vercel.com/storage/postgres))
+
+### UI & Styling
+- **[Tailwind CSS 4](https://tailwindcss.com)** - Utility-first CSS framework
+- **[Shadcn UI](https://ui.shadcn.com/)** - Re-usable component library
+- **[Radix UI](https://www.radix-ui.com/)** - Unstyled, accessible components
+- **[Lucide React](https://lucide.dev/)** - Icon library
+- **[Recharts](https://recharts.org/)** - Data visualization
+
+### State & Data Fetching
+- **[TanStack Query](https://tanstack.com/query)** - Async state management
+- **[Zod](https://zod.dev/)** - TypeScript-first schema validation
+
+### DevOps & Tooling
+- **[Vercel](https://vercel.com)** - Hosting and deployment
+- **[ESLint](https://eslint.org/)** - Linting
+- **[Prettier](https://prettier.io/)** - Code formatting
+- **[pnpm](https://pnpm.io/)** - Package manager
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20.x or higher
+- pnpm (recommended package manager)
+- PostgreSQL database
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd certain-os
+```
+
+2. Install dependencies:
+```bash
+pnpm install
+```
+
+3. Set up environment variables:
+```bash
+cp .env.example .env
+```
+
+Configure your `.env` file with:
+- Database connection string
+- API keys for integrations (Gmail, HubSpot, Google Calendar)
+- Any other required environment variables
+
+4. Set up the database:
+```bash
+pnpm db:push
+```
+
+### Development
+
+Start the development server:
+```bash
+pnpm dev
+```
+
+The application will be available at [http://localhost:3000](http://localhost:3000)
+
+### Other Commands
+
+```bash
+# Build for production
+pnpm build
+
+# Start production server
+pnpm start
+
+# Run type checking
+pnpm typecheck
+
+# Run linting
+pnpm lint
+
+# Fix linting issues
+pnpm lint:fix
+
+# Format code
+pnpm format:write
+
+# Check formatting
+pnpm format:check
+
+# Database operations
+pnpm db:generate  # Generate migrations
+pnpm db:migrate   # Run migrations
+pnpm db:studio    # Open Drizzle Studio
+```
+
+## Project Structure
+
+```
+certain-os/
+├── src/
+│   ├── app/                          # Next.js App Router
+│   │   ├── _components/              # Dashboard components
+│   │   │   ├── agents/              # AI agents dashboard
+│   │   │   ├── analytics/           # Analytics dashboard
+│   │   │   ├── calls/               # Calls tracking
+│   │   │   ├── crm-hygiene/         # CRM hygiene management
+│   │   │   ├── dashboards/          # Dashboard layouts
+│   │   │   ├── forecasts/           # Forecast predictions
+│   │   │   ├── home/                # Main dashboard
+│   │   │   ├── integrations/        # Integration management
+│   │   │   ├── meetings/            # Meeting tracking
+│   │   │   ├── permissions/         # User permissions
+│   │   │   ├── pipeline-health/     # Pipeline analytics
+│   │   │   ├── recovery-alerts/     # Alert management
+│   │   │   └── workflows/           # Workflow builder
+│   │   ├── [feature]/               # Feature pages
+│   │   └── layout.tsx               # Root layout
+│   ├── components/                   # Shared UI components
+│   │   └── ui/                      # Shadcn UI components
+│   ├── server/                       # Backend code
+│   │   ├── api/                     # tRPC routes
+│   │   └── db/                      # Database config
+│   ├── styles/                       # Global styles
+│   └── trpc/                         # tRPC client setup
+├── public/                           # Static assets
+├── drizzle.config.ts                 # Drizzle ORM config
+└── package.json                      # Dependencies
+```
+
+## Deployment
+
+### Vercel (Recommended)
+
+This project is optimized for deployment on [Vercel](https://vercel.com):
+
+1. Push your code to GitHub/GitLab/Bitbucket
+2. Import your repository in Vercel
+3. Configure environment variables
+4. Deploy
+
+Vercel will automatically:
+- Install dependencies
+- Run build command
+- Deploy to production
+- Provide preview deployments for PRs
+
+For more details, see the [Vercel deployment guide](https://create.t3.gg/en/deployment/vercel).
+
+### Other Platforms
+
+For deployment on other platforms, refer to:
+- [Netlify deployment guide](https://create.t3.gg/en/deployment/netlify)
+- [Docker deployment guide](https://create.t3.gg/en/deployment/docker)
+
+## Development Guidelines
+
+### Code Style
+
+- Use TypeScript for all code
+- Follow functional and declarative programming patterns
+- Use descriptive variable names with auxiliary verbs (e.g., `isLoading`, `hasError`)
+- Prefer named exports for components
+- Use kebab-case for component file names
+
+### UI Development
+
+- Use Shadcn UI components wherever possible
+- Store Shadcn components in `src/components/ui`
+- Implement responsive design with Tailwind CSS (mobile-first approach)
+- Minimize use of `'use client'` - favor React Server Components
+
+### Performance
+
+- Minimize `useEffect` and `setState`
+- Wrap client components in `Suspense` with fallback
+- Use dynamic loading for non-critical components
+- Optimize images with WebP format and lazy loading
+
+## Vision & Roadmap
+
+### Today (Next 3 months) 🟢
+Own the no-show problem with comprehensive meeting reliability features
+
+### Next 🟠
+Become the AI assistant for sales managers - meeting reliability, follow-ups, and smart nudges
+
+### Future 🔴
+Evolve into the complete **AI Sales Manager platform** - managing pipeline hygiene, forecast accuracy, and team performance
+
+## Resources
+
+- [T3 Stack Documentation](https://create.t3.gg/)
+- [Next.js Documentation](https://nextjs.org/docs)
+- [tRPC Documentation](https://trpc.io/docs)
+- [Drizzle ORM Documentation](https://orm.drizzle.team/docs/overview)
+- [Shadcn UI Documentation](https://ui.shadcn.com/)
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+
+## Support
+
+For questions, issues, or contributions, please contact the certain.ai team.
+
+---
+
+Built with ❤️ by the certain.ai team
