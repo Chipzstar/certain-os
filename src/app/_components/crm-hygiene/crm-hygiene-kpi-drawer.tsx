@@ -12,7 +12,7 @@ import {
 } from "~/components/ui/drawer";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
 import { HygieneActionDialog } from "./hygiene-action-dialog";
 
@@ -103,11 +103,34 @@ export function CRMHygieneKPIDrawer({ open, onOpenChange, data }: CRMHygieneKPID
       }
     : null;
 
+  // Build context for the AI workflow dialog based on CRM hygiene data
+  const workflowContext: WorkflowContext = {
+    currentState: `CRM Hygiene Score: ${data.value}. ${data.badgeText ? `Status: ${data.badgeText}.` : ""} AI has analyzed CRM data quality and identified ${data.issues?.length ?? 0} issues requiring attention.`,
+    historicalPerformance: [
+      { metric: "Current Score:", value: data.value },
+      { metric: "Issues Found:", value: `${data.issues?.length ?? 0} items` },
+      { metric: "High Risk Opps:", value: `${data.highRiskOpportunities?.length ?? 0} deals` },
+      { metric: "Data Quality:", value: data.badgeVariant === "success" ? "Excellent" : data.badgeVariant === "warning" ? "Fair" : "Poor" }
+    ],
+    executionSteps: [
+      "Scan CRM records for data quality issues",
+      "Prioritize issues by business impact",
+      "Generate automated fix recommendations",
+      "Execute bulk updates and assign manual reviews"
+    ],
+    workflowSummary: data.bulkAction 
+      ? `${data.bulkAction} for all identified issues. Improve data quality across ${data.issues?.length ?? 0} records.`
+      : `Clean and enrich CRM data to improve hygiene score. Address high-priority data quality issues.`
+  };
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={`CRM Hygiene: ${data.title}`}
+        workflowDescription="AI-powered data quality optimization"
+        context={workflowContext}
       />
       <ExportDataDialog
         open={exportDialogOpen}

@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { crmIssues } from "../constants";
 import type { CRMIssue } from "../constants";
 
@@ -46,6 +46,39 @@ export function CRMHygieneSection() {
     setWorkflowDialogOpen(true);
   }
 
+  // Build context for the AI workflow dialog based on selected CRM issue
+  const workflowContext: WorkflowContext | undefined = selectedIssue ? {
+    currentState: `CRM Hygiene Issue - ${selectedIssue.account}, ${selectedIssue.opportunity}: ${selectedIssue.issue}. Priority: ${selectedIssue.priority}. AI Suggestion: ${selectedIssue.aiSuggestion}. Impact: ${selectedIssue.impact}.`,
+    historicalPerformance: [
+      { metric: "Priority Level:", value: selectedIssue.priority },
+      { metric: "Value Impact:", value: selectedIssue.impact },
+      { metric: "Issue Type:", value: selectedIssue.issue },
+      { metric: "AI Confidence:", value: selectedIssue.confidence }
+    ],
+    executionSteps: selectedIssue.issue.toLowerCase().includes("missing") ? [
+      "Identify source for missing data",
+      "Enrich record from available sources",
+      "Update CRM fields automatically where possible",
+      "Flag remaining items for manual review"
+    ] : selectedIssue.issue.toLowerCase().includes("stale") ? [
+      "Review last update date and activity",
+      "Check for recent touchpoints or interactions",
+      "Update opportunity status based on findings",
+      "Set reminder for future follow-up"
+    ] : selectedIssue.issue.toLowerCase().includes("owner") ? [
+      "Identify appropriate account owner",
+      "Transfer ownership with context",
+      "Notify new owner of assignment",
+      "Schedule handoff meeting if needed"
+    ] : [
+      "Analyze data quality issue",
+      "Generate fix recommendation",
+      "Execute automated correction",
+      "Verify data integrity post-fix"
+    ],
+    workflowSummary: `Clean and enrich ${selectedIssue.account} CRM data. ${selectedIssue.aiSuggestion} Impact: ${selectedIssue.impact}.`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
@@ -53,6 +86,7 @@ export function CRMHygieneSection() {
         onOpenChange={setWorkflowDialogOpen}
         workflowTitle={selectedIssue ? `${selectedIssue.account} - ${selectedIssue.opportunity}` : "CRM Hygiene Workflow"}
         workflowDescription={selectedIssue?.aiSuggestion ?? "AI-powered CRM data optimization"}
+        context={workflowContext}
       />
       <section className="mb-8">
       <div className="rounded-lg border border-gray-200 bg-white">

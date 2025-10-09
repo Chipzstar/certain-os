@@ -9,7 +9,7 @@ import {
 import { WandSparklesIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "./modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "./modals/ai-workflow-dialog";
 import type { Agent } from "./types";
 import type { AISuggestion } from "./constants";
 import { agents as defaultAgents } from "./constants";
@@ -64,6 +64,39 @@ export function AICopilot() {
     setWorkflowDialogOpen(true);
   }
 
+  // Build context for the AI workflow dialog based on selected suggestion
+  const workflowContext: WorkflowContext | undefined = selectedSuggestion ? {
+    currentState: `AI Agent Assistant - ${selectedAgent.name} has identified an action: ${selectedSuggestion.title}. ${selectedSuggestion.description}. Confidence: ${selectedSuggestion.confidence}%.`,
+    historicalPerformance: [
+      { metric: "AI Confidence:", value: `${selectedSuggestion.confidence}%` },
+      { metric: "Agent Type:", value: selectedAgent.name },
+      { metric: "Priority:", value: selectedSuggestion.confidence >= 80 ? "High" : selectedSuggestion.confidence >= 60 ? "Medium" : "Low" },
+      { metric: "Action Type:", value: selectedSuggestion.action }
+    ],
+    executionSteps: selectedSuggestion.title.toLowerCase().includes("reschedule") ? [
+      "Analyze calendar conflicts and availability",
+      "Draft professional rescheduling message",
+      "Suggest optimal alternative time slots",
+      "Send notification and await confirmation"
+    ] : selectedSuggestion.title.toLowerCase().includes("follow up") ? [
+      "Review last contact date and communication history",
+      "Generate personalized follow-up message",
+      "Include relevant proposal details and next steps",
+      "Schedule send and set reminder for response"
+    ] : selectedSuggestion.title.toLowerCase().includes("crm") ? [
+      "Identify missing or outdated CRM fields",
+      "Gather data from recent interactions",
+      "Update contact records with enriched information",
+      "Verify data accuracy and completeness"
+    ] : [
+      "Analyze current situation and context",
+      "Generate recommended action plan",
+      "Execute automated workflow steps",
+      "Monitor results and provide feedback"
+    ],
+    workflowSummary: `${selectedSuggestion.action} this AI-suggested action with ${selectedSuggestion.confidence}% confidence. ${selectedAgent.name} will handle the execution and notify you of completion.`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
@@ -71,6 +104,7 @@ export function AICopilot() {
         onOpenChange={setWorkflowDialogOpen}
         workflowTitle={selectedSuggestion?.title ?? "AI Workflow"}
         workflowDescription={selectedSuggestion?.description ?? "AI-powered workflow execution"}
+        context={workflowContext}
       />
       {/* FAB Button - Closed State */}
       {!isExpanded && (

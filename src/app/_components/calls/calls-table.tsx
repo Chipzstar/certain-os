@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { repPerformanceData, type RepPerformance } from "../constants";
 
 function getQualityColor(quality: number) {
@@ -60,6 +60,36 @@ export function RepPerformanceTable() {
     };
   }
 
+  // Build context for the AI workflow dialog based on selected rep
+  const workflowContext: WorkflowContext | undefined = selectedRep ? {
+    currentState: `Rep Performance - ${selectedRep.name}: ${selectedRep.aiNotes}. Call quality: ${selectedRep.quality}%, Total calls: ${selectedRep.calls}, Meetings booked: ${selectedRep.meetings}.`,
+    historicalPerformance: [
+      { metric: "Call Quality:", value: `${selectedRep.quality}%` },
+      { metric: "Total Calls:", value: selectedRep.calls },
+      { metric: "Meetings Booked:", value: selectedRep.meetings },
+      { metric: "Performance:", value: selectedRep.quality >= 80 ? "Excellent" : selectedRep.quality >= 70 ? "Good" : "Needs Improvement" }
+    ],
+    executionSteps: selectedRep.aiNotes === "Low question count" ? [
+      "Review discovery question framework with rep",
+      "Provide BANT qualification training",
+      "Set up practice sessions with manager",
+      "Monitor next 5 calls for improvement"
+    ] : selectedRep.aiNotes === "Missing follow-ups" ? [
+      "Set up automated follow-up reminder system",
+      "Create follow-up email templates",
+      "Schedule accountability check-ins",
+      "Track follow-up completion rate"
+    ] : [
+      "Document best practices from this rep",
+      "Create training materials based on approach",
+      "Schedule peer mentoring sessions",
+      "Share success patterns with team"
+    ],
+    workflowSummary: selectedRep.quality >= 80 
+      ? `Share ${selectedRep.name}'s best practices with the team. Create training materials based on their successful approach.`
+      : `Execute coaching workflow to improve ${selectedRep.name}'s performance. Focus on ${selectedRep.aiNotes.toLowerCase()}.`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
@@ -75,6 +105,7 @@ export function RepPerformanceTable() {
             ? `AI-powered coaching workflow for ${selectedRep.name} - ${selectedRep.aiNotes}`
             : "AI-powered performance optimization"
         }
+        context={workflowContext}
       />
       <section className="mb-8">
         <div className="rounded-lg border border-gray-200 bg-white">

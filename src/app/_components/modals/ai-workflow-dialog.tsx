@@ -10,11 +10,22 @@ import {
 } from "~/components/ui/dialog";
 import { Button } from "~/components/ui/button";
 
+export interface WorkflowContext {
+  currentState?: string;
+  historicalPerformance?: {
+    metric: string;
+    value: string;
+  }[];
+  executionSteps?: string[];
+  workflowSummary?: string;
+}
+
 interface AIWorkflowDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workflowTitle?: string;
   workflowDescription?: string;
+  context?: WorkflowContext;
 }
 
 export function AIWorkflowDialog({
@@ -22,12 +33,31 @@ export function AIWorkflowDialog({
   onOpenChange,
   workflowTitle = "Optimize Discovery → SQL Conversion",
   workflowDescription = "AI-powered workflow execution",
+  context,
 }: AIWorkflowDialogProps) {
   function handleExecute() {
     // Handle workflow execution
     console.log("Executing workflow...");
     onOpenChange(false);
   }
+
+  // Default context values
+  const defaultContext: WorkflowContext = {
+    currentState: "AI has analyzed your CRM data and identified optimization opportunities based on historical patterns and current performance metrics.",
+    historicalPerformance: [
+      { metric: "Last 30 days:", value: "+12.5% improvement" },
+      { metric: "Success rate:", value: "87%" },
+      { metric: "Similar workflows:", value: "23 executed" },
+    ],
+    executionSteps: [
+      "Analyzing conversion patterns",
+      "Identifying improvement opportunities",
+      "Generating optimization workflow",
+    ],
+    workflowSummary: "Implement 35+ minute call framework and advanced qualification criteria",
+  };
+
+  const effectiveContext = context ?? defaultContext;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -69,9 +99,7 @@ export function AIWorkflowDialog({
                 Current State
               </h4>
               <p className="text-sm leading-relaxed text-gray-600">
-                AI has analyzed your CRM data and identified optimization
-                opportunities based on historical patterns and current
-                performance metrics.
+                {effectiveContext.currentState}
               </p>
             </div>
 
@@ -81,26 +109,17 @@ export function AIWorkflowDialog({
                 Historical Performance
               </h4>
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Last 30 days:</span>
-                  <span className="text-sm font-medium text-gray-900">
-                    +12.5% improvement
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Success rate:</span>
-                  <span className="text-sm font-semibold text-green-600">
-                    87%
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">
-                    Similar workflows:
-                  </span>
-                  <span className="text-sm font-medium text-gray-900">
-                    23 executed
-                  </span>
-                </div>
+                {effectiveContext.historicalPerformance?.map((item, index) => {
+                  const isSuccessRate = item.metric.toLowerCase().includes("success");
+                  return (
+                    <div key={index} className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">{item.metric}</span>
+                      <span className={`text-sm font-semibold ${isSuccessRate ? "text-green-600" : "text-gray-900"}`}>
+                        {item.value}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -113,36 +132,18 @@ export function AIWorkflowDialog({
 
             {/* Steps */}
             <div className="mb-6 space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
-                  1
+              {effectiveContext.executionSteps?.map((step, index) => (
+                <div key={index} className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
+                    {index + 1}
+                  </div>
+                  <div className="flex-1 pt-1">
+                    <p className="text-base font-medium text-gray-900">
+                      {step}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1 pt-1">
-                  <p className="text-base font-medium text-gray-900">
-                    Analyzing conversion patterns
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
-                  2
-                </div>
-                <div className="flex-1 pt-1">
-                  <p className="text-base font-medium text-gray-900">
-                    Identifying improvement opportunities
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
-                  3
-                </div>
-                <div className="flex-1 pt-1">
-                  <p className="text-base font-medium text-gray-900">
-                    Generating optimization workflow
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
 
             {/* Workflow Summary */}
@@ -151,8 +152,7 @@ export function AIWorkflowDialog({
                 Workflow Summary
               </h4>
               <p className="text-sm leading-relaxed text-gray-600">
-                Implement 35+ minute call framework and advanced qualification
-                criteria
+                {effectiveContext.workflowSummary}
               </p>
             </div>
           </div>

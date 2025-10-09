@@ -13,9 +13,10 @@ import {
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
 import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
+import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 
 interface RiskCategory {
   label: string;
@@ -81,17 +82,48 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   if (!data) return null;
 
   const tabs = ["Overview", "Drivers", "History", "Compare"];
 
+  // Build context for the AI workflow dialog based on KPI data
+  const workflowContext: WorkflowContext = {
+    currentState: data.aiInsight ?? `Current ${data.title.toLowerCase()}: ${data.value}. ${data.badgeText ? `Status: ${data.badgeText}.` : ""} AI has analyzed forecast data and identified optimization opportunities.`,
+    historicalPerformance: [
+      { 
+        metric: data.quarterProgress ? `${data.quarterProgress.quarter} Progress:` : "Quarter Progress:", 
+        value: data.quarterProgress ? `${data.quarterProgress.percentage}%` : "On track" 
+      },
+      ...(data.revenueByStage?.map(stage => ({
+        metric: `${stage.label}:`,
+        value: stage.value
+      })) ?? []),
+      ...(data.aiRecommendations ? [
+        { metric: "AI Recommendations:", value: `${data.aiRecommendations.length} actions suggested` }
+      ] : [])
+    ].slice(0, 4), // Limit to 4 items
+    executionSteps: [
+      `Analyze ${data.title.toLowerCase()} trends and patterns`,
+      `Identify high-impact opportunities in pipeline`,
+      `Review ${data.topOpportunities?.length ?? 'key'} top opportunities`,
+      `Generate action plan and assign to appropriate reps`
+    ],
+    workflowSummary: data.actionButtons?.primary 
+      ? `${data.actionButtons.primary}: ${data.aiRecommendations?.[0]?.text ?? 'Optimize forecast accuracy and accelerate deals in pipeline'}`
+      : data.aiRecommendations?.[0]?.text ?? 'Optimize forecast accuracy and accelerate key opportunities'
+  };
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={`Forecast Optimization: ${data.title}`}
+        workflowDescription={`AI-powered workflow for ${data.title.toLowerCase()}`}
+        context={workflowContext}
       />
       <ExportDataDialog
         open={exportDialogOpen}
@@ -102,6 +134,10 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
       <AssignToRepDialog
         open={assignDialogOpen}
         onOpenChange={setAssignDialogOpen}
+      />
+      <NotifyTeamDialog
+        open={notifyDialogOpen}
+        onOpenChange={setNotifyDialogOpen}
       />
       <Drawer open={open} onOpenChange={onOpenChange} direction="right">
         <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -206,7 +242,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                     {data.topOpportunities.map((item, index) => (
                       <div
                         key={index}
-                        className={`rounded-lg border-l-4 ${item.borderColor} bg-white p-4`}
+                        className={`rounded-lg bg-white p-4`}
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
@@ -250,7 +286,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                     {data.riskCategories.map((item, index) => (
                       <div
                         key={index}
-                        className={`rounded-lg border-l-4 ${item.borderColor} bg-white p-4`}
+                        className={`rounded-lg bg-white p-4`}
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
@@ -338,10 +374,16 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
                         className="flex items-center justify-center gap-2"
                         size="default"
                         onClick={() => {
-                          if (button.toLowerCase().includes("assign")) {
+                          const buttonLower = button.toLowerCase();
+                          if (buttonLower.includes("assign")) {
                             setAssignDialogOpen(true);
-                          } else if (button.toLowerCase().includes("export")) {
+                          } else if (buttonLower.includes("export")) {
                             setExportDialogOpen(true);
+                          } else if (buttonLower.includes("notify")) {
+                            setNotifyDialogOpen(true);
+                          } else if (buttonLower.includes("review")) {
+                            // Open workflow dialog for reviewing deals
+                            setWorkflowDialogOpen(true);
                           }
                         }}
                       >

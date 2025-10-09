@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   ReactFlow,
   type Node,
@@ -12,15 +12,18 @@ import {
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
+  useReactFlow,
   type OnNodesChange,
   type OnEdgesChange,
   type OnConnect,
+  type OnConnectEnd,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { RiAddLine, RiTimeLine } from "@remixicon/react";
+import { RiTimeLine, RiEyeOffLine, RiEyeLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import type { WorkflowTemplate } from "./template-data";
+import { NodePalette, type NodeType } from "./node-palette";
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
@@ -34,10 +37,14 @@ export function WorkflowBuilderSection({
   selectedTemplate,
   onTemplateLoaded 
 }: WorkflowBuilderSectionProps) {
+  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+  const { screenToFlowPosition } = useReactFlow();
   const [workflowName, setWorkflowName] = useState("");
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [estimatedTimeSaved, setEstimatedTimeSaved] = useState("2.5 hours/month");
+  const [showPalette, setShowPalette] = useState(true);
+  const [nodeIdCounter, setNodeIdCounter] = useState(1);
 
   // Load template when selectedTemplate changes
   useEffect(() => {
@@ -65,20 +72,82 @@ export function WorkflowBuilderSection({
     [],
   );
 
-  const handleAddTrigger = () => {
+  const onConnectEnd: OnConnectEnd = useCallback(
+    (event, connectionState) => {
+      // When a connection is dropped on the pane (not on a valid target), create a new node
+      if (!connectionState.isValid && connectionState.fromNode) {
+        const fromNodeId = connectionState.fromNode.id;
+        const id = `node-${nodeIdCounter}`;
+        setNodeIdCounter((prev) => prev + 1);
+
+        // Get the position where the connection was dropped
+        const targetEvent = 'changedTouches' in event ? event.changedTouches[0] : event;
+        const clientX = targetEvent?.clientX ?? 0;
+        const clientY = targetEvent?.clientY ?? 0;
+        
+        const newNode: Node = {
+          id,
+          type: "default",
+          position: screenToFlowPosition({
+            x: clientX,
+            y: clientY,
+          }),
+          data: { label: `New Node` },
+          style: {
+            background: "#F3F4F6",
+            border: "2px solid #6B7280",
+            borderRadius: "12px",
+            padding: "16px",
+            width: 200,
+          },
+        };
+
+        setNodes((nds) => nds.concat(newNode));
+        setEdges((eds) =>
+          eds.concat({ 
+            id: `edge-${id}`, 
+            source: fromNodeId, 
+            target: id,
+            animated: true,
+          }),
+        );
+      }
+    },
+    [screenToFlowPosition, nodeIdCounter],
+  );
+
+  const handleAddNode = useCallback((nodeType: NodeType) => {
+    const id = `${nodeType.id}-${nodeIdCounter}`;
+    setNodeIdCounter((prev) => prev + 1);
+    
     const newNode: Node = {
-      id: `trigger-${Date.now()}`,
+      id,
       type: "default",
-      position: { x: 250, y: 150 },
-      data: { label: "New Trigger" },
+      position: { 
+        x: Math.random() * 400 + 100, 
+        y: Math.random() * 300 + 100 
+      },
+      data: { 
+        label: nodeType.label,
+      },
+      style: {
+        background: nodeType.bgColor,
+        border: `2px solid ${nodeType.borderColor}`,
+        borderRadius: "12px",
+        padding: "16px",
+        width: 200,
+      },
     };
     setNodes((nds) => [...nds, newNode]);
-  };
+    // Hide palette after adding a node
+    setShowPalette(false);
+  }, [nodeIdCounter]);
 
   const handleClear = () => {
     setWorkflowName("");
     setNodes([]);
     setEdges([]);
+    setNodeIdCounter(1);
   };
 
   const handleSaveDraft = () => {
@@ -100,17 +169,28 @@ export function WorkflowBuilderSection({
           <Button
             variant="ghost"
             size="sm"
+            onClick={() => setShowPalette(!showPalette)}
+            className="text-gray-600"
+          >
+            {showPalette ? (
+              <>
+                <RiEyeOffLine className="mr-1 h-4 w-4" />
+                Hide Palette
+              </>
+            ) : (
+              <>
+                <RiEyeLine className="mr-1 h-4 w-4" />
+                Show Palette
+              </>
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleClear}
             className="text-gray-600"
           >
             Clear
-          </Button>
-          <Button
-            size="sm"
-            className="bg-indigo-600 text-white hover:bg-indigo-700"
-          >
-            <RiAddLine className="mr-1 h-4 w-4" />
-            New Workflow
           </Button>
         </div>
       </div>
@@ -127,13 +207,14 @@ export function WorkflowBuilderSection({
       </div>
 
       {/* React Flow Canvas */}
-      <div className="relative flex-1">
+      <div className="relative flex-1" ref={reactFlowWrapper}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
           fitView
         >
           <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
@@ -141,22 +222,23 @@ export function WorkflowBuilderSection({
           <MiniMap nodeStrokeWidth={3} zoomable pannable className="bg-white" />
         </ReactFlow>
 
-        {/* Empty State - Add Trigger Button */}
+        {/* Node Palette */}
+        {showPalette && <NodePalette onAddNode={handleAddNode} />}
+
+        {/* Empty State */}
         {nodes.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <button
-              onClick={handleAddTrigger}
-              className="flex h-32 w-96 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white transition-colors hover:border-indigo-400 hover:bg-indigo-50/50"
-            >
-              <div className="text-center">
-                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
-                  <RiAddLine className="h-6 w-6 text-gray-400" />
-                </div>
-                <span className="text-sm font-medium text-gray-600">
-                  Add Trigger
-                </span>
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
+                <RiTimeLine className="h-8 w-8 text-gray-400" />
               </div>
-            </button>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Start Building Your Workflow
+              </h3>
+              <p className="mt-2 text-sm text-gray-600">
+                Click on any node type from the palette to add it to the canvas
+              </p>
+            </div>
           </div>
         )}
       </div>

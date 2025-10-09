@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 
 interface Deal {
   id: string;
@@ -95,6 +95,38 @@ export function AIRiskBreakdownSection() {
     setWorkflowDialogOpen(true);
   }
 
+  // Build context for the AI workflow dialog based on selected deal
+  const workflowContext: WorkflowContext | undefined = selectedDeal ? {
+    currentState: `Pipeline Risk - ${selectedDeal.name} (${selectedDeal.value}) is flagged as "${selectedDeal.flag}". Current stage: ${selectedDeal.stage}. Deal owner: ${selectedDeal.owner}. AI confidence: ${selectedDeal.confidence}.`,
+    historicalPerformance: [
+      { metric: "Deal Value:", value: selectedDeal.value },
+      { metric: "Current Stage:", value: selectedDeal.stage },
+      { metric: "Risk Flag:", value: selectedDeal.flag },
+      { metric: "AI Confidence:", value: selectedDeal.confidence }
+    ],
+    executionSteps: selectedDeal.flag === "Ghost" ? [
+      "Review last contact date and engagement history",
+      "Draft personalized re-engagement message",
+      "Identify alternative contacts at organization",
+      "Schedule follow-up calls with deal owner"
+    ] : selectedDeal.flag === "Stalled" ? [
+      "Analyze reasons for deal stagnation",
+      "Review and refresh value proposition",
+      "Propose new meeting to move deal forward",
+      "Set specific next steps and timeline"
+    ] : [
+      "Check for duplicate records in CRM",
+      "Consolidate deal information",
+      "Assign to primary deal owner",
+      "Archive duplicate entries"
+    ],
+    workflowSummary: selectedDeal.flag === "Ghost"
+      ? `Re-engage with ${selectedDeal.name} to recover this ${selectedDeal.value} opportunity. Multi-channel outreach strategy recommended.`
+      : selectedDeal.flag === "Stalled"
+      ? `Revive stalled deal with ${selectedDeal.name}. Create urgency and provide new value angles to move forward.`
+      : `Clean up duplicate entry for ${selectedDeal.name}. Consolidate all deal information under primary record.`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
@@ -102,6 +134,7 @@ export function AIRiskBreakdownSection() {
         onOpenChange={setWorkflowDialogOpen}
         workflowTitle={selectedDeal ? `${selectedDeal.name} - ${selectedDeal.flag} Deal Recovery` : "Pipeline Health Workflow"}
         workflowDescription={selectedDeal ? `AI-powered recovery workflow for ${selectedDeal.value} opportunity` : "AI-powered pipeline optimization"}
+        context={workflowContext}
       />
       <section className="mb-8">
         <div className="rounded-lg border border-gray-200 bg-white">

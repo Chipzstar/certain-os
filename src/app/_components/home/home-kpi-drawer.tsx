@@ -18,7 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle
 } from "~/components/ui/drawer";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
@@ -51,11 +51,32 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
 
   if (!data) return null;
 
+  // Build context for the AI workflow dialog based on KPI data
+  const workflowContext: WorkflowContext = {
+    currentState: `Home Dashboard - ${data.title}: ${data.value} (${data.change} ${data.changeType}). ${data.aiInsights}`,
+    historicalPerformance: [
+      { metric: "Current Value:", value: data.value },
+      { metric: "30-Day Change:", value: data.change },
+      { metric: "Trend:", value: data.trend.description },
+      { metric: "Performance:", value: data.changeType === "positive" ? "Above Target" : "Needs Attention" }
+    ],
+    executionSteps: [
+      `Analyze ${data.title.toLowerCase()} metrics and patterns`,
+      `Identify root causes and optimization opportunities`,
+      `Generate targeted actions for improvement`,
+      `Monitor and track progress against goals`
+    ],
+    workflowSummary: `Execute AI-driven optimization for ${data.title.toLowerCase()}. ${data.changeType === "positive" ? "Amplify success factors" : "Address performance gaps"} based on trend analysis.`
+  };
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={`Optimize ${data.title}`}
+        workflowDescription={`Home Dashboard - AI workflow for ${data.title}`}
+        context={workflowContext}
       />
       <AssignToRepDialog
         open={assignDialogOpen}

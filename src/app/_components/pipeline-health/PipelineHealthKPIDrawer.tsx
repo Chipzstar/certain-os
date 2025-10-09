@@ -18,7 +18,7 @@ import {
   DrawerTitle,
 } from "~/components/ui/drawer";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
@@ -56,11 +56,32 @@ export function PipelineHealthKPIDrawer({
 
   if (!data) return null;
 
+  // Build context for the AI workflow dialog based on pipeline health KPI data
+  const workflowContext: WorkflowContext = {
+    currentState: `Pipeline Health - ${data.title}: ${data.value} (${data.change} ${data.changeType}). ${data.aiInsights}`,
+    historicalPerformance: [
+      { metric: "Current Value:", value: data.value },
+      { metric: "30-Day Change:", value: data.change },
+      { metric: "Trend:", value: data.trend.description },
+      { metric: "Health Status:", value: data.changeType === "positive" ? "Healthy" : data.changeType === "negative" ? "Needs Attention" : "Stable" }
+    ],
+    executionSteps: [
+      `Analyze pipeline health for ${data.title.toLowerCase()}`,
+      `Identify bottlenecks and risk factors`,
+      `Generate action plans for deal progression`,
+      `Assign follow-up tasks to appropriate reps`
+    ],
+    workflowSummary: `Execute AI-driven pipeline optimization for ${data.title.toLowerCase()}. Focus on improving deal velocity and reducing pipeline risks.`
+  };
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={`Pipeline Health: ${data.title}`}
+        workflowDescription={`AI-powered optimization for ${data.title.toLowerCase()}`}
+        context={workflowContext}
       />
       <AssignToRepDialog
         open={assignDialogOpen}

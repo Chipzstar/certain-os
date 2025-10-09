@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 
 interface ForecastInsight {
   title: string;
@@ -49,9 +50,55 @@ const insights: ForecastInsight[] = [
 
 export function AIForecastInsightsSection() {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [selectedInsight, setSelectedInsight] = useState<ForecastInsight | null>(null);
+
+  const handleActionClick = (insight: ForecastInsight) => {
+    setSelectedInsight(insight);
+    setWorkflowDialogOpen(true);
+  };
+
+  // Build context based on selected insight
+  const workflowContext: WorkflowContext | undefined = selectedInsight ? {
+    currentState: `Forecast Insights Alert: ${selectedInsight.title}. ${selectedInsight.subtitle}. AI has analyzed deal patterns and identified this as a priority action item.`,
+    historicalPerformance: [
+      { metric: "Deals Affected:", value: selectedInsight.title.match(/\d+/)?.[0] ?? "Multiple" },
+      { metric: "Risk Level:", value: selectedInsight.borderColor.includes("amber") ? "High" : "Medium" },
+      { metric: "Value at Risk:", value: selectedInsight.subtitle.match(/£[\d,]+k/)?.[0] ?? "Significant" },
+      { metric: "Detection Confidence:", value: "92%" }
+    ],
+    executionSteps: selectedInsight.actionLabel === "Take Action" ? [
+      "Review deals showing ghosting behaviour",
+      "Analyze last contact dates and response patterns",
+      "Draft personalized re-engagement emails",
+      "Schedule follow-up calls with account owners"
+    ] : selectedInsight.actionLabel === "Review Deals" ? [
+      "Analyze high-potential upside opportunities",
+      "Review engagement metrics and response rates",
+      "Prioritize deals by conversion probability",
+      "Assign to appropriate sales reps"
+    ] : [
+      "Review forecast accuracy improvements",
+      "Analyze AI model performance metrics",
+      "Identify key factors driving accuracy",
+      "Apply learnings to current forecasts"
+    ],
+    workflowSummary: selectedInsight.actionLabel === "Take Action" 
+      ? "Implement re-engagement strategy for at-risk deals. Prioritize high-value opportunities to prevent revenue loss."
+      : selectedInsight.actionLabel === "Review Deals"
+      ? "Accelerate high-potential deals identified by AI. Focus on opportunities with strong engagement signals."
+      : "Leverage improved forecast accuracy to refine current predictions and optimize resource allocation."
+  } : undefined;
 
   return (
     <>
+    <AIWorkflowDialog
+      open={workflowDialogOpen}
+      onOpenChange={setWorkflowDialogOpen}
+      workflowTitle={selectedInsight ? `${selectedInsight.actionLabel} - Forecast Insights` : "AI Deal Review & Recovery"}
+      workflowDescription={selectedInsight?.subtitle ?? "Review flagged deals and execute recovery actions"}
+      context={workflowContext}
+    />
     <CustomCard className="p-0">
       <div className="flex items-center justify-between border-b border-gray-100 p-6">
         <h2 className="text-lg font-semibold text-gray-900">
@@ -82,6 +129,7 @@ export function AIForecastInsightsSection() {
               <Button
                 variant="link"
                 className="shrink-0 text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                onClick={() => handleActionClick(insight)}
               >
                 {insight.actionLabel}
               </Button>
@@ -135,7 +183,7 @@ export function AIForecastInsightsSection() {
               {insights.map((insight, index) => (
                 <div
                   key={index}
-                  className={`rounded-lg border-l-4 ${insight.borderColor} ${insight.bgColor} p-6`}
+                  className={`rounded-lg ${insight.bgColor} p-6`}
                 >
                   <div className="flex items-start justify-between gap-6">
                     <div className="flex-1">
@@ -149,6 +197,7 @@ export function AIForecastInsightsSection() {
                     <Button
                       variant="link"
                       className="shrink-0 text-base font-medium text-indigo-600 hover:text-indigo-700"
+                      onClick={() => handleActionClick(insight)}
                     >
                       {insight.actionLabel}
                     </Button>

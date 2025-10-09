@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ReactFlowProvider } from "@xyflow/react";
 import type { WorkflowTemplate } from "../workflows/template-data";
 import { workflowTemplates } from "../workflows/template-data";
 import {
@@ -47,10 +48,12 @@ export function WorkflowsDashboard() {
 
       {/* Workflow Builder - Center */}
       <div className="flex-1">
-        <WorkflowBuilderSection 
-          selectedTemplate={selectedTemplate}
-          onTemplateLoaded={handleTemplateLoaded}
-        />
+        <ReactFlowProvider>
+          <WorkflowBuilderSection 
+            selectedTemplate={selectedTemplate}
+            onTemplateLoaded={handleTemplateLoaded}
+          />
+        </ReactFlowProvider>
       </div>
 
       {/* Active Workflows - Right Sidebar */}

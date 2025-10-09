@@ -17,7 +17,10 @@ import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
+import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
+import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import { DraftEmailDialog } from "../modals/draft-email-dialog";
 
 interface CallInsightDetail {
   analysis: Array<{
@@ -263,12 +266,45 @@ export function AICallInsightsSection() {
     null,
   );
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
+  const [draftEmailDialogOpen, setDraftEmailDialogOpen] = useState(false);
+
+  // Build context for the AI workflow dialog based on selected call insight
+  const workflowContext: WorkflowContext | undefined = selectedInsight ? {
+    currentState: `Call Insight - ${selectedInsight.rep.name} with ${selectedInsight.company}: ${selectedInsight.title}. ${selectedInsight.callType} from ${selectedInsight.time}. Priority: ${selectedInsight.priority}.`,
+    historicalPerformance: [
+      { metric: "Call Type:", value: selectedInsight.callType },
+      { metric: "Priority:", value: getPriorityBadge(selectedInsight.priority).label },
+      { metric: "Rep:", value: selectedInsight.rep.name },
+      { metric: "Analysis Points:", value: `${selectedInsight.details.analysis.length} insights` }
+    ],
+    executionSteps: selectedInsight.details.recommendations.slice(0, 3).map((rec, idx) => 
+      rec
+    ).concat(selectedInsight.details.recommendations.length > 3 ? ["Monitor progress and provide feedback"] : []),
+    workflowSummary: selectedInsight.details.recommendations[0] ?? "Execute AI-recommended coaching and improvement actions based on call analysis."
+  } : undefined;
 
   return (
     <>
+    <AssignToRepDialog
+      open={assignDialogOpen}
+      onOpenChange={setAssignDialogOpen}
+    />
+    <NotifyTeamDialog
+      open={notifyDialogOpen}
+      onOpenChange={setNotifyDialogOpen}
+    />
+    <DraftEmailDialog
+      open={draftEmailDialogOpen}
+      onOpenChange={setDraftEmailDialogOpen}
+    />
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={selectedInsight ? `Call Coaching: ${selectedInsight.rep.name}` : "Call Analysis & Coaching"}
+        workflowDescription={selectedInsight?.title ?? "AI-powered call analysis and coaching recommendations"}
+        context={workflowContext}
       />
       <section className="mb-8">
         <CustomCard>
@@ -440,19 +476,38 @@ export function AICallInsightsSection() {
                         Execute AI Action
                       </Button>
                       <div className="grid grid-cols-2 gap-3">
-                        <Button variant="outline" className="w-full">
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={() => setAssignDialogOpen(true)}
+                        >
                           <RiUserAddLine className="mr-2 h-4 w-4" />
                           Assign to Rep
                         </Button>
-                        <Button variant="outline" className="w-full">
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={() => setDraftEmailDialogOpen(true)}
+                        >
                           <RiMailLine className="mr-2 h-4 w-4" />
                           AI-Draft Message
                         </Button>
-                        <Button variant="outline" className="w-full">
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={() => setNotifyDialogOpen(true)}
+                        >
                           <RiBellLine className="mr-2 h-4 w-4" />
                           Notify Team
                         </Button>
-                        <Button variant="outline" className="w-full">
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={() => {
+                            // Placeholder for view recording action
+                            console.log("View Recording clicked");
+                          }}
+                        >
                           <RiPlayLine className="mr-2 h-4 w-4" />
                           View Recording
                         </Button>

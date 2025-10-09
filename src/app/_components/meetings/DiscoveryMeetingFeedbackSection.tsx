@@ -16,7 +16,7 @@ import {
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
 import {
   Select,
   SelectContent,
@@ -179,11 +179,29 @@ export function DiscoveryMeetingFeedbackSection() {
   );
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
 
+  // Build context for the AI workflow dialog based on selected feedback
+  const workflowContext: WorkflowContext | undefined = selectedFeedback ? {
+    currentState: `Discovery Meeting Feedback - ${selectedFeedback.rep.name} with ${selectedFeedback.company}: ${selectedFeedback.feedback}. Score: ${selectedFeedback.details.score}/10. Talk time: ${selectedFeedback.details.metrics.talkTime}, Questions: ${selectedFeedback.details.metrics.questions}, Sentiment: ${selectedFeedback.details.metrics.sentiment}.`,
+    historicalPerformance: [
+      { metric: "Overall Score:", value: `${selectedFeedback.details.score}/10` },
+      { metric: "Talk Time Ratio:", value: selectedFeedback.details.metrics.talkTime },
+      { metric: "Questions Asked:", value: `${selectedFeedback.details.metrics.questions}` },
+      { metric: "Performance:", value: selectedFeedback.details.scoreLabel }
+    ],
+    executionSteps: selectedFeedback.details.coachingSuggestions.slice(0, 4),
+    workflowSummary: selectedFeedback.priority === "best-practice"
+      ? `Document this as a best practice example. Share techniques with team for ${selectedFeedback.meetingType.toLowerCase()} excellence.`
+      : `Execute coaching workflow to improve ${selectedFeedback.rep.name}'s ${selectedFeedback.meetingType.toLowerCase()} performance. Focus on: ${selectedFeedback.details.areasForImprovement[0]}`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={selectedFeedback ? `Coaching Plan: ${selectedFeedback.rep.name}` : "Discovery Meeting Coaching"}
+        workflowDescription={selectedFeedback?.feedback ?? "AI-powered coaching recommendations"}
+        context={workflowContext}
       />
       <section className="mb-8">
         <CustomCard>

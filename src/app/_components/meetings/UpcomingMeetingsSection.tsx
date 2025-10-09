@@ -12,7 +12,11 @@ import {
 } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
-import { AIWorkflowDialog } from "../modals/AIWorkflowDialog";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
+import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
+import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import { ExportDataDialog } from "../modals/export-data-dialog";
+import { DraftEmailDialog } from "../modals/draft-email-dialog";
 import {
   Select,
   SelectContent,
@@ -131,17 +135,63 @@ export function UpcomingMeetingsSection() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [draftEmailDialogOpen, setDraftEmailDialogOpen] = useState(false);
 
   const handleMeetingClick = (meeting: Meeting) => {
     setSelectedMeeting(meeting);
     setDrawerOpen(true);
   };
 
+  // Build context for the AI workflow dialog based on selected meeting
+  const workflowContext: WorkflowContext | undefined = selectedMeeting ? {
+    currentState: `Upcoming Meeting - ${selectedMeeting.rep.name} with ${selectedMeeting.account}. ${selectedMeeting.meetingType} scheduled for ${selectedMeeting.time}. Status: ${statusConfig[selectedMeeting.status].label}. Show probability: ${selectedMeeting.showProbability}.`,
+    historicalPerformance: [
+      { metric: "Show Probability:", value: selectedMeeting.showProbability },
+      { metric: "Status:", value: statusConfig[selectedMeeting.status].label },
+      { metric: "Meeting Type:", value: selectedMeeting.meetingType },
+      { metric: "AI Recommendations:", value: `${selectedMeeting.aiRecommendations.length} actions` }
+    ],
+    executionSteps: selectedMeeting.aiRecommendations.slice(0, 3).concat(
+      selectedMeeting.aiRecommendations.length > 3 
+        ? ["Monitor meeting attendance and follow-up"] 
+        : ["Ensure meeting preparation is complete"]
+    ),
+    workflowSummary: selectedMeeting.status === "declined" 
+      ? "Execute re-engagement and rescheduling workflow to recover this meeting opportunity."
+      : selectedMeeting.status === "pending"
+      ? "Send confirmation reminder and prepare meeting materials to maximize show probability."
+      : `Prepare for ${selectedMeeting.meetingType.toLowerCase()} with focus on AI-recommended actions.`
+  } : undefined;
+
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
+        workflowTitle={selectedMeeting ? `Meeting Prep: ${selectedMeeting.account}` : "Meeting Preparation"}
+        workflowDescription={selectedMeeting ? `${selectedMeeting.meetingType} - ${selectedMeeting.time}` : "AI-powered meeting preparation"}
+        context={workflowContext}
+      />
+      <AssignToRepDialog
+        open={assignDialogOpen}
+        onOpenChange={setAssignDialogOpen}
+      />
+      <NotifyTeamDialog
+        open={notifyDialogOpen}
+        onOpenChange={setNotifyDialogOpen}
+      />
+      <ExportDataDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Export Meeting Data"
+        dataType="meetings"
+      />
+      <DraftEmailDialog
+        open={draftEmailDialogOpen}
+        onOpenChange={setDraftEmailDialogOpen}
       />
       <section className="mb-8">
         <CustomCard>
@@ -332,19 +382,35 @@ export function UpcomingMeetingsSection() {
                     Execute AI Action
                   </Button>
                   <div className="grid grid-cols-2 gap-3">
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => setAssignDialogOpen(true)}
+                    >
                       <RiUserAddLine className="mr-2 h-4 w-4" />
                       Assign to Rep
                     </Button>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => setNotifyDialogOpen(true)}
+                    >
                       <RiBellLine className="mr-2 h-4 w-4" />
                       Notify Team
                     </Button>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => setExportDialogOpen(true)}
+                    >
                       <RiDownloadLine className="mr-2 h-4 w-4" />
                       Export
                     </Button>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => setDraftEmailDialogOpen(true)}
+                    >
                       <RiMailLine className="mr-2 h-4 w-4" />
                       AI-Draft Email
                     </Button>
