@@ -5,6 +5,7 @@ import {
   RiSparklingLine,
   RiCloseLine,
   RiFullscreenLine,
+  RiDownloadLine,
 } from "@remixicon/react";
 import { LineChart } from "~/components/LineChart";
 import { BarChart } from "~/components/BarChart";
@@ -17,6 +18,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "~/components/ui/dialog";
 import type { AvailableChartColorsKeys } from "~/lib/chartUtils";
 import { pipelineData, forecastData, formatCurrency } from "../constants";
 
@@ -25,6 +32,8 @@ export function ChartsSection() {
   const [forecastQuarter, setForecastQuarter] = useState("q4-2024");
   const [simulateMeetings, setSimulateMeetings] = useState(false);
   const [showAnalysis2, setShowAnalysis2] = useState(true);
+  const [isPipelineFullscreen, setIsPipelineFullscreen] = useState(false);
+  const [isForecastFullscreen, setIsForecastFullscreen] = useState(false);
 
   // Generate simulated data with 10% increase
   const simulatedData = pipelineData.map((item) => ({
@@ -62,7 +71,12 @@ export function ChartsSection() {
                   <SelectItem value="180">Last 6 months</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" className="border-gray-200 hover:bg-gray-50">
+              <Button
+                variant="outline"
+                size="icon"
+                className="border-gray-200 hover:bg-gray-50"
+                onClick={() => setIsPipelineFullscreen(true)}
+              >
                 <RiFullscreenLine className="h-4 w-4 text-gray-500" />
               </Button>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
@@ -137,7 +151,12 @@ export function ChartsSection() {
                   <SelectItem value="q2-2025">Q2 2025</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" className="border-gray-200 hover:bg-gray-50">
+              <Button
+                variant="outline"
+                size="icon"
+                className="border-gray-200 hover:bg-gray-50"
+                onClick={() => setIsForecastFullscreen(true)}
+              >
                 <RiFullscreenLine className="h-4 w-4 text-gray-500" />
               </Button>
             </div>
@@ -183,6 +202,131 @@ export function ChartsSection() {
           </div>
         </CustomCard>
       </section>
+
+      {/* Pipeline Activity Fullscreen Dialog */}
+      <Dialog
+        open={isPipelineFullscreen}
+        onOpenChange={setIsPipelineFullscreen}
+      >
+        <DialogContent className="max-w-[85vw] p-0" showCloseButton={false}>
+          <DialogHeader className="border-b border-gray-100 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <DialogTitle className="text-xl font-semibold text-gray-900">
+                  Pipeline Activity - Detailed View
+                </DialogTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Download PNG</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Export CSV</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsPipelineFullscreen(false)}
+                  className="ml-2"
+                >
+                  <RiCloseLine className="h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+          </DialogHeader>
+          <div className="p-8 h-full">
+            <div className="h-[calc(85vh-180px)] min-h-[600px]">
+              <LineChart
+                data={chartData}
+                index="week"
+                categories={chartCategories}
+                colors={chartColors}
+                valueFormatter={formatCurrency}
+                showLegend={simulateMeetings}
+                connectNulls={false}
+                autoMinValue={true}
+                yAxisWidth={80}
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Forecast Timeline Fullscreen Dialog */}
+      <Dialog
+        open={isForecastFullscreen}
+        onOpenChange={setIsForecastFullscreen}
+      >
+        <DialogContent className="max-w-[85vw] p-0" showCloseButton={false}>
+          <DialogHeader className="border-b border-gray-100 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <DialogTitle className="text-xl font-semibold text-gray-900">
+                  Forecast Timeline - Detailed View
+                </DialogTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Download PNG</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Export CSV</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsForecastFullscreen(false)}
+                  className="ml-2"
+                >
+                  <RiCloseLine className="h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+          </DialogHeader>
+          <div className="p-8 h-full">
+            <div className="h-[calc(85vh-180px)] min-h-[600px]">
+              <BarChart
+                data={forecastData}
+                index="week"
+                categories={["Forecast", "Actual"]}
+                colors={["gray", "blue"]}
+                valueFormatter={formatCurrency}
+                showLegend={false}
+                barCategoryGap="20%"
+                showBarLabels={true}
+                barLabelKey="confidence"
+                barLabelFormatter={(value) =>
+                  typeof value === "number" ? `${value}%` : String(value)
+                }
+                autoMinValue={true}
+                yAxisWidth={80}
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

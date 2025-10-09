@@ -5,6 +5,7 @@ import {
   RiSparklingLine,
   RiCloseLine,
   RiFullscreenLine,
+  RiDownloadLine,
 } from "@remixicon/react";
 import { LineChart } from "~/components/LineChart";
 import { CustomCard } from "~/components/CustomCard";
@@ -16,6 +17,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "~/components/ui/dialog";
 import type { ChartDataPoint } from "~/lib/chartTypes";
 
 // Forecast timeline data
@@ -39,69 +46,129 @@ const formatCurrency = (value: number) => `£${(value / 1000).toFixed(0)}k`;
 export function ForecastTimelineSection() {
   const [selectedQuarter, setSelectedQuarter] = useState("q4-2024");
   const [showAnalysis, setShowAnalysis] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   return (
-    <CustomCard className="p-0">
-      <div className="flex items-center justify-between border-b border-gray-100 p-6">
-        <h2 className="text-lg font-semibold text-gray-900">
-          Forecast Timeline
-        </h2>
-        <div className="flex items-center gap-3">
-          <Select value={selectedQuarter} onValueChange={setSelectedQuarter}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select quarter" />
-            </SelectTrigger>
-            <SelectContent className="bg-white">
-              <SelectItem value="q4-2024">Q4 2024</SelectItem>
-              <SelectItem value="q1-2025">Q1 2025</SelectItem>
-              <SelectItem value="q2-2025">Q2 2025</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="icon"
-            className="border-gray-200 hover:bg-gray-50"
-          >
-            <RiFullscreenLine className="h-4 w-4 text-gray-500" />
-          </Button>
+    <>
+      <CustomCard className="p-0">
+        <div className="flex items-center justify-between border-b border-gray-100 p-6">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Forecast Timeline
+          </h2>
+          <div className="flex items-center gap-3">
+            <Select value={selectedQuarter} onValueChange={setSelectedQuarter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Select quarter" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="q4-2024">Q4 2024</SelectItem>
+                <SelectItem value="q1-2025">Q1 2025</SelectItem>
+                <SelectItem value="q2-2025">Q2 2025</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="icon"
+              className="border-gray-200 hover:bg-gray-50"
+              onClick={() => setIsFullscreen(true)}
+            >
+              <RiFullscreenLine className="h-4 w-4 text-gray-500" />
+            </Button>
+          </div>
         </div>
-      </div>
-      <div className="space-y-4 p-6">
-        {showAnalysis && (
-          <div className="relative rounded-lg  bg-indigo-50/50 p-4">
-            <div className="flex items-start gap-3">
-              <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
-              <p className="flex-1 text-sm leading-relaxed text-gray-700">
-                <span className="font-semibold text-gray-900">
-                  AI Analysis:
-                </span>{" "}
-                Forecast up 12% vs last quarter. £180k at risk in late-stage
-                deals. AI confidence: Medium (78%)
-              </p>
-              <Button
-                onClick={() => setShowAnalysis(false)}
-                variant="ghost"
-                size="icon"
-                className="h-auto w-auto shrink-0 p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
-              >
-                <RiCloseLine className="h-4 w-4" />
-              </Button>
+        <div className="space-y-4 p-6">
+          {showAnalysis && (
+            <div className="relative rounded-lg  bg-indigo-50/50 p-4">
+              <div className="flex items-start gap-3">
+                <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
+                <p className="flex-1 text-sm leading-relaxed text-gray-700">
+                  <span className="font-semibold text-gray-900">
+                    AI Analysis:
+                  </span>{" "}
+                  Forecast up 12% vs last quarter. £180k at risk in late-stage
+                  deals. AI confidence: Medium (78%)
+                </p>
+                <Button
+                  onClick={() => setShowAnalysis(false)}
+                  variant="ghost"
+                  size="icon"
+                  className="h-auto w-auto shrink-0 p-1 text-gray-400 hover:bg-indigo-100 hover:text-gray-600"
+                >
+                  <RiCloseLine className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+          <div className="h-[400px]">
+            <LineChart
+              data={forecastTimelineData}
+              index="month"
+              categories={["Committed Pipeline", "AI Predicted", "Manager Commit"]}
+              colors={["blue", "violet", "gray"]}
+              valueFormatter={formatCurrency}
+              showLegend={true}
+              connectNulls={false}
+            />
+          </div>
+        </div>
+      </CustomCard>
+
+      <Dialog open={isFullscreen} onOpenChange={setIsFullscreen}>
+        <DialogContent className="max-w-[85vw] p-0" showCloseButton={false}>
+          <DialogHeader className="border-b border-gray-100 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <DialogTitle className="text-xl font-semibold text-gray-900">
+                  Forecast Timeline - Detailed View
+                </DialogTitle>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Download PNG</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50"
+                >
+                  <span className="text-sm">Export CSV</span>
+                  <RiDownloadLine className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsFullscreen(false)}
+                  className="ml-2"
+                >
+                  <RiCloseLine className="h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+          </DialogHeader>
+          <div className="p-8 h-full">
+            <div className="h-[calc(85vh-180px)] min-h-[600px]">
+              <LineChart
+                data={forecastTimelineData}
+                index="month"
+                categories={["Committed Pipeline", "AI Predicted", "Manager Commit"]}
+                colors={["blue", "violet", "gray"]}
+                valueFormatter={formatCurrency}
+                showLegend={true}
+                connectNulls={false}
+                autoMinValue={true}
+                yAxisWidth={80}
+                className="h-full w-full"
+              />
             </div>
           </div>
-        )}
-        <div className="h-[400px]">
-          <LineChart
-            data={forecastTimelineData}
-            index="month"
-            categories={["Committed Pipeline", "AI Predicted", "Manager Commit"]}
-            colors={["blue", "violet", "gray"]}
-            valueFormatter={formatCurrency}
-            showLegend={true}
-            connectNulls={false}
-          />
-        </div>
-      </div>
-    </CustomCard>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
