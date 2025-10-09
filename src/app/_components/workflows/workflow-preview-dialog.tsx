@@ -39,7 +39,9 @@ export function WorkflowPreviewDialog({
   const Icon = template.icon;
 
   function handleUseTemplate() {
-    onUseTemplate(template.id);
+    if (template) {
+      onUseTemplate(template.id);
+    }
     onOpenChange(false);
   }
 
