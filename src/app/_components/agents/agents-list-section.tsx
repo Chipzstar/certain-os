@@ -499,7 +499,7 @@ export function AgentsListSection() {
             const agent = agents.find((a) => a.id === selectedAgentId);
             if (!agent) return null;
 
-            const recentActionsForAgent: RecentAction[] = (agentRecentActions as Record<string, RecentAction[]>)[agent.id] ?? [];
+            const recentActionsForAgent: RecentAction[] = agentRecentActions[agent.id] ?? [];
 
             return (
               <div className="flex h-full flex-col">
