@@ -13,10 +13,13 @@ import {
 export function WorkflowsDashboard() {
   const [previewTemplate, setPreviewTemplate] = useState<WorkflowTemplate | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<WorkflowTemplate | null>(null);
 
   function handleUseTemplate(templateId: string) {
-    console.log("Using template:", templateId);
-    // TODO: Load template into workflow builder
+    const template = workflowTemplates.find((t) => t.id === templateId);
+    if (template) {
+      setSelectedTemplate(template);
+    }
   }
 
   function handlePreview(templateId: string) {
@@ -25,6 +28,11 @@ export function WorkflowsDashboard() {
       setPreviewTemplate(template);
       setIsPreviewOpen(true);
     }
+  }
+
+  function handleTemplateLoaded() {
+    // Clear the selected template after it's been loaded
+    setSelectedTemplate(null);
   }
 
   return (
@@ -39,7 +47,10 @@ export function WorkflowsDashboard() {
 
       {/* Workflow Builder - Center */}
       <div className="flex-1">
-        <WorkflowBuilderSection />
+        <WorkflowBuilderSection 
+          selectedTemplate={selectedTemplate}
+          onTemplateLoaded={handleTemplateLoaded}
+        />
       </div>
 
       {/* Active Workflows - Right Sidebar */}

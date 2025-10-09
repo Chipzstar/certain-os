@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   ReactFlow,
   type Node,
@@ -20,14 +20,35 @@ import "@xyflow/react/dist/style.css";
 import { RiAddLine, RiTimeLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import type { WorkflowTemplate } from "./template-data";
 
 const initialNodes: Node[] = [];
 const initialEdges: Edge[] = [];
 
-export function WorkflowBuilderSection() {
+interface WorkflowBuilderSectionProps {
+  selectedTemplate?: WorkflowTemplate | null;
+  onTemplateLoaded?: () => void;
+}
+
+export function WorkflowBuilderSection({ 
+  selectedTemplate,
+  onTemplateLoaded 
+}: WorkflowBuilderSectionProps) {
   const [workflowName, setWorkflowName] = useState("");
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
+  const [estimatedTimeSaved, setEstimatedTimeSaved] = useState("2.5 hours/month");
+
+  // Load template when selectedTemplate changes
+  useEffect(() => {
+    if (selectedTemplate) {
+      setWorkflowName(selectedTemplate.name);
+      setNodes(selectedTemplate.nodes);
+      setEdges(selectedTemplate.edges);
+      setEstimatedTimeSaved(selectedTemplate.estimatedTimeSaved);
+      onTemplateLoaded?.();
+    }
+  }, [selectedTemplate, onTemplateLoaded]);
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
@@ -145,7 +166,7 @@ export function WorkflowBuilderSection() {
         <div className="flex items-center space-x-2 text-sm text-gray-600">
           <RiTimeLine className="h-4 w-4 text-gray-400" />
           <span className="text-gray-500">Estimated time saved:</span>
-          <span className="font-semibold text-gray-900">2.5 hours/month</span>
+          <span className="font-semibold text-gray-900">{estimatedTimeSaved}</span>
         </div>
         <div className="flex items-center space-x-3">
           <Button
