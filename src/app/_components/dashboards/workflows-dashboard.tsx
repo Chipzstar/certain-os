@@ -1,24 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import type { WorkflowTemplate } from "../workflows/template-data";
+import { workflowTemplates } from "../workflows/template-data";
 import {
   TemplateLibrarySection,
   WorkflowBuilderSection,
   ActiveWorkflowsSection,
+  WorkflowPreviewDialog,
 } from "../workflows";
 
 export function WorkflowsDashboard() {
-  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [previewTemplate, setPreviewTemplate] = useState<WorkflowTemplate | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   function handleUseTemplate(templateId: string) {
-    setSelectedTemplate(templateId);
     console.log("Using template:", templateId);
     // TODO: Load template into workflow builder
   }
 
   function handlePreview(templateId: string) {
-    console.log("Previewing template:", templateId);
-    // TODO: Show preview modal/drawer
+    const template = workflowTemplates.find((t) => t.id === templateId);
+    if (template) {
+      setPreviewTemplate(template);
+      setIsPreviewOpen(true);
+    }
   }
 
   return (
@@ -40,6 +46,14 @@ export function WorkflowsDashboard() {
       <div className="w-96">
         <ActiveWorkflowsSection />
       </div>
+
+      {/* Preview Dialog */}
+      <WorkflowPreviewDialog
+        template={previewTemplate}
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        onUseTemplate={handleUseTemplate}
+      />
     </main>
   );
 }

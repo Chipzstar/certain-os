@@ -1,41 +1,7 @@
 "use client";
 
-import { RiMailLine, RiFileTextLine, RiAlarmWarningLine, RiDatabaseLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
-
-interface WorkflowTemplate {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const templates: WorkflowTemplate[] = [
-  {
-    id: "missed-meeting",
-    name: "Missed Meeting Follow-up",
-    description: "Auto-send a reschedule link after a no-show.",
-    icon: RiMailLine,
-  },
-  {
-    id: "log-notes",
-    name: "Log Meeting Notes",
-    description: "Sync call summaries to your CRM automatically.",
-    icon: RiFileTextLine,
-  },
-  {
-    id: "stalled-deal",
-    name: "Stalled Deal Alert",
-    description: "Notify team when an opp is inactive for 14 days.",
-    icon: RiAlarmWarningLine,
-  },
-  {
-    id: "crm-hygiene",
-    name: "CRM Hygiene",
-    description: "Find and flag missing fields in your CRM.",
-    icon: RiDatabaseLine,
-  },
-];
+import { workflowTemplates } from "./template-data";
 
 interface TemplateLibrarySectionProps {
   onUseTemplate: (templateId: string) => void;
@@ -52,7 +18,7 @@ export function TemplateLibrarySection({
         Template Library
       </h2>
       <div className="space-y-4">
-        {templates.map((template) => {
+        {workflowTemplates.map((template) => {
           const Icon = template.icon;
           return (
             <div
