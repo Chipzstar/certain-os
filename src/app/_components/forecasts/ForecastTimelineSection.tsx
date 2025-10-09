@@ -68,7 +68,7 @@ export function ForecastTimelineSection() {
       </div>
       <div className="space-y-4 p-6">
         {showAnalysis && (
-          <div className="relative rounded-lg border-l-4 border-indigo-500 bg-indigo-50/50 p-4">
+          <div className="relative rounded-lg  bg-indigo-50/50 p-4">
             <div className="flex items-start gap-3">
               <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
               <p className="flex-1 text-sm leading-relaxed text-gray-700">

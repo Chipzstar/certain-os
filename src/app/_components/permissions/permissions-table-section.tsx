@@ -29,7 +29,7 @@ const roles: Role[] = [
   {
     id: "1",
     name: "SDR",
-    userCount: 23,
+    userCount: 107,
     pipelineData: "view-only",
     editCRM: false,
     aiActions: true,

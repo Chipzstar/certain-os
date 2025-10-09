@@ -21,7 +21,7 @@ export interface RecentAction {
 export const agentDetails: AgentDetail[] = [
   {
     id: "1",
-    name: "Chloe",
+    name: "Chloe (Default)",
     type: "Meetings AI",
     icon: "🎥",
     description: "Prevents no-shows, reschedules, and follows up automatically.",
@@ -31,7 +31,7 @@ export const agentDetails: AgentDetail[] = [
   },
   {
     id: "2",
-    name: "Andy",
+    name: "Andy (Default)",
     type: "Pipeline AI",
     icon: "📊",
     description: "Finds dead deals, ghost opps, and nudges reps to take action.",
@@ -41,7 +41,7 @@ export const agentDetails: AgentDetail[] = [
   },
   {
     id: "3",
-    name: "Taylor",
+    name: "Taylor (Default)",
     type: "CRM AI",
     icon: "💼",
     description: "Auto-logs notes, updates fields, and merges duplicate records.",
@@ -77,4 +77,62 @@ export const recentActions: RecentAction[] = [
     timestamp: "1 day ago",
   },
 ];
+
+// Recent actions by agent
+export const agentRecentActions: Record<string, RecentAction[]> = {
+  "1": [
+    {
+      id: "1-1",
+      agentName: "Chloe",
+      agentIcon: "🎥",
+      description: "Rescheduled meeting with Acme Corp",
+      status: "Approved",
+      timestamp: "2 hours ago",
+    },
+    {
+      id: "1-2",
+      agentName: "Chloe",
+      agentIcon: "🎥",
+      description: "Sent follow-up reminder to 5 prospects",
+      status: "Approved",
+      timestamp: "1 day ago",
+    },
+  ],
+  "2": [
+    {
+      id: "2-1",
+      agentName: "Andy",
+      agentIcon: "📊",
+      description: "Flagged 12 ghost opps for closure",
+      status: "Approved",
+      timestamp: "5 hours ago",
+    },
+    {
+      id: "2-2",
+      agentName: "Andy",
+      agentIcon: "📊",
+      description: "Identified 8 stalled deals",
+      status: "Approved",
+      timestamp: "1 day ago",
+    },
+  ],
+  "3": [
+    {
+      id: "3-1",
+      agentName: "Taylor",
+      agentIcon: "💼",
+      description: "Auto-filled 85 missing next steps",
+      status: "Pending",
+      timestamp: "1 day ago",
+    },
+    {
+      id: "3-2",
+      agentName: "Taylor",
+      agentIcon: "💼",
+      description: "Merged 7 duplicate contacts",
+      status: "Approved",
+      timestamp: "2 days ago",
+    },
+  ],
+};
 

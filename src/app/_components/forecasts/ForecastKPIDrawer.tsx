@@ -213,7 +213,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
 
               {/* AI Insights */}
               {data.aiInsight && !data.aiRecommendations && (
-                <div className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50/50 p-4">
+                <div className="rounded-lg  bg-indigo-50/50 p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <RiSparklingLine className="h-5 w-5 text-indigo-600" />
                     <h3 className="text-base font-semibold text-gray-900">
@@ -257,7 +257,7 @@ export function ForecastKPIDrawer({ open, onOpenChange, data }: ForecastKPIDrawe
 
               {/* AI Recommendations */}
               {data.aiRecommendations && (
-                <div className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50/50 p-4">
+                <div className="rounded-lg  bg-indigo-50/50 p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <RiSparklingLine className="h-5 w-5 text-indigo-600" />
                     <h3 className="text-base font-semibold text-gray-900">
