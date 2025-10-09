@@ -62,9 +62,9 @@ export function AIForecastInsightsSection() {
   const workflowContext: WorkflowContext | undefined = selectedInsight ? {
     currentState: `Forecast Insights Alert: ${selectedInsight.title}. ${selectedInsight.subtitle}. AI has analyzed deal patterns and identified this as a priority action item.`,
     historicalPerformance: [
-      { metric: "Deals Affected:", value: selectedInsight.title.match(/\d+/)?.[0] ?? "Multiple" },
+      { metric: "Deals Affected:", value: (/\d+/.exec(selectedInsight.title))?.[0] ?? "Multiple" },
       { metric: "Risk Level:", value: selectedInsight.borderColor.includes("amber") ? "High" : "Medium" },
-      { metric: "Value at Risk:", value: selectedInsight.subtitle.match(/£[\d,]+k/)?.[0] ?? "Significant" },
+      { metric: "Value at Risk:", value: (/£[\d,]+k/.exec(selectedInsight.subtitle))?.[0] ?? "Significant" },
       { metric: "Detection Confidence:", value: "92%" }
     ],
     executionSteps: selectedInsight.actionLabel === "Take Action" ? [

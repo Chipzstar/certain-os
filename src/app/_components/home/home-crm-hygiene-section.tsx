@@ -50,22 +50,22 @@ export function CRMHygieneSection() {
   const workflowContext: WorkflowContext | undefined = selectedIssue ? {
     currentState: `CRM Hygiene Issue - ${selectedIssue.account}, ${selectedIssue.opportunity}: ${selectedIssue.issue}. Priority: ${selectedIssue.priority}. AI Suggestion: ${selectedIssue.aiSuggestion}. Impact: ${selectedIssue.impact}.`,
     historicalPerformance: [
-      { metric: "Priority Level:", value: selectedIssue.priority },
-      { metric: "Value Impact:", value: selectedIssue.impact },
-      { metric: "Issue Type:", value: selectedIssue.issue },
-      { metric: "AI Confidence:", value: selectedIssue.confidence }
+      { metric: "Priority Level:", value: String(selectedIssue.priority) },
+      { metric: "Value Impact:", value: String(selectedIssue.impact) },
+      { metric: "Issue Type:", value: String(selectedIssue.issue) },
+      { metric: "AI Confidence:", value: String(selectedIssue.confidence) }
     ],
-    executionSteps: selectedIssue.issue.toLowerCase().includes("missing") ? [
+    executionSteps: String(selectedIssue.issue).toLowerCase().includes("missing") ? [
       "Identify source for missing data",
       "Enrich record from available sources",
       "Update CRM fields automatically where possible",
       "Flag remaining items for manual review"
-    ] : selectedIssue.issue.toLowerCase().includes("stale") ? [
+    ] : String(selectedIssue.issue).toLowerCase().includes("stale") ? [
       "Review last update date and activity",
       "Check for recent touchpoints or interactions",
       "Update opportunity status based on findings",
       "Set reminder for future follow-up"
-    ] : selectedIssue.issue.toLowerCase().includes("owner") ? [
+    ] : String(selectedIssue.issue).toLowerCase().includes("owner") ? [
       "Identify appropriate account owner",
       "Transfer ownership with context",
       "Notify new owner of assignment",

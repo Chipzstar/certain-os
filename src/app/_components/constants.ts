@@ -54,10 +54,13 @@ export interface CRMIssue {
   owner: string;
   avatar: string;
   avatarColor: string;
+  issue: string;
   issueDetected: string;
   aiSuggestion: string;
   priority: "High" | "Medium" | "Low";
   lastUpdated: string;
+  impact: string;
+  confidence: string;
 }
 
 export const crmIssues: CRMIssue[] = [
@@ -68,10 +71,13 @@ export const crmIssues: CRMIssue[] = [
     owner: "Sarah Johnson",
     avatar: "AC",
     avatarColor: "bg-blue-500",
+    issue: "stale opportunity",
     issueDetected: "No activity in 30 days",
     aiSuggestion: "Draft re-engagement email",
     priority: "High",
     lastUpdated: "Sep 25, 2024",
+    impact: "£75k revenue at risk",
+    confidence: "High (92%)",
   },
   {
     id: "2",
@@ -80,10 +86,13 @@ export const crmIssues: CRMIssue[] = [
     owner: "David Chen",
     avatar: "TF",
     avatarColor: "bg-emerald-500",
+    issue: "missing activity log",
     issueDetected: "Meeting not logged",
     aiSuggestion: "Auto-log from calendar",
     priority: "Medium",
     lastUpdated: "Oct 18, 2024",
+    impact: "Incomplete activity history",
+    confidence: "Medium (78%)",
   },
   {
     id: "3",
@@ -92,10 +101,13 @@ export const crmIssues: CRMIssue[] = [
     owner: "Mike Thompson",
     avatar: "GS",
     avatarColor: "bg-purple-500",
+    issue: "missing pipeline stage",
     issueDetected: "Stage missing in pipeline",
     aiSuggestion: "Trigger follow-up sequence",
     priority: "Low",
     lastUpdated: "Oct 20, 2024",
+    impact: "Forecast accuracy reduced",
+    confidence: "Medium (72%)",
   },
   {
     id: "4",
@@ -104,10 +116,13 @@ export const crmIssues: CRMIssue[] = [
     owner: "Sarah Johnson",
     avatar: "IS",
     avatarColor: "bg-orange-500",
+    issue: "missing contact information",
     issueDetected: "Contact info incomplete",
     aiSuggestion: "Research and update contacts",
     priority: "Medium",
     lastUpdated: "Oct 15, 2024",
+    impact: "Unable to engage decision makers",
+    confidence: "High (85%)",
   },
 ];
 
