@@ -2,8 +2,7 @@
 
 import {
   PermissionsHeaderSection,
-  PermissionsTableSection,
-  AuditLogSection,
+  PermissionsTableSection
 } from "../permissions";
 
 export function PermissionsDashboard() {
@@ -11,7 +10,6 @@ export function PermissionsDashboard() {
     <main className="relative min-h-screen w-full p-8">
       <PermissionsHeaderSection />
       <PermissionsTableSection />
-      <AuditLogSection />
     </main>
   );
 }

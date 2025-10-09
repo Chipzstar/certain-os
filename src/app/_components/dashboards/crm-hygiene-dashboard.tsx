@@ -13,9 +13,8 @@ export function CRMHygieneDashboard() {
       <div className="mb-8 flex items-center justify-end">
         <GenerateReportDialog />
       </div>
-      
-      <HygieneIssuesTable />
       <HygieneScoreTrend />
+      <HygieneIssuesTable />
     </main>
   );
 }

@@ -6,13 +6,21 @@ import { CustomCard } from "~/components/CustomCard";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "~/components/ui/dialog";
 
 interface Integration {
   id: string;
   name: string;
   icon: string;
   iconBg: string;
-  status: "connected" | "error";
+  status: "connected" | "error" | "disconnected";
   description: string;
   lastSync: string;
   metrics: string;
@@ -66,7 +74,7 @@ const integrations: Integration[] = [
     name: "LinkedIn",
     icon: "https://cdn.worldvectorlogo.com/logos/linkedin-icon-2.svg",
     iconBg: "bg-blue-50",
-    status: "connected",
+    status: "disconnected",
     description: "Logs InMails and outreach activities from Sales Navigator.",
     lastSync: "Last sync: 8m ago",
     metrics: "34 activities",
@@ -101,14 +109,48 @@ const integrations: Integration[] = [
     lastSync: "Last sync: 15m ago",
     metrics: "8 dashboards",
   },
+  {
+    id: "hubspot",
+    name: "HubSpot",
+    icon: "https://cdn.worldvectorlogo.com/logos/hubspot.svg",
+    iconBg: "bg-orange-50",
+    status: "disconnected",
+    description: "CRM for managing deals, contacts, and pipeline.",
+    lastSync: "Not connected",
+    metrics: "",
+  },
 ];
 
 export function IntegrationsGrid() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] =
+    useState<Integration | null>(null);
 
   const filteredIntegrations = integrations.filter((integration) =>
     integration.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  const handleOpenSettings = (integration: Integration) => {
+    setSelectedIntegration(integration);
+    setSettingsOpen(true);
+  };
+
+  const handleCloseSettings = () => {
+    setSettingsOpen(false);
+    setSelectedIntegration(null);
+  };
+
+  const handleOpenConnect = (integration: Integration) => {
+    setSelectedIntegration(integration);
+    setConnectOpen(true);
+  };
+
+  const handleCloseConnect = () => {
+    setConnectOpen(false);
+    setSelectedIntegration(null);
+  };
 
   return (
     <div>
@@ -164,26 +206,35 @@ export function IntegrationsGrid() {
                         className={`h-2 w-2 rounded-full ${
                           integration.status === "connected"
                             ? "bg-emerald-500"
-                            : "bg-orange-500"
+                            : integration.status === "error"
+                              ? "bg-orange-500"
+                              : "bg-gray-400"
                         }`}
                       />
                       <span
                         className={`text-xs font-medium ${
                           integration.status === "connected"
                             ? "text-emerald-600"
-                            : "text-orange-600"
+                            : integration.status === "error"
+                              ? "text-orange-600"
+                              : "text-gray-600"
                         }`}
                       >
                         {integration.status === "connected"
                           ? "Connected"
-                          : "Connection Issue"}
+                          : integration.status === "error"
+                            ? "Connection Issue"
+                            : "Not Connected"}
                       </span>
                     </div>
                   </div>
                 </div>
                 <Switch
                   checked={integration.status === "connected"}
-                  disabled={integration.status === "error"}
+                  disabled={
+                    integration.status === "error" ||
+                    integration.status === "disconnected"
+                  }
                 />
               </div>
 
@@ -202,11 +253,25 @@ export function IntegrationsGrid() {
               </div>
 
               {integration.status === "error" ? (
-                <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                <Button
+                  className="w-full bg-indigo-600 hover:bg-indigo-700"
+                  onClick={() => handleOpenConnect(integration)}
+                >
                   Reconnect
                 </Button>
+              ) : integration.status === "disconnected" ? (
+                <Button
+                  className="w-full bg-indigo-600 hover:bg-indigo-700"
+                  onClick={() => handleOpenConnect(integration)}
+                >
+                  Connect
+                </Button>
               ) : (
-                <Button variant="outline" className="w-full">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => handleOpenSettings(integration)}
+                >
                   Settings
                 </Button>
               )}
@@ -214,6 +279,280 @@ export function IntegrationsGrid() {
           </CustomCard>
         ))}
       </div>
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              {selectedIntegration && (
+                <>
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${selectedIntegration.iconBg}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selectedIntegration.icon}
+                      alt={selectedIntegration.name}
+                      className="h-6 w-6"
+                    />
+                  </div>
+                  <div>
+                    <DialogTitle>{selectedIntegration.name} Settings</DialogTitle>
+                    <DialogDescription>
+                      Configure sync preferences and options
+                    </DialogDescription>
+                  </div>
+                </>
+              )}
+            </div>
+          </DialogHeader>
+
+          {selectedIntegration && (
+            <div className="space-y-6 py-4">
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold text-gray-900">
+                  Sync Settings
+                </h4>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700">
+                      Auto-sync
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Automatically sync data at regular intervals
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700">
+                      Sync frequency
+                    </p>
+                    <p className="text-xs text-gray-500">Every 15 minutes</p>
+                  </div>
+                  <Button variant="outline" size="sm">
+                    Change
+                  </Button>
+                </div>
+              </div>
+
+              <div className="border-t pt-6">
+                <h4 className="mb-3 text-sm font-semibold text-gray-900">
+                  Notifications
+                </h4>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">
+                        Sync errors
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Get notified when sync fails
+                      </p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">
+                        Status updates
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Receive periodic status updates
+                      </p>
+                    </div>
+                    <Switch />
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t pt-6">
+                <h4 className="mb-3 text-sm font-semibold text-gray-900">
+                  Data Management
+                </h4>
+                <div className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-sm"
+                  >
+                    View sync logs
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-sm"
+                  >
+                    Re-sync all data
+                  </Button>
+                </div>
+              </div>
+
+              <div className="border-t pt-6">
+                <Button
+                  variant="outline"
+                  className="w-full border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
+                  onClick={handleCloseSettings}
+                >
+                  Disconnect Integration
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseSettings}>
+              Cancel
+            </Button>
+            <Button onClick={handleCloseSettings}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              {selectedIntegration && (
+                <>
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${selectedIntegration.iconBg}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selectedIntegration.icon}
+                      alt={selectedIntegration.name}
+                      className="h-6 w-6"
+                    />
+                  </div>
+                  <div>
+                    <DialogTitle>
+                      {selectedIntegration.status === "error"
+                        ? `Reconnect ${selectedIntegration.name}`
+                        : `Connect ${selectedIntegration.name}`}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {selectedIntegration.status === "error"
+                        ? "Authenticate to restore your connection"
+                        : "Connect your account to start syncing data"}
+                    </DialogDescription>
+                  </div>
+                </>
+              )}
+            </div>
+          </DialogHeader>
+
+          {selectedIntegration && (
+            <div className="space-y-6 py-4">
+              {selectedIntegration.status === "error" && (
+                <div className="rounded-lg bg-orange-50 border border-orange-200 p-4">
+                  <div className="flex gap-3">
+                    <div className="flex-shrink-0">
+                      <svg
+                        className="h-5 w-5 text-orange-600"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-orange-900">
+                        Connection Issue
+                      </h4>
+                      <p className="mt-1 text-sm text-orange-700">
+                        {selectedIntegration.errorMessage ??
+                          "Your authentication has expired. Please reconnect to continue syncing."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <p className="text-sm text-gray-600">
+                  {selectedIntegration.status === "error"
+                    ? "Click the button below to re-authenticate and restore your connection."
+                    : "You'll be redirected to authenticate with your account. Make sure to grant the necessary permissions for data syncing."}
+                </p>
+
+                <div className="rounded-lg bg-gray-50 p-4">
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900">
+                    What will be synced:
+                  </h4>
+                  <ul className="space-y-2 text-sm text-gray-600">
+                    <li className="flex items-start gap-2">
+                      <svg
+                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      <span>Account and contact information</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <svg
+                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      <span>Activities and interactions</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <svg
+                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      <span>Pipeline and deal information</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseConnect}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-indigo-600 hover:bg-indigo-700"
+              onClick={handleCloseConnect}
+            >
+              {selectedIntegration?.status === "error"
+                ? "Reconnect Now"
+                : "Connect Now"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
