@@ -67,6 +67,7 @@ const insightsItems = [
   { title: "Meetings", url: "/meetings" },
   { title: "Calls", url: "/calls" },
   { title: "Analytics", url: "/analytics" },
+  { title: "Revenue", url: "/revenue" },
 ];
 
 const additionalNavItems = [
@@ -108,7 +109,7 @@ const settingsItems = [
 export function AppSidebar() {
   const pathname = usePathname();
   const { state, toggleSidebar, setOpen } = useSidebar();
-  const isInsightsActive = ["/meetings", "/calls", "/analytics"].includes(
+  const isInsightsActive = ["/meetings", "/calls", "/analytics", "/revenue"].includes(
     pathname,
   );
   
