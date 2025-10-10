@@ -1,67 +1,127 @@
 "use client";
 
-import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
+import { RiArrowUpLine, RiArrowDownLine, RiInformationLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "~/components/ui/hover-card";
+
+interface KPIData {
+  title: string;
+  value: string;
+  change: string;
+  changeType: "positive" | "negative";
+  subtitle: string;
+  calculation: {
+    definition: string;
+    formula: string;
+    whyItMatters: string;
+  };
+}
+
+const kpiData: KPIData[] = [
+  {
+    title: "Call-to-Connection Rate",
+    value: "24%",
+    change: "-3%",
+    changeType: "negative",
+    subtitle: "vs last 30 days",
+    calculation: {
+      definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
+      formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
+      whyItMatters: "A low connection rate may indicate poor contact data quality, wrong timing, or ineffective calling strategies. Improving this metric directly increases your opportunity to engage prospects.",
+    },
+  },
+  {
+    title: "Call-to-Meeting Rate",
+    value: "18%",
+    change: "+7%",
+    changeType: "positive",
+    subtitle: "vs last 30 days",
+    calculation: {
+      definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
+      formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
+      whyItMatters: "This metric reflects the effectiveness of your call script, value proposition, and qualification process. Higher rates indicate better sales techniques and stronger messaging.",
+    },
+  },
+  {
+    title: "Cold Call Quality",
+    value: "67%",
+    change: "-3%",
+    changeType: "negative",
+    subtitle: "vs last 30 days",
+    calculation: {
+      definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
+      formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
+      whyItMatters: "High-quality calls lead to better conversion rates and stronger pipeline. This score helps identify coaching opportunities and best practices to replicate across the team.",
+    },
+  },
+  {
+    title: "Follow-up Effectiveness",
+    value: "84%",
+    change: "+8%",
+    changeType: "positive",
+    subtitle: "vs last 30 days",
+    calculation: {
+      definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
+      formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
+      whyItMatters: "Strong follow-up effectiveness indicates good call notes, timely action, and relevant messaging. This metric helps ensure no opportunities are lost due to poor follow-through.",
+    },
+  },
+];
 
 export function RepPerformanceKPISection() {
   return (
     <section className="mb-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <CustomCard>
-          <h3 className="mb-2 text-sm font-medium text-gray-500">
-            Call-to-Connection Rate
-          </h3>
-          <div className="mb-1 flex items-end justify-between">
-            <span className="text-3xl font-bold text-gray-900">24%</span>
-            <div className="flex items-center text-sm font-semibold text-red-600">
-              <RiArrowDownLine className="mr-1 h-3 w-3" />
-              <span>3%</span>
+        {kpiData.map((kpi, index) => (
+          <CustomCard key={index}>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-medium text-gray-500">
+                {kpi.title}
+              </h3>
+              <HoverCard openDelay={200} closeDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button className="rounded-full p-1 hover:bg-gray-100">
+                    <RiInformationLine className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent className="w-80" align="end">
+                  <div className="space-y-3">
+                    <div>
+                      <h4 className="mb-1 text-sm font-semibold text-gray-900">Definition</h4>
+                      <p className="text-xs text-gray-600">{kpi.calculation.definition}</p>
+                    </div>
+                    <div>
+                      <h4 className="mb-1 text-sm font-semibold text-gray-900">How It&apos;s Calculated</h4>
+                      <p className="text-xs font-mono text-gray-600">{kpi.calculation.formula}</p>
+                    </div>
+                    <div>
+                      <h4 className="mb-1 text-sm font-semibold text-gray-900">Why It Matters</h4>
+                      <p className="text-xs text-gray-600">{kpi.calculation.whyItMatters}</p>
+                    </div>
+                  </div>
+                </HoverCardContent>
+              </HoverCard>
             </div>
-          </div>
-          <div className="text-xs text-gray-400">vs last 30 days</div>
-        </CustomCard>
-
-        <CustomCard>
-          <h3 className="mb-2 text-sm font-medium text-gray-500">
-            Call-to-Meeting Rate
-          </h3>
-          <div className="mb-1 flex items-end justify-between">
-            <span className="text-3xl font-bold text-gray-900">18%</span>
-            <div className="flex items-center text-sm font-semibold text-green-600">
-              <RiArrowUpLine className="mr-1 h-3 w-3" />
-              <span>7%</span>
+            <div className="mb-1 flex items-end justify-between">
+              <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
+              <div className={`flex items-center text-sm font-semibold ${
+                kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+              }`}>
+                {kpi.changeType === "positive" ? (
+                  <RiArrowUpLine className="mr-1 h-3 w-3" />
+                ) : (
+                  <RiArrowDownLine className="mr-1 h-3 w-3" />
+                )}
+                <span>{kpi.change.replace(/^[+-]/, "")}</span>
+              </div>
             </div>
-          </div>
-          <div className="text-xs text-gray-400">vs last 30 days</div>
-        </CustomCard>
-
-        <CustomCard>
-          <h3 className="mb-2 text-sm font-medium text-gray-500">
-            Cold Call Quality
-          </h3>
-          <div className="mb-1 flex items-end justify-between">
-            <span className="text-3xl font-bold text-gray-900">67%</span>
-            <div className="flex items-center text-sm font-semibold text-red-600">
-              <RiArrowDownLine className="mr-1 h-3 w-3" />
-              <span>3%</span>
-            </div>
-          </div>
-          <div className="text-xs text-gray-400">vs last 30 days</div>
-        </CustomCard>
-
-        <CustomCard>
-          <h3 className="mb-2 text-sm font-medium text-gray-500">
-            Follow-up Effectiveness
-          </h3>
-          <div className="mb-1 flex items-end justify-between">
-            <span className="text-3xl font-bold text-gray-900">84%</span>
-            <div className="flex items-center text-sm font-semibold text-green-600">
-              <RiArrowUpLine className="mr-1 h-3 w-3" />
-              <span>8%</span>
-            </div>
-          </div>
-          <div className="text-xs text-gray-400">vs last 30 days</div>
-        </CustomCard>
+            <div className="text-xs text-gray-400">{kpi.subtitle}</div>
+          </CustomCard>
+        ))}
       </div>
     </section>
   );

@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
+import { RiArrowUpLine, RiArrowDownLine, RiInformationLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { RecoveryKPIDrawer } from "./recovery-kpi-drawer";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "~/components/ui/hover-card";
 
 interface RecoveryKPIData {
   id: string;
@@ -16,6 +21,11 @@ interface RecoveryKPIData {
     amount: string;
     reason: string;
   }[];
+  calculation: {
+    definition: string;
+    formula: string;
+    whyItMatters: string;
+  };
 }
 
 interface RecoveryKPICardProps {
@@ -24,6 +34,11 @@ interface RecoveryKPICardProps {
   change: string;
   changeValue: number;
   onClick: () => void;
+  calculation: {
+    definition: string;
+    formula: string;
+    whyItMatters: string;
+  };
 }
 
 function RecoveryKPICard({
@@ -32,6 +47,7 @@ function RecoveryKPICard({
   change,
   changeValue,
   onClick,
+  calculation,
 }: RecoveryKPICardProps) {
   const changeColor = changeValue > 0 ? "text-red-600" : "text-green-600";
   const ArrowIcon = changeValue > 0 ? RiArrowUpLine : RiArrowDownLine;
@@ -41,7 +57,35 @@ function RecoveryKPICard({
       className="cursor-pointer transition-shadow hover:shadow-lg"
       onClick={onClick}
     >
-      <h3 className="mb-2 text-sm font-medium text-gray-500">{title}</h3>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-medium text-gray-500">{title}</h3>
+        <HoverCard openDelay={200} closeDelay={100}>
+          <HoverCardTrigger asChild>
+            <button 
+              className="rounded-full p-1 hover:bg-gray-100"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <RiInformationLine className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+            </button>
+          </HoverCardTrigger>
+          <HoverCardContent className="w-80" align="end">
+            <div className="space-y-3">
+              <div>
+                <h4 className="mb-1 text-sm font-semibold text-gray-900">Definition</h4>
+                <p className="text-xs text-gray-600">{calculation.definition}</p>
+              </div>
+              <div>
+                <h4 className="mb-1 text-sm font-semibold text-gray-900">How It&apos;s Calculated</h4>
+                <p className="text-xs font-mono text-gray-600">{calculation.formula}</p>
+              </div>
+              <div>
+                <h4 className="mb-1 text-sm font-semibold text-gray-900">Why It Matters</h4>
+                <p className="text-xs text-gray-600">{calculation.whyItMatters}</p>
+              </div>
+            </div>
+          </HoverCardContent>
+        </HoverCard>
+      </div>
       <div className="mb-1 flex items-end justify-between">
         <span className="text-3xl font-bold text-gray-900">{value}</span>
         <div className={`flex items-center text-sm font-semibold ${changeColor}`}>
@@ -77,6 +121,11 @@ const kpiData: RecoveryKPIData[] = [
         reason: "Proposal overdue",
       },
     ],
+    calculation: {
+      definition: "Total value of opportunities flagged by AI as requiring immediate intervention to prevent loss or slippage.",
+      formula: "Sum of deal values with: Inactivity >14 days + Missed follow-ups + Overdue proposals + Declining engagement scores + Competitive threats detected",
+      whyItMatters: "These are deals that need urgent attention now. AI has identified specific warning signals that historically correlate with deal loss. Immediate action on these opportunities can save significant revenue and prevent forecast gaps.",
+    },
   },
   {
     id: "meetings-at-risk",
@@ -101,6 +150,11 @@ const kpiData: RecoveryKPIData[] = [
         reason: "No prep notes",
       },
     ],
+    calculation: {
+      definition: "Upcoming meetings that may fail or be unproductive due to missing confirmations, agendas, or preparation.",
+      formula: "Count of scheduled meetings where: No attendee confirmation + Missing agenda + No prep notes logged + <24 hours until meeting",
+      whyItMatters: "Poorly prepared or unconfirmed meetings waste time, create bad impressions, and can stall deals. Addressing these issues proactively ensures every customer interaction is valuable and moves deals forward.",
+    },
   },
   {
     id: "pipeline-leakage",
@@ -125,6 +179,11 @@ const kpiData: RecoveryKPIData[] = [
         reason: "Stalled in discovery",
       },
     ],
+    calculation: {
+      definition: "Deals showing signs of stagnation or slow death that will likely be removed from pipeline if not addressed quickly.",
+      formula: "Count of opportunities with: No stage progression >21 days + Missing key contacts/decision makers + Extended time in early stages + No next steps defined",
+      whyItMatters: "Pipeline leakage quietly erodes your forecast accuracy and wastes sales capacity. Identifying these deals early allows you to either revive them with focused effort or remove them to maintain an accurate pipeline.",
+    },
   },
   {
     id: "critical-followups",
@@ -149,6 +208,11 @@ const kpiData: RecoveryKPIData[] = [
         reason: "Contract review overdue",
       },
     ],
+    calculation: {
+      definition: "High-priority follow-up actions that are overdue and could jeopardize deal momentum or customer relationships.",
+      formula: "Count of overdue tasks where: Follow-up date passed + High-value deal (>£25k) + Critical stage (Proposal, Negotiation, Contract) + Deal owner notified",
+      whyItMatters: "Timely follow-ups demonstrate professionalism and keep deals moving. Overdue follow-ups signal poor execution to prospects and can stall or kill deals. This metric helps prioritize what needs immediate attention.",
+    },
   },
 ];
 
@@ -173,6 +237,7 @@ export function RecoveryKPISection() {
               change={kpi.change}
               changeValue={kpi.changeValue}
               onClick={() => handleKPIClick(kpi)}
+              calculation={kpi.calculation}
             />
           ))}
         </div>

@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
+import { RiArrowUpLine, RiArrowDownLine, RiInformationLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { ForecastKPIDrawer } from "./forecast-kpi-drawer";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "~/components/ui/hover-card";
 
 // Function to calculate current quarter progress
 function getCurrentQuarterProgress() {
@@ -37,6 +42,11 @@ interface ForecastKPI {
   value: string;
   change: string;
   changeType: "positive" | "negative";
+  calculation: {
+    definition: string;
+    formula: string;
+    whyItMatters: string;
+  };
   drawerData: {
     title: string;
     value: string;
@@ -91,6 +101,11 @@ const forecastKPIs: ForecastKPI[] = [
     value: "78%",
     change: "+5.2%",
     changeType: "positive",
+    calculation: {
+      definition: "AI-powered score that predicts the accuracy of your current forecast based on historical win rates, deal progression patterns, and pipeline health signals.",
+      formula: "Weighted average of: Historical win rate accuracy (40%) + Deal health signals (30%) + Pipeline velocity (20%) + Data completeness (10%)",
+      whyItMatters: "This score helps you understand how reliable your forecast is and identify potential risks before they impact quarter-end. Use it to make better decisions about pipeline coverage and resource allocation.",
+    },
     drawerData: {
       title: "Forecast Accuracy Score",
       value: "78%",
@@ -110,6 +125,11 @@ const forecastKPIs: ForecastKPI[] = [
     value: "£247k",
     change: "-1.8%",
     changeType: "positive",
+    calculation: {
+      definition: "Total forecasted revenue from deals showing warning signals of potential loss, slippage, or stagnation.",
+      formula: "Sum of deal values where AI detects: No activity >14 days + Low engagement scores + Competitive threats + Missed milestones",
+      whyItMatters: "Early identification allows proactive intervention to save at-risk deals. Reducing this metric by even 10% can significantly impact quarterly attainment and team performance.",
+    },
     drawerData: {
       title: "Revenue at Risk",
       value: "£247k",
@@ -147,6 +167,11 @@ const forecastKPIs: ForecastKPI[] = [
     value: "£1.2M",
     change: "+12%",
     changeType: "positive",
+    calculation: {
+      definition: "Revenue from deals with 90%+ probability of closing in the current forecast period, including closed-won deals.",
+      formula: "Sum of: Closed Won Revenue + (High-probability deals at 90%+ stage × confidence factor)",
+      whyItMatters: "This is your most reliable forecast category and forms the foundation of quarterly commits. Tracking this helps ensure you meet minimum targets and manage stakeholder expectations accurately.",
+    },
     drawerData: {
       title: "Committed Revenue",
       value: "£1.2M",
@@ -175,6 +200,11 @@ const forecastKPIs: ForecastKPI[] = [
     value: "£420k",
     change: "+8%",
     changeType: "positive",
+    calculation: {
+      definition: "Potential revenue from deals showing stronger-than-expected engagement patterns and progression velocity that could close earlier or at higher values.",
+      formula: "Sum of deals with: Above-average engagement (>75th percentile) + Faster stage progression + Multiple stakeholder involvement + Strong buying signals",
+      whyItMatters: "These opportunities represent potential to exceed your forecast. Focusing sales efforts here can accelerate deals and drive over-achievement of quarterly targets.",
+    },
     drawerData: {
       title: "Upside Opportunities",
       value: "£420k",
@@ -233,9 +263,37 @@ export function ForecastKPISection() {
                 className="cursor-pointer transition-shadow hover:shadow-lg"
                 onClick={() => handleKPIClick(kpi)}
               >
-                <h3 className="mb-2 text-sm font-medium text-gray-500">
-                  {kpi.title}
-                </h3>
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="text-sm font-medium text-gray-500">
+                    {kpi.title}
+                  </h3>
+                  <HoverCard openDelay={200} closeDelay={100}>
+                    <HoverCardTrigger asChild>
+                      <button 
+                        className="rounded-full p-1 hover:bg-gray-100"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <RiInformationLine className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                      </button>
+                    </HoverCardTrigger>
+                    <HoverCardContent className="w-80" align="end">
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="mb-1 text-sm font-semibold text-gray-900">Definition</h4>
+                          <p className="text-xs text-gray-600">{kpi.calculation.definition}</p>
+                        </div>
+                        <div>
+                          <h4 className="mb-1 text-sm font-semibold text-gray-900">How It&apos;s Calculated</h4>
+                          <p className="text-xs font-mono text-gray-600">{kpi.calculation.formula}</p>
+                        </div>
+                        <div>
+                          <h4 className="mb-1 text-sm font-semibold text-gray-900">Why It Matters</h4>
+                          <p className="text-xs text-gray-600">{kpi.calculation.whyItMatters}</p>
+                        </div>
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                </div>
                 <div className="mb-1 flex items-end justify-between">
                   <span className="text-3xl font-bold text-gray-900">
                     {kpi.value}
