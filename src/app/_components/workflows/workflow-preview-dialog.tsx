@@ -24,6 +24,7 @@ interface WorkflowPreviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUseTemplate: (templateId: string) => void;
+  mode?: "template" | "clone";
 }
 
 export function WorkflowPreviewDialog({
@@ -31,6 +32,7 @@ export function WorkflowPreviewDialog({
   open,
   onOpenChange,
   onUseTemplate,
+  mode = "template",
 }: WorkflowPreviewDialogProps) {
   if (!template) return null;
 
@@ -125,7 +127,7 @@ export function WorkflowPreviewDialog({
                 className="bg-indigo-600 text-white hover:bg-indigo-700"
               >
                 <RiPlayLine className="mr-2 h-4 w-4" />
-                Use This Template
+                {mode === "clone" ? "Clone Workflow" : "Use This Template"}
               </Button>
             </div>
           </div>

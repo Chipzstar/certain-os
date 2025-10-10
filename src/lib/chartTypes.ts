@@ -1,6 +1,5 @@
 // Comprehensive type definitions for chart components
 
-import type { AvailableChartColorsKeys } from "./chartUtils";
 
 // Base chart data structure
 export type ChartDataPoint = Record<string, string | number | null | undefined>;

@@ -15,6 +15,15 @@ export function WorkflowsDashboard() {
   const [previewTemplate, setPreviewTemplate] = useState<WorkflowTemplate | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<WorkflowTemplate | null>(null);
+  const [activeWorkflowPreview, setActiveWorkflowPreview] = useState<WorkflowTemplate | null>(null);
+  const [isActiveWorkflowPreviewOpen, setIsActiveWorkflowPreviewOpen] = useState(false);
+
+  // Map active workflow IDs to template structures
+  const activeWorkflowMap: Record<string, string> = {
+    "1": "stalled-deal", // Stalled Deal Nudge maps to stalled-deal template
+    "2": "log-notes", // Meeting Logger maps to log-notes template
+    "3": "crm-hygiene", // CRM Hygiene Check maps to crm-hygiene template
+  };
 
   function handleUseTemplate(templateId: string) {
     const template = workflowTemplates.find((t) => t.id === templateId);
@@ -28,6 +37,22 @@ export function WorkflowsDashboard() {
     if (template) {
       setPreviewTemplate(template);
       setIsPreviewOpen(true);
+    }
+  }
+
+  function handleActiveWorkflowPreview(workflowId: string) {
+    const templateId = activeWorkflowMap[workflowId];
+    const template = workflowTemplates.find((t) => t.id === templateId);
+    if (template) {
+      setActiveWorkflowPreview(template);
+      setIsActiveWorkflowPreviewOpen(true);
+    }
+  }
+
+  function handleCloneWorkflow(templateId: string) {
+    const template = workflowTemplates.find((t) => t.id === templateId);
+    if (template) {
+      setSelectedTemplate(template);
     }
   }
 
@@ -58,15 +83,25 @@ export function WorkflowsDashboard() {
 
       {/* Active Workflows - Right Sidebar */}
       <div className="w-96">
-        <ActiveWorkflowsSection />
+        <ActiveWorkflowsSection onPreview={handleActiveWorkflowPreview} />
       </div>
 
-      {/* Preview Dialog */}
+      {/* Template Preview Dialog */}
       <WorkflowPreviewDialog
         template={previewTemplate}
         open={isPreviewOpen}
         onOpenChange={setIsPreviewOpen}
         onUseTemplate={handleUseTemplate}
+        mode="template"
+      />
+
+      {/* Active Workflow Preview Dialog */}
+      <WorkflowPreviewDialog
+        template={activeWorkflowPreview}
+        open={isActiveWorkflowPreviewOpen}
+        onOpenChange={setIsActiveWorkflowPreviewOpen}
+        onUseTemplate={handleCloneWorkflow}
+        mode="clone"
       />
     </main>
   );

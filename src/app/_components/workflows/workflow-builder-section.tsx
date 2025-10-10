@@ -43,7 +43,7 @@ export function WorkflowBuilderSection({
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [estimatedTimeSaved, setEstimatedTimeSaved] = useState("2.5 hours/month");
-  const [showPalette, setShowPalette] = useState(true);
+  const [showPalette, setShowPalette] = useState(false);
   const [nodeIdCounter, setNodeIdCounter] = useState(1);
 
   // Load template when selectedTemplate changes

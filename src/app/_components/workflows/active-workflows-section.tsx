@@ -45,7 +45,11 @@ const workflows: Workflow[] = [
   },
 ];
 
-export function ActiveWorkflowsSection() {
+interface ActiveWorkflowsSectionProps {
+  onPreview?: (workflowId: string) => void;
+}
+
+export function ActiveWorkflowsSection({ onPreview }: ActiveWorkflowsSectionProps) {
   return (
     <div className="h-full overflow-y-auto border-l border-gray-200 bg-white p-6">
       <div className="mb-6 flex items-center justify-between">
@@ -68,7 +72,8 @@ export function ActiveWorkflowsSection() {
         {workflows.map((workflow) => (
           <div
             key={workflow.id}
-            className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
+            onClick={() => onPreview?.(workflow.id)}
+            className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md cursor-pointer"
           >
             <div className="mb-3 flex items-start justify-between">
               <div className="flex-1 min-w-0">
