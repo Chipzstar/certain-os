@@ -102,7 +102,7 @@ export function AICRMHygieneInsightsSection() {
     <CustomCard className="p-0">
       <div className="flex items-center justify-between border-b border-gray-100 p-6">
         <h2 className="text-lg font-semibold text-gray-900">
-          AI CRM Hygiene Insights
+          CRM Hygiene Insights
         </h2>
         <Button
           variant="outline"
@@ -146,7 +146,7 @@ export function AICRMHygieneInsightsSection() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <DialogTitle className="text-xl font-semibold text-gray-900">
-                AI CRM Hygiene Insights - Detailed View
+                CRM Hygiene Insights - Detailed View
               </DialogTitle>
             </div>
             <div className="flex items-center gap-2">

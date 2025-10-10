@@ -19,7 +19,7 @@ export function AlertsSection() {
         <CustomCard className="p-0">
           <div className="p-6">
             <h2 className="text-lg font-semibold text-gray-900">
-              AI Recovery Alerts
+              Recovery Alerts
             </h2>
           </div>
           <div className="overflow-x-auto">

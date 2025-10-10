@@ -11,7 +11,7 @@ export function RepPerformanceDashboard() {
       <RepPerformanceKPISection />
       
       <div className="mb-8 flex items-center justify-end">
-        <GenerateReportDialog />
+        <GenerateReportDialog context="home" />
       </div>
       
       <RepPerformanceTable />

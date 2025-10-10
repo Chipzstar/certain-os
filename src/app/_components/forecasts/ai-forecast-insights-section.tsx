@@ -102,7 +102,7 @@ export function AIForecastInsightsSection() {
     <CustomCard className="p-0">
       <div className="flex items-center justify-between border-b border-gray-100 p-6">
         <h2 className="text-lg font-semibold text-gray-900">
-          AI Forecast Insights
+          Forecast Insights
         </h2>
         <Button
           variant="outline"

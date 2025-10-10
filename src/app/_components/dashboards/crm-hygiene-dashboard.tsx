@@ -12,7 +12,7 @@ export function CRMHygieneDashboard() {
       <CRMHygieneKPISection />
 
       <div className="mb-8 flex items-center justify-end">
-        <GenerateReportDialog />
+        <GenerateReportDialog context="deals" />
       </div>
       <div className="mb-6 grid grid-cols-2 gap-6">
         <section id="hygiene-score-trend">

@@ -215,7 +215,7 @@ export function DiscoveryMeetingFeedbackSection() {
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm">
               <RiBrainLine className="mr-2 h-4 w-4" />
-              AI Analysis
+              Analysis
             </Button>
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
               <SelectTrigger className="w-[140px]">

@@ -171,7 +171,7 @@ export function RepPerformanceTable() {
                     Follow-up Score
                   </TableHead>
                   <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    AI Notes
+                    Notes
                   </TableHead>
                   <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Actions

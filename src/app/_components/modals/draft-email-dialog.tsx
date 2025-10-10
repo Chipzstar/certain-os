@@ -30,7 +30,7 @@ interface DraftEmailDialogProps {
 export function DraftEmailDialog({
   open,
   onOpenChange,
-  title = "AI-Draft Email",
+  title = "Draft Email",
 }: DraftEmailDialogProps) {
   const [recipient, setRecipient] = React.useState("");
   const [emailType, setEmailType] = React.useState("");

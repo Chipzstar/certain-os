@@ -71,7 +71,7 @@ export function AnalyticsKPIDrawer({
                     <RiRobotLine className="h-4 w-4 text-white" />
                   </div>
                   <h3 className="text-base font-semibold text-gray-900">
-                    AI Analysis
+                    Analysis
                   </h3>
                 </div>
                 <p className="text-sm leading-relaxed text-gray-600">

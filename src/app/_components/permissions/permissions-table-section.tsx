@@ -119,7 +119,7 @@ export function PermissionsTableSection() {
                 Edit CRM
               </th>
               <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">
-                AI Actions
+                Actions
               </th>
               <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">
                 Workflows

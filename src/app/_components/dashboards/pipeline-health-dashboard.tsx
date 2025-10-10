@@ -12,7 +12,7 @@ export function PipelineHealthDashboard() {
       <PipelineHealthKPISection />
 
       <div className="mb-8 flex items-center justify-end">
-        <GenerateReportDialog />
+        <GenerateReportDialog context="pipeline" />
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-6">

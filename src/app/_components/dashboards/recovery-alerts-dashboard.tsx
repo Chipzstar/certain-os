@@ -13,7 +13,7 @@ export function RecoveryAlertsDashboard() {
       <RecoveryKPISection />
 
       <div className="mb-8 flex items-center justify-end">
-        <GenerateReportDialog />
+        <GenerateReportDialog context="deals" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

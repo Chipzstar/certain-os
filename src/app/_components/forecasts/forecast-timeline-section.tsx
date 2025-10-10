@@ -83,7 +83,7 @@ export function ForecastTimelineSection() {
                 <RiSparklingLine className="mt-1 h-5 w-5 shrink-0 text-indigo-600" />
                 <p className="flex-1 text-sm leading-relaxed text-gray-700">
                   <span className="font-semibold text-gray-900">
-                    AI Analysis:
+                    Analysis:
                   </span>{" "}
                   Forecast up 12% vs last quarter. £180k at risk in late-stage
                   deals. AI confidence: Medium (78%)

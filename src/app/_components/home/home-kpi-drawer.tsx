@@ -231,7 +231,7 @@ export function KPIDrawer({ open, onOpenChange, data }: KPIDrawerProps) {
                     onClick={() => setDraftEmailDialogOpen(true)}
                   >
                     <RiMailLine className="h-4 w-4" />
-                    AI-Draft Email
+                    Draft Email
                   </Button>
                 </div>
               </div>

@@ -312,7 +312,7 @@ export function AICallInsightsSection() {
             <div className="flex items-center gap-2">
               <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
               <h2 className="text-lg font-semibold text-gray-900">
-                AI Call Insights
+                Call Insights
               </h2>
             </div>
             <Badge
@@ -418,7 +418,7 @@ export function AICallInsightsSection() {
                         <div className="mb-4 flex items-center gap-2">
                           <RiLightbulbLine className="h-4 w-4 text-indigo-600" />
                           <h4 className="text-sm font-semibold text-gray-900">
-                            AI Analysis
+                            Analysis
                           </h4>
                         </div>
                         <div className="space-y-4">
@@ -443,7 +443,7 @@ export function AICallInsightsSection() {
                         <div className="mb-4 flex items-center gap-2">
                           <RiStarLine className="h-4 w-4 text-indigo-600" />
                           <h4 className="text-sm font-semibold text-gray-900">
-                            AI Recommendations
+                            Recommendations
                           </h4>
                         </div>
                         <div className="space-y-2">
@@ -490,7 +490,7 @@ export function AICallInsightsSection() {
                           onClick={() => setDraftEmailDialogOpen(true)}
                         >
                           <RiMailLine className="mr-2 h-4 w-4" />
-                          AI-Draft Message
+                          Draft Message
                         </Button>
                         <Button 
                           variant="outline" 

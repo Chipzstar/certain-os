@@ -12,7 +12,7 @@ export function ForecastsDashboard() {
       <ForecastKPISection />
       
       <div className="mb-8 flex items-center justify-end">
-        <GenerateReportDialog />
+        <GenerateReportDialog context="forecasts" />
       </div>
       
       <div className="mb-8 grid grid-cols-2 gap-8">

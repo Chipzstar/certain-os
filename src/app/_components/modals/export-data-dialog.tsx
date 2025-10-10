@@ -128,7 +128,7 @@ export function ExportDataDialog({
                 htmlFor="ai-insights"
                 className="text-sm font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                AI insights and recommendations
+                Insights and recommendations
               </Label>
             </div>
           </div>

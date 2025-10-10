@@ -349,7 +349,7 @@ export function UpcomingMeetingsSection() {
                     <div className="mb-4 flex items-center gap-2">
                       <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
                       <h3 className="text-lg font-semibold text-gray-900">
-                        AI Recommendations
+                        Recommendations
                       </h3>
                     </div>
                     <div className="space-y-3">

@@ -177,7 +177,7 @@ export function AIRiskBreakdownSection() {
                   Value
                 </TableHead>
                 <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  AI Flag
+                  Flag
                 </TableHead>
                 <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
                   Confidence

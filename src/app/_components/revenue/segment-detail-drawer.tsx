@@ -155,7 +155,7 @@ export function SegmentDetailDrawer({
                   <RiLightbulbLine className="mt-1 h-5 w-5 text-blue-600" />
                   <div>
                     <h4 className="mb-2 font-semibold text-gray-900">
-                      AI Insights
+                      Insights
                     </h4>
                     <p className="text-sm text-gray-700">
                       This segment shows strong engagement with technical

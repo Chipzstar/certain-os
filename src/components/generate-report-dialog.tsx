@@ -21,10 +21,94 @@ import {
   SelectValue,
 } from "~/components/ui/select"
 
-export function GenerateReportDialog() {
+interface GenerateReportDialogProps {
+  context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals";
+}
+
+interface SuggestedReport {
+  label: string;
+  prompt: string;
+}
+
+const suggestedReports: Record<string, SuggestedReport[]> = {
+  forecasts: [
+    {
+      label: "Quarterly Forecast Report",
+      prompt: "Generate a quarterly forecast report with revenue projections and deal breakdown by stage",
+    },
+    {
+      label: "Forecast Accuracy Analysis",
+      prompt: "Create a forecast accuracy analysis comparing predicted vs actual revenue across all quarters",
+    },
+    {
+      label: "At-Risk Deals Report",
+      prompt: "Generate an at-risk deals report showing all deals with declining engagement or stalled progress",
+    },
+  ],
+  pipeline: [
+    {
+      label: "Pipeline Health Report",
+      prompt: "Generate a pipeline health report with conversion rates and stage velocity metrics",
+    },
+    {
+      label: "Deal Aging Analysis",
+      prompt: "Create a deal aging analysis showing time spent in each pipeline stage",
+    },
+    {
+      label: "Pipeline Coverage Report",
+      prompt: "Generate a pipeline coverage report comparing current pipeline to quota requirements",
+    },
+  ],
+  revenue: [
+    {
+      label: "Revenue Performance Report",
+      prompt: "Generate a revenue performance report with monthly trends and year-over-year comparisons",
+    },
+    {
+      label: "Revenue Attribution Analysis",
+      prompt: "Create a revenue attribution analysis by source, team, and product line",
+    },
+    {
+      label: "Customer Lifetime Value Report",
+      prompt: "Generate a customer lifetime value report with churn analysis and expansion opportunities",
+    },
+  ],
+  home: [
+    {
+      label: "Executive Summary",
+      prompt: "Generate an executive summary dashboard with key metrics across all business areas",
+    },
+    {
+      label: "Weekly Business Review",
+      prompt: "Create a weekly business review report with highlights and action items",
+    },
+    {
+      label: "Team Performance Report",
+      prompt: "Generate a team performance report comparing individual and team KPIs",
+    },
+  ],
+  deals: [
+    {
+      label: "Deals Summary Report",
+      prompt: "Generate a deals summary report with status, value, and expected close dates",
+    },
+    {
+      label: "Win/Loss Analysis",
+      prompt: "Create a win/loss analysis report showing patterns in closed deals",
+    },
+    {
+      label: "Rep Performance Report",
+      prompt: "Generate a deals by rep performance report with conversion rates and average deal size",
+    },
+  ],
+};
+
+export function GenerateReportDialog({ context = "home" }: GenerateReportDialogProps) {
   const [prompt, setPrompt] = React.useState("")
   const [fileType, setFileType] = React.useState<string>("excel")
   const [isOpen, setIsOpen] = React.useState(false)
+  
+  const suggestions = suggestedReports[context] ?? suggestedReports.home;
 
   const handleGenerate = () => {
     // Placeholder for generation logic
@@ -36,6 +120,10 @@ export function GenerateReportDialog() {
     // Reset form
     setPrompt("")
     setFileType("excel")
+  }
+
+  const handleSuggestionClick = (reportPrompt: string) => {
+    setPrompt(reportPrompt)
   }
 
   return (
@@ -54,6 +142,27 @@ export function GenerateReportDialog() {
           </DialogDescription>
         </DialogHeader>
         
+        {/* Suggested Reports */}
+        {suggestions && suggestions.length > 0 && (
+          <div className="space-y-3 border-b pb-5">
+            <label className="text-sm font-medium text-gray-700">
+              Suggested Reports
+            </label>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {suggestions.map((suggestion, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className="rounded-full bg-gray-200 px-3.5 py-1.5 text-xs font-medium text-gray-700 transition-all hover:bg-gray-300 hover:shadow-sm active:scale-95"
+                  onClick={() => handleSuggestionClick(suggestion.prompt)}
+                >
+                  {suggestion.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
             <label htmlFor="prompt" className="text-sm font-medium">
