@@ -57,12 +57,23 @@ export function ChartsSection() {
       <section id="pipeline-activity">
         <CustomCard className="p-0">
           <div className="flex items-center justify-between border-b border-gray-100 p-6">
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-gray-900 text-nowrap">
               Pipeline Activity
             </h2>
             <div className="flex items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600 shrink">
+                <input
+                  type="checkbox"
+                  checked={simulateMeetings}
+                  onChange={(e) => setSimulateMeetings(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
+                />
+                <span className="truncate text-wrap shrink">
+                  Simulate +10% meetings
+                </span>
+              </label>
               <Select value={pipelinePeriod} onValueChange={setPipelinePeriod}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="max-w-[180px]">
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -74,23 +85,14 @@ export function ChartsSection() {
               <Button
                 variant="outline"
                 size="icon"
-                className="border-gray-200 hover:bg-gray-50"
+                className="border-gray-200 hover:bg-gray-50 p-2.5"
                 onClick={() => setIsPipelineFullscreen(true)}
               >
                 <RiFullscreenLine className="h-4 w-4 text-gray-500" />
               </Button>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
-                <input
-                  type="checkbox"
-                  checked={simulateMeetings}
-                  onChange={(e) => setSimulateMeetings(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
-                />
-                <span>Simulate +10% meetings</span>
-              </label>
             </div>
           </div>
-          <div className="space-y-4 p-6">
+          <div className="min-h-[400px] space-y-4 p-6">
             {showAnalysis2 && (
               <div className="relative rounded-lg bg-indigo-50/50 p-4">
                 <div className="flex items-start gap-3">
@@ -161,7 +163,7 @@ export function ChartsSection() {
               </Button>
             </div>
           </div>
-          <div className="space-y-4 p-6">
+          <div className="min-h-[400px] space-y-4 p-6">
             {showAnalysis2 && (
               <div className="relative rounded-lg bg-indigo-50/50 p-4">
                 <div className="flex items-start gap-3">
@@ -212,7 +214,7 @@ export function ChartsSection() {
           <DialogHeader className="border-b border-gray-100 p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <DialogTitle className="text-xl font-semibold text-gray-900">
+                <DialogTitle className="text-xl font-semibold text-gray-900 grow">
                   Pipeline Activity - Detailed View
                 </DialogTitle>
               </div>
@@ -244,7 +246,7 @@ export function ChartsSection() {
               </div>
             </div>
           </DialogHeader>
-          <div className="p-8 h-full">
+          <div className="h-full p-8">
             <div className="h-[calc(85vh-180px)] min-h-[600px]">
               <LineChart
                 data={chartData}
@@ -304,7 +306,7 @@ export function ChartsSection() {
               </div>
             </div>
           </DialogHeader>
-          <div className="p-8 h-full">
+          <div className="h-full p-8">
             <div className="h-[calc(85vh-180px)] min-h-[600px]">
               <BarChart
                 data={forecastData}

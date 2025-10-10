@@ -1,4 +1,4 @@
-export { MeetingsKPISection } from "./MeetingsKPISection";
+export { MeetingsKPISection } from "./meetings-kpi-section";
 export { UpcomingMeetingsSection } from "./upcoming-meetings-section";
-export { DiscoveryMeetingFeedbackSection } from "./DiscoveryMeetingFeedbackSection";
+export { DiscoveryMeetingFeedbackSection } from "./discovery-meeting-feedback-section";
 
