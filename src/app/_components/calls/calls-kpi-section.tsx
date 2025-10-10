@@ -37,7 +37,7 @@ export function RepPerformanceKPISection() {
 
         <CustomCard>
           <h3 className="mb-2 text-sm font-medium text-gray-500">
-            Discovery Call Quality
+            Cold Call Quality
           </h3>
           <div className="mb-1 flex items-end justify-between">
             <span className="text-3xl font-bold text-gray-900">67%</span>
@@ -66,4 +66,3 @@ export function RepPerformanceKPISection() {
     </section>
   );
 }
-
