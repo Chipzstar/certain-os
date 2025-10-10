@@ -34,15 +34,26 @@ export function RevenueHeatmapSection({ onSegmentClick }: RevenueHeatmapSectionP
   const [selectedMode, setSelectedMode] = useState<'revenue' | 'engagement' | 'winrate'>('revenue');
 
   // Create a matrix for easy lookup
-  const dataMatrix: number[][] = Array(industries.length).fill(0).map(() => Array(companySizes.length).fill(0));
-  revenueData.forEach(([industry, size, value]) => {
-    dataMatrix[industry]![size] = value;
+  const dataMatrix: number[][] = Array.from({ length: industries.length }, () =>
+    Array<number>(companySizes.length).fill(0)
+  );
+  revenueData.forEach((item) => {
+    const industry = typeof item[0] === "number" ? item[0] : 0;
+    const size = typeof item[1] === "number" ? item[1] : 0;
+    const value = typeof item[2] === "number" ? item[2] : 0;
+    if (
+      industry >= 0 && industry < industries.length &&
+      size >= 0 && size < companySizes.length
+    ) {
+      dataMatrix[industry]![size] = value;
+    }
   });
 
   // Calculate color intensity
-  const maxValue = Math.max(...revenueData.map(d => d[2]));
+  const maxValue = Math.max(...revenueData.map(d => typeof d[2] === 'number' ? d[2] : 0));
   const getColor = (value: number) => {
-    const intensity = value / maxValue;
+    const safeMax = maxValue > 0 ? maxValue : 1;
+    const intensity = value / safeMax;
     // From light gray to green
     const r = Math.round(243 - (243 - 16) * intensity);
     const g = Math.round(244 - (244 - 185) * intensity);

@@ -1,19 +1,18 @@
 "use client";
 
-import { CustomCard } from "~/components/CustomCard";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  ScatterChart,
-  Scatter,
-  Cell
-} from "recharts";
 import { RiInformationLine } from "@remixicon/react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts";
+import { CustomCard } from "~/components/CustomCard";
 
 const topSegmentsData = [
   { segment: 'FinTech Enterprise', revenue: 2100 },
@@ -44,10 +43,11 @@ export function RevenueChartsSection() {
         <CustomCard>
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-gray-900">Top Revenue Segments</h3>
-            <RiInformationLine 
-              className="h-4 w-4 cursor-pointer text-gray-400 hover:text-gray-600" 
-              title="Segments ranked by total closed won revenue"
-            />
+            <div title="Segments ranked by total closed won revenue">
+              <RiInformationLine 
+                className="h-4 w-4 cursor-pointer text-gray-400 hover:text-gray-600"
+              />
+            </div>
           </div>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
@@ -76,19 +76,30 @@ export function RevenueChartsSection() {
                 />
                 <Tooltip
                   content={({ active, payload }) => {
-                    if (active && payload?.length) {
-                      return (
-                        <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {payload[0]?.payload.segment}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            Revenue: £{payload[0]?.value}k
-                          </p>
-                        </div>
-                      );
+                    if (!active || !payload || payload.length === 0) {
+                      return null;
                     }
-                    return null;
+                    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                    const item = payload[0];
+                    const segment = item && typeof item === 'object' && 'payload' in item 
+                      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+                      ? String((item.payload as { segment?: string })?.segment ?? '') 
+                      : '';
+                    const value = item && typeof item === 'object' && 'value' in item 
+                      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+                      ? Number(item.value ?? 0) 
+                      : 0;
+                    
+                    return (
+                      <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+                        <p className="text-sm font-semibold text-gray-900">
+                          {segment}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          Revenue: £{value}k
+                        </p>
+                      </div>
+                    );
                   }}
                 />
                 <Bar dataKey="revenue" fill="#10B981" radius={[0, 4, 4, 0]} />
@@ -101,10 +112,11 @@ export function RevenueChartsSection() {
         <CustomCard>
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-gray-900">Deal Size vs Time to Close</h3>
-            <RiInformationLine 
-              className="h-4 w-4 cursor-pointer text-gray-400 hover:text-gray-600"
-              title="Average deal size plotted against sales cycle length"
-            />
+            <div title="Average deal size plotted against sales cycle length">
+              <RiInformationLine 
+                className="h-4 w-4 cursor-pointer text-gray-400 hover:text-gray-600"
+              />
+            </div>
           </div>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
@@ -134,22 +146,29 @@ export function RevenueChartsSection() {
                 />
                 <Tooltip
                   content={({ active, payload }) => {
-                    if (active && payload?.length) {
-                      return (
-                        <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {payload[0]?.payload.segment}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            Time: {payload[0]?.payload.time} months
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            Deal Size: £{payload[0]?.payload.size}k
-                          </p>
-                        </div>
-                      );
+                    if (!active || !payload || payload.length === 0) {
+                      return null;
                     }
-                    return null;
+                    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                    const item = payload[0];
+                    const itemPayload = item && typeof item === 'object' && 'payload' in item 
+                      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+                      ? (item.payload as { segment?: string; time?: number; size?: number })
+                      : { segment: '', time: 0, size: 0 };
+                    
+                    return (
+                      <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+                        <p className="text-sm font-semibold text-gray-900">
+                          {String(itemPayload.segment ?? '')}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          Time: {Number(itemPayload.time ?? 0)} months
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          Deal Size: £{Number(itemPayload.size ?? 0)}k
+                        </p>
+                      </div>
+                    );
                   }}
                   cursor={{ strokeDasharray: '3 3' }}
                 />

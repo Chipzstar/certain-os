@@ -279,7 +279,7 @@ export function AICallInsightsSection() {
       { metric: "Rep:", value: selectedInsight.rep.name },
       { metric: "Analysis Points:", value: `${selectedInsight.details.analysis.length} insights` }
     ],
-    executionSteps: selectedInsight.details.recommendations.slice(0, 3).map((rec, idx) => 
+    executionSteps: selectedInsight.details.recommendations.slice(0, 3).map((rec) => 
       rec
     ).concat(selectedInsight.details.recommendations.length > 3 ? ["Monitor progress and provide feedback"] : []),
     workflowSummary: selectedInsight.details.recommendations[0] ?? "Execute AI-recommended coaching and improvement actions based on call analysis."

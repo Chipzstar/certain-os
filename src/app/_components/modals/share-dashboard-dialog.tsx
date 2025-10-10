@@ -56,7 +56,7 @@ export function ShareDashboardDialog({
   const handleCopyLink = () => {
     // Generate a mock shareable link
     const link = `https://certain-os.app/share/${segmentName.toLowerCase().replace(/\s+/g, "-")}`;
-    navigator.clipboard.writeText(link);
+    void navigator.clipboard.writeText(link);
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 2000);
   };

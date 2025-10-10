@@ -1,7 +1,6 @@
 "use client";
 
 import { CustomCard } from "~/components/CustomCard";
-import { RiTrendingUpLine } from "@remixicon/react";
 
 interface KPICardProps {
   title: string;
