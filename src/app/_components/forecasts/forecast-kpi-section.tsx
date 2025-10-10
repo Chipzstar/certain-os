@@ -10,33 +10,6 @@ import {
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
 
-// Function to calculate current quarter progress
-function getCurrentQuarterProgress() {
-  const now = new Date();
-  const currentMonth = now.getMonth(); // 0-11
-  
-  // Determine current quarter
-  const quarter = Math.floor(currentMonth / 3) + 1;
-  const quarterStartMonth = (quarter - 1) * 3;
-  const quarterEndMonth = quarterStartMonth + 2;
-  
-  // Calculate days in quarter
-  const quarterStart = new Date(now.getFullYear(), quarterStartMonth, 1);
-  const quarterEnd = new Date(now.getFullYear(), quarterEndMonth + 1, 0);
-  const totalDays = Math.floor((quarterEnd.getTime() - quarterStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  
-  // Calculate days passed
-  const daysPassed = Math.floor((now.getTime() - quarterStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  
-  // Calculate percentage (round to nearest integer)
-  const percentage = Math.round((daysPassed / totalDays) * 100);
-  
-  return {
-    quarter: `Q${quarter}`,
-    percentage: Math.min(percentage, 100), // Cap at 100%
-  };
-}
-
 interface ForecastKPI {
   title: string;
   value: string;
@@ -52,48 +25,14 @@ interface ForecastKPI {
     value: string;
     badgeText?: string;
     badgeVariant?: "success" | "warning" | "error";
-    aiInsight?: string;
-    breakdownByStage?: Array<{
+    aiInsight: string;
+    breakdownByStage: Array<{
       label: string;
       value: string;
       change: number;
     }>;
-    riskCategories?: Array<{
-      label: string;
-      subtitle: string;
-      value: string;
-      borderColor: string;
-      textColor: string;
-    }>;
-    aiRecommendations?: Array<{
-      text: string;
-    }>;
-    quarterProgress?: {
-      quarter: string;
-      percentage: number;
-      targetText: string;
-    };
-    revenueByStage?: Array<{
-      label: string;
-      value: string;
-      valueColor: string;
-    }>;
-    topOpportunities?: Array<{
-      label: string;
-      subtitle: string;
-      value: string;
-      borderColor: string;
-      valueColor: string;
-    }>;
-    actionButtons?: {
-      primary: string;
-      secondary: string[];
-    };
   };
 }
-
-// Get current quarter progress dynamically
-const getQuarterProgress = () => getCurrentQuarterProgress();
 
 const forecastKPIs: ForecastKPI[] = [
   {
@@ -135,31 +74,13 @@ const forecastKPIs: ForecastKPI[] = [
       value: "£247k",
       badgeText: "High Risk",
       badgeVariant: "error",
-      riskCategories: [
-        {
-          label: "Ghosting Behaviour",
-          subtitle: "3 deals, 14+ days no contact",
-          value: "£180k",
-          borderColor: "border-red-500",
-          textColor: "text-red-600",
-        },
-        {
-          label: "Overdue Follow-ups",
-          subtitle: "2 deals, past expected close",
-          value: "£67k",
-          borderColor: "border-amber-500",
-          textColor: "text-amber-600",
-        },
+      aiInsight:
+        "Revenue at risk decreased 1.8% this quarter. 3 deals (£180k) show ghosting behavior with 14+ days of no contact. 2 deals (£67k) have overdue follow-ups past expected close dates.",
+      breakdownByStage: [
+        { label: "Ghosting Behaviour", value: "£180k", change: -5 },
+        { label: "Overdue Follow-ups", value: "£67k", change: -12 },
+        { label: "Low Engagement Scores", value: "£0k", change: 0 },
       ],
-      aiRecommendations: [
-        { text: "Immediate outreach to Acme Corp (£180k risk)" },
-        { text: "Schedule manager review for TechFlow deal" },
-        { text: "Trigger automated re-engagement sequence" },
-      ],
-      actionButtons: {
-        primary: "Execute AI Action",
-        secondary: ["Assign to Rep", "Notify Team"],
-      },
     },
   },
   {
@@ -177,22 +98,13 @@ const forecastKPIs: ForecastKPI[] = [
       value: "£1.2M",
       badgeText: "On Track",
       badgeVariant: "success",
-      get quarterProgress() {
-        const qp = getQuarterProgress();
-        return {
-          quarter: qp.quarter,
-          percentage: 85, // 85% of target achieved
-          targetText: "85% of target",
-        };
-      },
-      revenueByStage: [
-        { label: "Closed Won", value: "£850k", valueColor: "text-emerald-600" },
-        { label: "Closing (90%+)", value: "£350k", valueColor: "text-gray-600" },
+      aiInsight:
+        "Committed revenue increased 12% this quarter, representing 85% of target achievement. £850k closed won with £350k in high-probability deals at 90%+ stage. Strong momentum in enterprise segment.",
+      breakdownByStage: [
+        { label: "Closed Won", value: "£850k", change: 15 },
+        { label: "Closing (90%+)", value: "£350k", change: 8 },
+        { label: "Contract Review", value: "£0k", change: 0 },
       ],
-      actionButtons: {
-        primary: "Execute AI Action",
-        secondary: ["Export"],
-      },
     },
   },
   {
@@ -210,28 +122,13 @@ const forecastKPIs: ForecastKPI[] = [
       value: "£420k",
       badgeText: "High Potential",
       badgeVariant: "success",
-      topOpportunities: [
-        {
-          label: "High Response Deals",
-          subtitle: "4 deals with 80%+ engagement",
-          value: "£280k",
-          borderColor: "border-emerald-500",
-          valueColor: "text-emerald-600",
-        },
-        {
-          label: "Expansion Potential",
-          subtitle: "Existing customers, upsell ready",
-          value: "£140k",
-          borderColor: "border-blue-500",
-          valueColor: "text-blue-600",
-        },
-      ],
       aiInsight:
-        "Strong engagement patterns detected in late-stage deals. Consider accelerating close timelines with additional stakeholder involvement.",
-      actionButtons: {
-        primary: "Execute AI Action",
-        secondary: ["Review Deals"],
-      },
+        "Upside opportunities increased 8% this quarter. Strong engagement patterns detected in late-stage deals with 4 deals showing 80%+ engagement (£280k). Expansion potential identified in existing customers worth £140k.",
+      breakdownByStage: [
+        { label: "High Response Deals", value: "£280k", change: 12 },
+        { label: "Expansion Potential", value: "£140k", change: 5 },
+        { label: "Accelerated Pipeline", value: "£0k", change: 0 },
+      ],
     },
   },
 ];
