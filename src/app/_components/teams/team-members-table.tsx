@@ -1,22 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import {
-  RiDeleteBinLine,
-  RiMailLine,
-  RiCheckLine,
-  RiCloseLine,
+    RiCheckLine,
+    RiDeleteBinLine,
+    RiMailLine
 } from "@remixicon/react";
+import { useState } from "react";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
 } from "~/components/ui/table";
-import { Badge } from "~/components/ui/badge";
 
 interface TeamMember {
   id: string;

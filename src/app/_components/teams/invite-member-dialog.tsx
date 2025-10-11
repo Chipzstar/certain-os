@@ -41,7 +41,7 @@ export function InviteMemberDialog({
     setError("");
 
     // Basic email validation
-    if (!email || !email.includes("@")) {
+    if (!email?.includes("@")) {
       setError("Please enter a valid email address");
       return;
     }
@@ -114,7 +114,7 @@ export function InviteMemberDialog({
               <div className="text-sm text-indigo-800">
                 <p className="font-medium">What happens next?</p>
                 <ul className="mt-2 space-y-1 text-indigo-700">
-                  <li>• They'll receive an email invitation</li>
+                  <li>• They&apos;ll receive an email invitation</li>
                   <li>• Link expires in 7 days</li>
                   <li>• You can resend if needed</li>
                 </ul>
