@@ -15,6 +15,7 @@ import {
   RiArrowDownSLine,
   RiShieldUserLine,
   RiLockLine,
+  RiTeamLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { UserMenu } from "~/components/user-menu";
@@ -102,6 +103,12 @@ const settingsItems = [
     title: "Integrations",
     url: "/integrations",
     icon: RiPlugLine,
+    adminOnly: false,
+  },
+  {
+    title: "Teams",
+    url: "/teams",
+    icon: RiTeamLine,
     adminOnly: false,
   },
   {

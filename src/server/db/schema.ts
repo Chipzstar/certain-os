@@ -81,3 +81,43 @@ export const verification = createTable("verification", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
+
+// Teams table
+export const team = createTable("team", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  managerId: text("managerId")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+// Team members table
+export const teamMember = createTable("team_member", {
+  id: text("id").primaryKey(),
+  teamId: text("teamId")
+    .notNull()
+    .references(() => team.id, { onDelete: "cascade" }),
+  userId: text("userId")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  role: text("role").notNull().default("bdr"), // 'bdr' or 'bdm'
+  joinedAt: timestamp("joinedAt").notNull().defaultNow(),
+});
+
+// Team invites table
+export const teamInvite = createTable("team_invite", {
+  id: text("id").primaryKey(),
+  teamId: text("teamId")
+    .notNull()
+    .references(() => team.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  invitedBy: text("invitedBy")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"), // 'pending', 'accepted', 'rejected'
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
