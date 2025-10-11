@@ -193,10 +193,10 @@ export function AppSidebar() {
                       disabled={isRestricted}
                     >
                       {isRestricted ? (
-                        <div className="flex items-center gap-x-3">
+                        <>
                           <RiLockLine className="h-4 w-4" />
                           <span>{item.title}</span>
-                        </div>
+                        </>
                       ) : (
                         <Link href={item.url}>
                           <item.icon className="h-4 w-4" />
@@ -208,11 +208,6 @@ export function AppSidebar() {
                   {state === "collapsed" && (
                     <TooltipContent side="right">
                       <p>{isRestricted ? "Coming Soon" : item.title}</p>
-                    </TooltipContent>
-                  )}
-                  {state === "expanded" && isRestricted && (
-                    <TooltipContent side="right">
-                      <p>Coming Soon</p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -252,16 +247,35 @@ export function AppSidebar() {
                     const isRestricted = item.adminOnly && !isAdmin;
                     return (
                       <SidebarMenuSubItem key={item.title}>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={pathname === item.url}
-                          className="h-8 text-sm font-medium text-gray-500"
-                          aria-disabled={isRestricted}
-                        >
-                          <Link href={item.url} aria-disabled={isRestricted}>
-                            <span>{item.title}</span>
-                          </Link>
-                        </SidebarMenuSubButton>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <SidebarMenuSubButton
+                              asChild={!isRestricted}
+                              isActive={pathname === item.url}
+                              className={cn(
+                                "h-8 text-sm font-medium text-gray-500",
+                                isRestricted && "cursor-not-allowed opacity-50"
+                              )}
+                              aria-disabled={isRestricted}
+                            >
+                              {isRestricted ? (
+                                <>
+                                  <RiLockLine className="h-4 w-4" />
+                                  <span>{item.title}</span>
+                                </>
+                              ) : (
+                                <Link href={item.url}>
+                                  <span>{item.title}</span>
+                                </Link>
+                              )}
+                            </SidebarMenuSubButton>
+                          </TooltipTrigger>
+                          {state === "collapsed" && isRestricted && (
+                            <TooltipContent side="right">
+                              <p>Coming Soon</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
                       </SidebarMenuSubItem>
                     );
                   })}
@@ -286,10 +300,10 @@ export function AppSidebar() {
                       disabled={isRestricted}
                     >
                       {isRestricted ? (
-                        <div className="flex items-center gap-x-3">
+                        <>
                           <RiLockLine className="h-4 w-4 text-gray-400" />
                           <span>{item.title}</span>
-                        </div>
+                        </>
                       ) : (
                         <Link href={item.url}>
                           <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
@@ -301,11 +315,6 @@ export function AppSidebar() {
                   {state === "collapsed" && (
                     <TooltipContent side="right">
                       <p>{isRestricted ? "Coming Soon" : item.title}</p>
-                    </TooltipContent>
-                  )}
-                  {state === "expanded" && isRestricted && (
-                    <TooltipContent side="right">
-                      <p>Coming Soon</p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -337,10 +346,10 @@ export function AppSidebar() {
                           disabled={isRestricted}
                         >
                           {isRestricted ? (
-                            <div className="flex items-center gap-x-3">
+                            <>
                               <RiLockLine className="h-4 w-4 text-gray-400" />
                               <span>{item.title}</span>
-                            </div>
+                            </>
                           ) : (
                             <Link href={item.url}>
                               <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
