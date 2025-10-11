@@ -8,7 +8,6 @@ import {
   RiHeartPulseLine,
   RiPieChartLine,
   RiAlarmWarningLine,
-  RiFlowChart,
   RiBrush2Line,
   RiRobotLine,
   RiPlugLine,
@@ -78,11 +77,6 @@ const additionalNavItems = [
     title: "Recovery Alerts",
     url: "/recovery-alerts",
     icon: RiAlarmWarningLine,
-  },
-  {
-    title: "Workflows",
-    url: "/workflows",
-    icon: RiFlowChart,
   },
   {
     title: "CRM Hygiene",
