@@ -14,8 +14,11 @@ import {
   RiPlugLine,
   RiShieldLine,
   RiArrowDownSLine,
+  RiShieldUserLine,
 } from "@remixicon/react";
 import Image from "next/image";
+import { UserMenu } from "~/components/user-menu";
+import { useSession } from "~/lib/auth-client";
 import {
   Sidebar,
   SidebarContent,
@@ -106,9 +109,18 @@ const settingsItems = [
   },
 ];
 
+const adminItems = [
+  {
+    title: "User Management",
+    url: "/admin/users",
+    icon: RiShieldUserLine,
+  },
+];
+
 export function AppSidebar() {
   const pathname = usePathname();
   const { state, toggleSidebar, setOpen } = useSidebar();
+  const { data: session } = useSession();
   const isInsightsActive = ["/meetings", "/calls", "/analytics", "/revenue"].includes(
     pathname,
   );
@@ -118,6 +130,8 @@ export function AppSidebar() {
       setOpen(true);
     }
   };
+
+  const isAdmin = session?.user?.role === "admin";
 
   return (
     <Sidebar collapsible="icon" className="border-r border-gray-200">
@@ -273,6 +287,42 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Admin Section - Only visible to admins */}
+        {isAdmin && (
+          <SidebarGroup className="mt-3">
+            <SidebarGroupLabel className="mb-1 text-xs font-semibold tracking-wider text-gray-400 uppercase">
+              Admin
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {adminItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={pathname === item.url}
+                          className="h-10 gap-x-3 text-sm font-medium text-gray-600"
+                        >
+                          <Link href={item.url}>
+                            <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </TooltipTrigger>
+                      {state === "collapsed" && (
+                        <TooltipContent side="right">
+                          <p>{item.title}</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter
@@ -280,38 +330,7 @@ export function AppSidebar() {
           "p-2": state === "collapsed",
         })}
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="flex cursor-pointer items-center space-x-3 rounded-md p-2.5 hover:bg-gray-50">
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg"
-                  alt="Profile"
-                  className={cn("h-8 w-8 rounded-full", {
-                    "h-6 w-6": state === "collapsed",
-                  })}
-                />
-                <div className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-green-500"></div>
-              </div>
-              {state === "expanded" && (
-                <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                  <div className="truncate text-sm font-medium text-gray-900">
-                    John Smith
-                  </div>
-                  <div className="truncate text-xs text-gray-500">
-                    john@company.com
-                  </div>
-                </div>
-              )}
-            </div>
-          </TooltipTrigger>
-          {state === "collapsed" && (
-            <TooltipContent side="right">
-              <p>John Smith</p>
-            </TooltipContent>
-          )}
-        </Tooltip>
+        <UserMenu collapsed={state === "collapsed"} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
