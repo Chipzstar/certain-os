@@ -31,6 +31,7 @@ export async function middleware(request: NextRequest) {
   // If has session and on sign-in page, redirect to home
   if (session && isSignInPage) {
     const userRole = session.user?.role;
+    console.log(userRole);
     // Redirect based on role
     if (userRole === "admin") {
       return NextResponse.redirect(new URL("/", request.url));

@@ -40,7 +40,6 @@ export default function SignInPage() {
       }
 
       toast.success("Signed in successfully");
-      router.push("/");
       router.refresh();
     } catch (error) {
       toast.error("An unexpected error occurred");
