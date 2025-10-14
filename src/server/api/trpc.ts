@@ -6,11 +6,15 @@
  * TL;DR - This is where all the tRPC server stuff is created and plugged in. The pieces you will
  * need to use are documented accordingly near the end.
  */
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
 import { db } from "~/server/db";
+import { auth } from "~/lib/auth";
+import { getUserTeamIds } from "./helpers/team-context";
+import { team } from "~/server/db/schema";
+import { eq } from "drizzle-orm";
 
 /**
  * 1. CONTEXT
@@ -25,8 +29,15 @@ import { db } from "~/server/db";
  * @see https://trpc.io/docs/server/context
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
+  // Fetch session from Better Auth
+  const session = await auth.api.getSession({
+    headers: opts.headers,
+  });
+
   return {
     db,
+    session: session?.session ?? null,
+    user: session?.user ?? null,
     ...opts,
   };
 };
@@ -97,6 +108,71 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 });
 
 /**
+ * Authentication middleware - ensures user is logged in
+ */
+const authMiddleware = t.middleware(async ({ ctx, next }) => {
+  if (!ctx.session || !ctx.user) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to access this resource",
+    });
+  }
+
+  // Fetch user's team memberships
+  const teamIds = await getUserTeamIds(ctx.user.id);
+
+  return next({
+    ctx: {
+      ...ctx,
+      session: ctx.session,
+      user: ctx.user,
+      teamIds,
+    },
+  });
+});
+
+/**
+ * Manager authorization middleware - ensures user is a BDM/manager
+ */
+const managerMiddleware = t.middleware(async ({ ctx, next }) => {
+  if (!ctx.session || !ctx.user) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to access this resource",
+    });
+  }
+
+  // Check if user is admin or has manager role
+  const isAdmin = ctx.user.role === "admin";
+  
+  // Query if user manages any teams
+  const managedTeams = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(eq(team.managerId, ctx.user.id));
+
+  const isManager = managedTeams.length > 0;
+
+  if (!isManager) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You must be a manager to access this resource",
+    });
+  }
+
+  return next({
+    ctx: {
+      ...ctx,
+      session: ctx.session,
+      user: ctx.user,
+      isAdmin,
+      isManager,
+      managedTeamIds: managedTeams.map(t => t.id),
+    },
+  });
+});
+
+/**
  * Public (unauthenticated) procedure
  *
  * This is the base piece you use to build new queries and mutations on your tRPC API. It does not
@@ -104,3 +180,21 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  * are logged in.
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
+
+/**
+ * Protected procedure - requires authentication
+ *
+ * Use this for endpoints that require a logged-in user.
+ */
+export const protectedProcedure = t.procedure
+  .use(timingMiddleware)
+  .use(authMiddleware);
+
+/**
+ * Manager procedure - requires manager/admin role
+ *
+ * Use this for BDM/admin-only endpoints.
+ */
+export const managerProcedure = t.procedure
+  .use(timingMiddleware)
+  .use(managerMiddleware);

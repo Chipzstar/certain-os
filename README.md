@@ -64,12 +64,25 @@ Central command center with key KPIs, activity charts, and CRM hygiene overview
 - No-show detection and auto-follow-up
 - Meeting KPIs and trends
 
-### 🔄 Workflows
-- AI workflow builder
-- Active workflow monitoring
-- Template library
-- Calendar→Gmail automation
-- Reply→Reschedule flows
+### 💰 Revenue
+- Revenue KPI tracking
+- Revenue heatmap by segment (industry/company size)
+- Revenue charts and analytics
+- Segment filtering and detail views
+- Comparative revenue analysis
+
+### 👥 Teams
+- Team member management
+- Invite system for BDRs/SDRs
+- Active member tracking
+- Pending invitation management
+- Team roster and status overview
+
+### 📞 Calls
+- Rep performance KPIs
+- Rep performance tracking table
+- AI-powered call insights
+- Call analytics and trends
 
 ### 📈 Analytics
 - Activity outcomes tracking
@@ -82,7 +95,12 @@ Central command center with key KPIs, activity charts, and CRM hygiene overview
 - **HubSpot** - Real-time CRM data sync and updates
 - **Google Calendar** - Meeting detection, no-show tracking, and scheduling
 
-### 🤖 AI Agents
+### 🤖 AI Agents & Workflows
+- AI workflow builder with visual editor
+- Workflow template library
+- Active workflow monitoring
+- Calendar→Gmail automation
+- Reply→Reschedule flows
 - Autonomous workflow execution
 - Recent actions monitoring
 - Agent performance KPIs
@@ -205,9 +223,9 @@ certain-os/
 ├── src/
 │   ├── app/                          # Next.js App Router
 │   │   ├── _components/              # Dashboard components
-│   │   │   ├── agents/              # AI agents dashboard
+│   │   │   ├── agents/              # AI agents & workflows dashboard
 │   │   │   ├── analytics/           # Analytics dashboard
-│   │   │   ├── calls/               # Calls tracking
+│   │   │   ├── calls/               # Rep performance & call insights
 │   │   │   ├── crm-hygiene/         # CRM hygiene management
 │   │   │   ├── dashboards/          # Dashboard layouts
 │   │   │   ├── forecasts/           # Forecast predictions
@@ -217,7 +235,9 @@ certain-os/
 │   │   │   ├── permissions/         # User permissions
 │   │   │   ├── pipeline-health/     # Pipeline analytics
 │   │   │   ├── recovery-alerts/     # Alert management
-│   │   │   └── workflows/           # Workflow builder
+│   │   │   ├── revenue/             # Revenue analytics
+│   │   │   ├── teams/               # Team management
+│   │   │   └── workflows/           # Workflow components (used in agents)
 │   │   ├── [feature]/               # Feature pages
 │   │   └── layout.tsx               # Root layout
 │   ├── components/                   # Shared UI components

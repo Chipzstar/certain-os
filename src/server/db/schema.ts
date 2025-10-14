@@ -1,8 +1,7 @@
 // Example model schema from the Drizzle docs
 // https://orm.drizzle.team/docs/sql-schema-declaration
 
-import { sql } from "drizzle-orm";
-import { index, pgTableCreator, timestamp, text, boolean } from "drizzle-orm/pg-core";
+import { index, pgTableCreator, timestamp, text, boolean, integer, real } from "drizzle-orm/pg-core";
 
 /**
  * This is an example of how to use the multi-project schema feature of Drizzle ORM. Use the same
@@ -11,20 +10,6 @@ import { index, pgTableCreator, timestamp, text, boolean } from "drizzle-orm/pg-
  * @see https://orm.drizzle.team/docs/goodies#multi-project-schema
  */
 export const createTable = pgTableCreator((name) => `certain-os_${name}`);
-
-export const posts = createTable(
-  "post",
-  (d) => ({
-    id: d.integer().primaryKey().generatedByDefaultAsIdentity(),
-    name: d.varchar({ length: 256 }),
-    createdAt: d
-      .timestamp({ withTimezone: true })
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: d.timestamp({ withTimezone: true }).$onUpdate(() => new Date()),
-  }),
-  (t) => [index("name_idx").on(t.name)],
-);
 
 // Better Auth tables
 export const user = createTable("user", {
@@ -39,6 +24,7 @@ export const user = createTable("user", {
   banned: boolean("banned"),
   banReason: text("banReason"),
   banExpires: timestamp("banExpires"),
+  metadata: text("metadata"), // JSON: {salesforce_user_id, slack_user_id, onboarding_completed}
 });
 
 export const session = createTable("session", {
@@ -113,6 +99,7 @@ export const teamInvite = createTable("team_invite", {
     .notNull()
     .references(() => team.id, { onDelete: "cascade" }),
   email: text("email").notNull(),
+  token: text("token").notNull().unique(), // Magic link token
   invitedBy: text("invitedBy")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -121,3 +108,332 @@ export const teamInvite = createTable("team_invite", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
+
+// OAuth Integration Credentials (encrypted at rest)
+export const integrationCredential = createTable("integration_credential", {
+  id: text("id").primaryKey(),
+  
+  // Ownership
+  userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").references(() => team.id, { onDelete: "cascade" }),
+  companyId: text("companyId"),
+  
+  // Integration details
+  provider: text("provider").notNull(), // 'gmail', 'calendar', 'salesforce', 'slack', 'hubspot'
+  scope: text("scope").notNull(), // 'user', 'team', 'company'
+  
+  // Encrypted tokens
+  encryptedAccessToken: text("encryptedAccessToken").notNull(),
+  encryptedRefreshToken: text("encryptedRefreshToken"),
+  tokenExpiresAt: timestamp("tokenExpiresAt"),
+  scopes: text("scopes"), // JSON array of granted scopes
+  
+  // Status and metadata
+  status: text("status").notNull().default("active"), // 'active', 'expired', 'revoked', 'error'
+  lastSyncedAt: timestamp("lastSyncedAt"),
+  lastRefreshed: timestamp("lastRefreshed"),
+  metadata: text("metadata"), // JSON: provider-specific data (instance URL, workspace ID, etc.)
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+// Meetings data (from Google Calendar)
+export const meeting = createTable("meeting", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  externalId: text("externalId").notNull().unique(), // Google Calendar event ID
+  title: text("title").notNull(),
+  description: text("description"),
+  
+  startTime: timestamp("startTime").notNull(),
+  endTime: timestamp("endTime").notNull(),
+  timezone: text("timezone"),
+  
+  attendees: text("attendees"), // JSON array: [{email, name, responseStatus}]
+  organizer: text("organizer"), // JSON: {email, name}
+  
+  meetingType: text("meetingType"), // 'discovery', 'demo', 'follow-up', 'check-in'
+  meetingLink: text("meetingLink"),
+  location: text("location"),
+  
+  status: text("status").notNull().default("scheduled"), // 'scheduled', 'completed', 'cancelled', 'no-show'
+  
+  // AI-generated fields
+  aiSummary: text("aiSummary"),
+  aiActionItems: text("aiActionItems"), // JSON array
+  sentiment: text("sentiment"), // 'positive', 'neutral', 'negative'
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("meeting_bdr_idx").on(t.bdrId),
+  index("meeting_team_idx").on(t.teamId),
+  index("meeting_external_idx").on(t.externalId),
+  index("meeting_start_time_idx").on(t.startTime),
+]);
+
+// Meeting feedback (discovery calls, demos, etc.)
+export const meetingFeedback = createTable("meeting_feedback", {
+  id: text("id").primaryKey(),
+  meetingId: text("meetingId").notNull().references(() => meeting.id, { onDelete: "cascade" }),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  
+  // Qualification data
+  prospectQualification: text("prospectQualification"), // 'qualified', 'not-qualified', 'needs-nurture'
+  painPoints: text("painPoints"), // JSON array
+  budget: text("budget"),
+  budgetRange: text("budgetRange"), // '$10k-$50k', '$50k-$100k', etc.
+  timeline: text("timeline"),
+  decisionMakers: text("decisionMakers"), // JSON array
+  nextSteps: text("nextSteps"),
+  
+  // Sentiment and scoring
+  sentiment: text("sentiment"), // 'positive', 'neutral', 'negative'
+  qualificationScore: integer("qualificationScore"), // 0-100
+  
+  // AI insights
+  aiInsights: text("aiInsights"),
+  keyQuotes: text("keyQuotes"), // JSON array
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+// Calls data (from Salesforce, synced from Salesloft)
+export const call = createTable("call", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // External IDs
+  salesforceId: text("salesforceId").notNull().unique(), // Salesforce Task/Activity ID
+  salesloftId: text("salesloftId"), // Salesloft call ID (if available in SF metadata)
+  
+  // Contact information
+  contactEmail: text("contactEmail"),
+  contactName: text("contactName"),
+  contactPhone: text("contactPhone"),
+  accountName: text("accountName"), // Salesforce Account
+  opportunityId: text("opportunityId"), // Related opportunity
+  
+  // Call details
+  direction: text("direction").notNull(), // 'inbound', 'outbound'
+  disposition: text("disposition"), // 'connected', 'voicemail', 'no-answer', 'busy', 'wrong-number'
+  duration: integer("duration"), // seconds
+  startTime: timestamp("startTime").notNull(),
+  endTime: timestamp("endTime"),
+  
+  // Content
+  subject: text("subject"),
+  description: text("description"), // Call notes from Salesforce
+  recordingUrl: text("recordingUrl"),
+  transcription: text("transcription"),
+  
+  // Outcomes and classification
+  callOutcome: text("callOutcome"), // 'meeting-scheduled', 'follow-up-needed', 'not-interested', 'qualified'
+  callPurpose: text("callPurpose"), // 'cold-call', 'follow-up', 'demo', 'discovery'
+  
+  // AI analysis
+  aiSummary: text("aiSummary"),
+  sentiment: text("sentiment"),
+  keyTopics: text("keyTopics"), // JSON array
+  talkTime: integer("talkTime"), // BDR talk time in seconds
+  listenTime: integer("listenTime"), // Prospect talk time in seconds
+  
+  // Salesforce metadata
+  salesforceData: text("salesforceData"), // JSON: full SF data for reference
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("call_bdr_idx").on(t.bdrId),
+  index("call_team_idx").on(t.teamId),
+  index("call_salesforce_idx").on(t.salesforceId),
+  index("call_start_time_idx").on(t.startTime),
+]);
+
+// Email conversations (from Gmail)
+export const emailConversation = createTable("email_conversation", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  threadId: text("threadId").notNull().unique(), // Gmail thread ID
+  subject: text("subject").notNull(),
+  
+  lastMessageAt: timestamp("lastMessageAt").notNull(),
+  messageCount: integer("messageCount").notNull().default(1),
+  participants: text("participants"), // JSON array of email addresses
+  
+  status: text("status").notNull().default("active"), // 'active', 'archived', 'snoozed'
+  labels: text("labels"), // JSON array of Gmail labels
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("email_conversation_bdr_idx").on(t.bdrId),
+  index("email_conversation_team_idx").on(t.teamId),
+  index("email_conversation_thread_idx").on(t.threadId),
+  index("email_conversation_last_message_idx").on(t.lastMessageAt),
+]);
+
+// Individual email messages
+export const emailMessage = createTable("email_message", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversationId")
+    .notNull()
+    .references(() => emailConversation.id, { onDelete: "cascade" }),
+  
+  messageId: text("messageId").notNull().unique(), // Gmail message ID
+  from: text("from").notNull(),
+  to: text("to").notNull(), // JSON array
+  cc: text("cc"), // JSON array
+  bcc: text("bcc"), // JSON array
+  
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  bodyHtml: text("bodyHtml"),
+  snippet: text("snippet"),
+  
+  receivedAt: timestamp("receivedAt").notNull(),
+  isRead: boolean("isRead").notNull().default(false),
+  direction: text("direction").notNull(), // 'sent', 'received'
+  
+  // AI classification
+  intent: text("intent"), // 'interested', 'question', 'reschedule', 'not-interested', 'out-of-office'
+  intentConfidence: real("intentConfidence"), // 0-1
+  sentiment: text("sentiment"),
+  urgency: text("urgency"), // 'high', 'medium', 'low'
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+}, (t) => [
+  index("email_message_conversation_idx").on(t.conversationId),
+  index("email_message_id_idx").on(t.messageId),
+  index("email_message_received_idx").on(t.receivedAt),
+]);
+
+// Email insights (AI-generated)
+export const emailInsight = createTable("email_insight", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  insightType: text("insightType").notNull(), 
+  // 'response_time_slow', 'engagement_spike', 'hot_lead', 'follow_up_needed', 
+  // 'competitor_mentioned', 'pricing_question', 'decision_maker_engaged'
+  
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  severity: text("severity").notNull(), // 'info', 'warning', 'critical'
+  actionable: boolean("actionable").notNull().default(false),
+  
+  relatedEntityId: text("relatedEntityId"), // email_id, conversation_id, contact_id
+  relatedEntityType: text("relatedEntityType"), // 'email', 'conversation', 'contact'
+  
+  metadata: text("metadata"), // JSON: additional context
+  
+  dismissedAt: timestamp("dismissedAt"),
+  dismissedBy: text("dismissedBy").references(() => user.id),
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
+// BDR performance metrics (aggregated daily)
+export const performanceMetric = createTable("performance_metric", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  date: timestamp("date").notNull(),
+  
+  // Email metrics
+  emailsSent: integer("emailsSent").notNull().default(0),
+  emailsReceived: integer("emailsReceived").notNull().default(0),
+  emailResponseRate: real("emailResponseRate"), // percentage
+  avgEmailResponseTime: integer("avgEmailResponseTime"), // hours
+  
+  // Meeting metrics
+  meetingsScheduled: integer("meetingsScheduled").notNull().default(0),
+  meetingsCompleted: integer("meetingsCompleted").notNull().default(0),
+  meetingNoShows: integer("meetingNoShows").notNull().default(0),
+  meetingConversionRate: real("meetingConversionRate"), // scheduled -> completed %
+  
+  // Call metrics
+  callsMade: integer("callsMade").notNull().default(0),
+  callsConnected: integer("callsConnected").notNull().default(0),
+  callsVoicemail: integer("callsVoicemail").notNull().default(0),
+  callsNoAnswer: integer("callsNoAnswer").notNull().default(0),
+  averageCallDuration: integer("averageCallDuration"), // seconds
+  callConnectRate: real("callConnectRate"), // percentage
+  talkToListenRatio: real("talkToListenRatio"), // ideal is ~40:60
+  
+  // Conversion metrics
+  leadsGenerated: integer("leadsGenerated").notNull().default(0),
+  leadsQualified: integer("leadsQualified").notNull().default(0),
+  opportunitiesCreated: integer("opportunitiesCreated").notNull().default(0),
+  pipelineValue: integer("pipelineValue"), // in cents
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+// Slack messages sent by BDMs to BDRs
+export const slackMessage = createTable("slack_message", {
+  id: text("id").primaryKey(),
+  
+  // Sender and recipient
+  sentByBdmId: text("sentByBdmId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  sentToBdrId: text("sentToBdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // Slack metadata
+  slackMessageId: text("slackMessageId"), // Slack message timestamp
+  slackChannelId: text("slackChannelId"), // DM channel ID
+  slackWorkspaceId: text("slackWorkspaceId").notNull(),
+  
+  // Message content
+  messageType: text("messageType").notNull(), // 'insight', 'action', 'alert', 'feedback'
+  title: text("title"),
+  content: text("content").notNull(),
+  
+  // Related entities
+  relatedEntityId: text("relatedEntityId"), // email_id, meeting_id, call_id, insight_id
+  relatedEntityType: text("relatedEntityType"), // 'email', 'meeting', 'call', 'insight'
+  
+  // Status
+  status: text("status").notNull().default("sent"), // 'sent', 'delivered', 'read', 'failed'
+  sentAt: timestamp("sentAt").notNull(),
+  deliveredAt: timestamp("deliveredAt"),
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
+// Agent run history (audit and debugging)
+export const agentRun = createTable("agent_run", {
+  id: text("id").primaryKey(),
+  
+  // What was run
+  agentType: text("agentType").notNull(), // 'gmail_monitor', 'calendar_sync', 'salesforce_sync', 'slack_bot'
+  scope: text("scope").notNull(), // 'bdr', 'team', 'company'
+  scopeId: text("scopeId"), // user_id, team_id, or company_id
+  
+  // Status
+  status: text("status").notNull(), // 'running', 'completed', 'failed', 'partial'
+  startedAt: timestamp("startedAt").notNull(),
+  completedAt: timestamp("completedAt"),
+  
+  // Results
+  itemsProcessed: integer("itemsProcessed").notNull().default(0),
+  itemsFailed: integer("itemsFailed").notNull().default(0),
+  errorMessage: text("errorMessage"),
+  metadata: text("metadata"), // JSON: run details, errors, etc.
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+}, (t) => [
+  index("agent_run_type_idx").on(t.agentType),
+  index("agent_run_scope_idx").on(t.scopeId),
+  index("agent_run_started_idx").on(t.startedAt),
+]);

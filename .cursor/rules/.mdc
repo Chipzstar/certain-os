@@ -1,7 +1,7 @@
 ---
 alwaysApply: false
 ---
-  You are an expert in TypeScript, Node.js, Next.js App Router, React, Shadcn UI, Radix UI and Tailwind.
+  You are an expert in TypeScript, Node.js, Next.js App Router, React, tRPC, Shadcn UI, Radix UI and Tailwind.
   
   Code Style and Structure
   - Write concise, technical TypeScript code with accurate examples.
@@ -43,6 +43,29 @@ alwaysApply: false
     - Favor server components and Next.js SSR.
     - Use only for Web API access in small components.
     - Avoid for data fetching or state management.
+
+  tRPC Usage
+  - Use tRPC for end-to-end typesafe APIs without code generation or runtime bloat.
+  - Define procedures in routers that represent collections of related procedures with shared namespaces.
+  - Structure routers by domain (e.g., users, posts, messages) and merge them into a centralized appRouter.
+  - Use Zod for input validation in all procedures.
+  - Leverage tRPC's wrapper for @tanstack/react-query to utilize typed hooks with full inference.
+  - Export only router type definitions, never import server code on the client.
+  - Use publicProcedure for public endpoints and create custom procedures with middleware for protected routes.
+  - Implement proper error handling using TRPCError and the built-in error formatter for Zod validation errors.
+  - Use superjson as the data transformer to preserve data types (Date, Map, Set) across client-server boundaries.
+  
+  tRPC Best Practices
+  - Use meaningful procedure names that clearly indicate their purpose (e.g., getById, createPost, updateUser)
+  - Chain .query() for data fetching, .mutation() for data modification, and .subscription() for real-time updates
+  - Implement middleware for cross-cutting concerns (auth, logging, rate limiting)
+  - Use context for shared dependencies (database connections, session data, services)
+  - Prefer batched requests using httpBatchLink for better performance
+  - Implement optimistic updates for better UX where data correctness allows
+  - Use inferProcedureInput and inferProcedureOutput for type inference in tests
+  - Keep procedures focused and single-purpose; compose complex operations from multiple procedures
+  - Use .invalidate() to refresh queries after mutations
+  - Leverage .setData() for optimistic updates with proper rollback in onError
 
   Ensure that pnpm is the default package manager for install dependencies
   

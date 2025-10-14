@@ -16,6 +16,14 @@ export const auth = betterAuth({
       verification,
     },
   }),
+  user: {
+    additionalFields: {
+      metadata: {
+        type: "json",
+        required: false,
+      }
+    }
+  },
   emailAndPassword: {
     enabled: true,
     // Disable signup from the public endpoints

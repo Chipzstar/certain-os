@@ -8,6 +8,13 @@
       "when": 1760095268153,
       "tag": "0000_colossal_leo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1760457401785,
+      "tag": "0001_chemical_thunderball",
+      "breakpoints": true
     }
   ]
 }
