@@ -1,14 +1,14 @@
 "use client";
 
-import { RiSparklingLine, RiCloseLine } from "@remixicon/react";
+import { RiSparklingLine } from "@remixicon/react";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { Button } from "~/components/ui/button";
-import { Badge } from "~/components/ui/badge";
 
 interface HygieneIssue {
   id: string;

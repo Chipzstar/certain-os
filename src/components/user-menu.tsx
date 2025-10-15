@@ -1,7 +1,10 @@
 "use client";
 
+import { RiLogoutBoxLine, RiShieldUserLine } from "@remixicon/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession, authClient } from "~/lib/auth-client";
+import { toast } from "sonner";
+import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,11 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { Button } from "~/components/ui/button";
-import { RiLogoutBoxLine, RiUserLine, RiShieldUserLine } from "@remixicon/react";
-import { toast } from "sonner";
+import { authClient, useSession } from "~/lib/auth-client";
 import { cn } from "~/lib/utils";
-import Link from "next/link";
 
 interface UserMenuProps {
   collapsed?: boolean;

@@ -33,12 +33,28 @@ import {
   DrawerTitle,
 } from "~/components/ui/drawer";
 
+interface DatabaseMeeting {
+  id: string;
+  title: string;
+  startTime: Date;
+  endTime: Date;
+  status: "scheduled" | "completed" | "cancelled" | "no-show";
+  meetingType: "discovery" | "demo" | "follow-up" | "check-in" | null;
+  bdrId: string;
+  attendees: Array<{ email: string; name: string; responseStatus: string }>;
+  organizer: { email: string; name: string } | null;
+  aiActionItems: string[];
+  sentiment: "positive" | "neutral" | "negative" | null;
+  location: string | null;
+  meetingLink: string | null;
+}
+
 interface Meeting {
   rep: {
     name: string;
     avatar: string;
   };
-  account: string;
+  account: string | undefined;
   time: string;
   status: "accepted" | "pending" | "declined";
   meetingType: string;
@@ -48,81 +64,88 @@ interface Meeting {
   aiRecommendations: string[];
 }
 
-const meetingsData: Meeting[] = [
-  {
+interface UpcomingMeetingsSectionProps {
+  meetings: DatabaseMeeting[];
+}
+
+// Helper function to transform database meeting to UI meeting format
+function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
+  const now = new Date();
+  const meetingTime = new Date(dbMeeting.startTime);
+  const isToday = meetingTime.toDateString() === now.toDateString();
+  const isTomorrow = meetingTime.toDateString() === new Date(now.getTime() + 24 * 60 * 60 * 1000).toDateString();
+  
+  // Format time display
+  let timeDisplay = meetingTime.toLocaleDateString();
+  if (isToday) {
+    timeDisplay = `Today, ${meetingTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  } else if (isTomorrow) {
+    timeDisplay = `Tomorrow, ${meetingTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  } else {
+    timeDisplay = meetingTime.toLocaleString([], { 
+      weekday: 'short', 
+      month: 'short', 
+      day: 'numeric',
+      hour: 'numeric', 
+      minute: '2-digit' 
+    });
+  }
+
+  // Extract account name from title (assuming format like "Discovery Call with Prospect 1")
+  const accountMatch = /with (.+)/i.exec(dbMeeting.title);
+  const account = accountMatch ? accountMatch[1] : "Unknown Account";
+
+  // Map database status to UI status
+  let uiStatus: "accepted" | "pending" | "declined";
+  if (dbMeeting.status === "scheduled") {
+    // Check attendee response status to determine if accepted/pending
+    const acceptedAttendees = dbMeeting.attendees.filter(a => a.responseStatus === "accepted");
+    uiStatus = acceptedAttendees.length > 0 ? "accepted" : "pending";
+  } else if (dbMeeting.status === "cancelled") {
+    uiStatus = "declined";
+  } else {
+    uiStatus = "pending"; // For completed, no-show, etc.
+  }
+
+  // Generate show probability based on status and sentiment
+  let showProbability = "50%";
+  if (dbMeeting.status === "scheduled") {
+    if (dbMeeting.sentiment === "positive") showProbability = "92%";
+    else if (dbMeeting.sentiment === "neutral") showProbability = "78%";
+    else showProbability = "65%";
+  } else if (dbMeeting.status === "cancelled") {
+    showProbability = "0%";
+  }
+
+  // Generate participants string
+  const participants = dbMeeting.attendees
+    .map(a => `${a.name} (${a.email.split('@')[1]})`)
+    .join(", ");
+
+  // Use AI action items as recommendations, or generate default ones
+  const aiRecommendations = dbMeeting.aiActionItems.length > 0 
+    ? dbMeeting.aiActionItems 
+    : [
+        "Send confirmation reminder 2 hours before meeting",
+        "Prepare meeting agenda and materials",
+        "Review prospect's background and company information"
+      ];
+
+  return {
     rep: {
-      name: "Sarah Johnson",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg",
+      name: dbMeeting.organizer?.name ?? "Unknown Rep",
+      avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${Math.floor(Math.random() * 4) + 1}.jpg`,
     },
-    account: "Acme Corp",
-    time: "Today, 2:00 PM",
-    status: "accepted",
-    meetingType: "Discovery Call",
-    showProbability: "92%",
-    participants: "Sarah Johnson, John Doe (Acme Corp)",
-    location: "Zoom Meeting",
-    aiRecommendations: [
-      "Send confirmation reminder 2 hours before meeting",
-      "Prepare discovery questions based on company research",
-    ],
-  },
-  {
-    rep: {
-      name: "Mike Chen",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg",
-    },
-    account: "TechFlow Inc",
-    time: "Tomorrow, 10:30 AM",
-    status: "pending",
-    meetingType: "Demo Call",
-    showProbability: "78%",
-    participants: "Mike Chen, Jane Smith (TechFlow Inc)",
-    location: "Google Meet",
-    aiRecommendations: [
-      "Follow up on pending meeting confirmation",
-      "Review product demo materials for technical audience",
-      "Prepare answers for common technical objections",
-    ],
-  },
-  {
-    rep: {
-      name: "Alex Rivera",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg",
-    },
-    account: "DataCore Systems",
-    time: "Tomorrow, 3:15 PM",
-    status: "accepted",
-    meetingType: "Qualification Call",
-    showProbability: "88%",
-    participants: "Alex Rivera, Bob Johnson (DataCore Systems)",
-    location: "Microsoft Teams",
-    aiRecommendations: [
-      "Review previous meeting notes",
-      "Prepare BANT qualification questions",
-    ],
-  },
-  {
-    rep: {
-      name: "Emma Thompson",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg",
-    },
-    account: "GlobalTech Solutions",
-    time: "Friday, 11:00 AM",
-    status: "declined",
-    meetingType: "Discovery Call",
-    showProbability: "0%",
-    participants: "Emma Thompson, Mark Wilson (GlobalTech Solutions)",
-    location: "Zoom Meeting",
-    aiRecommendations: [
-      "Reach out to reschedule meeting",
-      "Send value proposition reminder email",
-    ],
-  },
-];
+    account,
+    time: timeDisplay,
+    status: uiStatus,
+    meetingType: dbMeeting.meetingType ? `${dbMeeting.meetingType.charAt(0).toUpperCase() + dbMeeting.meetingType.slice(1)} Call` : "Meeting",
+    showProbability,
+    participants,
+    location: (dbMeeting.location ?? dbMeeting.meetingLink) ?? "Virtual Meeting",
+    aiRecommendations,
+  };
+}
 
 const statusConfig = {
   accepted: { label: "Accepted", variant: "success" as const },
@@ -130,7 +153,12 @@ const statusConfig = {
   declined: { label: "Declined", variant: "error" as const },
 };
 
-export function UpcomingMeetingsSection() {
+export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionProps) {
+  // Transform database meetings to UI format and filter for upcoming/scheduled meetings
+  const upcomingMeetings = meetings
+    .filter(m => m.status === "scheduled" && new Date(m.startTime) > new Date())
+    .slice(0, 10) // Show max 10 upcoming meetings
+    .map(transformMeeting);
   const [selectedRep, setSelectedRep] = useState("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
@@ -238,34 +266,42 @@ export function UpcomingMeetingsSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {meetingsData.map((meeting, index) => (
-                  <tr
-                    key={index}
-                    className="group cursor-pointer hover:bg-gray-50"
-                    onClick={() => handleMeetingClick(meeting)}
-                  >
-                    <td className="py-4">
-                      <div className="flex items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={meeting.rep.avatar}
-                          alt={meeting.rep.name}
-                          className="h-8 w-8 rounded-full"
-                        />
-                        <span className="font-medium text-gray-900">
-                          {meeting.rep.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-4 text-gray-700">{meeting.account}</td>
-                    <td className="py-4 text-gray-700">{meeting.time}</td>
-                    <td className="py-4">
-                      <Badge variant={statusConfig[meeting.status].variant}>
-                        {statusConfig[meeting.status].label}
-                      </Badge>
+                {upcomingMeetings.length > 0 ? (
+                  upcomingMeetings.map((meeting, index) => (
+                    <tr
+                      key={index}
+                      className="group cursor-pointer hover:bg-gray-50"
+                      onClick={() => handleMeetingClick(meeting)}
+                    >
+                      <td className="py-4">
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={meeting.rep.avatar}
+                            alt={meeting.rep.name}
+                            className="h-8 w-8 rounded-full"
+                          />
+                          <span className="font-medium text-gray-900">
+                            {meeting.rep.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-4 text-gray-700">{meeting.account}</td>
+                      <td className="py-4 text-gray-700">{meeting.time}</td>
+                      <td className="py-4">
+                        <Badge variant={statusConfig[meeting.status].variant}>
+                          {statusConfig[meeting.status].label}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-gray-500">
+                      No upcoming meetings found
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

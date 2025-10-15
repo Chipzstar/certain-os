@@ -1,5 +1,3 @@
-"use client";
-
 import { RiArrowUpLine, RiArrowDownLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 
@@ -10,34 +8,53 @@ interface MeetingKPI {
   changeType: "positive" | "negative";
 }
 
-const kpiData: MeetingKPI[] = [
-  {
-    title: "Total Meetings",
-    value: "47",
-    change: "8.2%",
-    changeType: "positive",
-  },
-  {
-    title: "Accepted",
-    value: "34",
-    change: "12.1%",
-    changeType: "positive",
-  },
-  {
-    title: "Pending",
-    value: "8",
-    change: "3.1%",
-    changeType: "negative",
-  },
-  {
-    title: "Show Rate",
-    value: "72%",
-    change: "5.2%",
-    changeType: "positive",
-  },
-];
+interface MeetingsKPISectionProps {
+  meetingStats: {
+    totalMeetings: number;
+    scheduled: number;
+    completed: number;
+    cancelled: number;
+    noShows: number;
+    byType: Record<string, number>;
+    bySentiment: Record<string, number>;
+  };
+}
 
-export function MeetingsKPISection() {
+export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
+  // Calculate show rate (completed / (completed + no-shows))
+  const showRate = meetingStats.completed + meetingStats.noShows > 0 
+    ? Math.round((meetingStats.completed / (meetingStats.completed + meetingStats.noShows)) * 100)
+    : 0;
+
+  // For now, we'll use mock change percentages since we don't have historical data
+  // In a real implementation, you'd calculate these based on previous periods
+  const kpiData: MeetingKPI[] = [
+    {
+      title: "Total Meetings",
+      value: meetingStats.totalMeetings.toString(),
+      change: "8.2%", // Mock data - would need historical comparison
+      changeType: "positive",
+    },
+    {
+      title: "Completed",
+      value: meetingStats.completed.toString(),
+      change: "12.1%", // Mock data - would need historical comparison
+      changeType: "positive",
+    },
+    {
+      title: "Scheduled",
+      value: meetingStats.scheduled.toString(),
+      change: "3.1%", // Mock data - would need historical comparison
+      changeType: "negative",
+    },
+    {
+      title: "Show Rate",
+      value: `${showRate}%`,
+      change: "5.2%", // Mock data - would need historical comparison
+      changeType: "positive",
+    },
+  ];
+
   return (
     <section className="mb-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">

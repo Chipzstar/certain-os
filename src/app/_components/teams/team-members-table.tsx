@@ -42,17 +42,17 @@ export function TeamMembersTable({
     new Set()
   );
 
-  function handleSelectMember(memberId: string) {
-    setSelectedMembers((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(memberId)) {
-        newSet.delete(memberId);
-      } else {
-        newSet.add(memberId);
-      }
-      return newSet;
-    });
-  }
+  // function handleSelectMember(memberId: string) {
+  //   setSelectedMembers((prev) => {
+  //     const newSet = new Set(prev);
+  //     if (newSet.has(memberId)) {
+  //       newSet.delete(memberId);
+  //     } else {
+  //       newSet.add(memberId);
+  //     }
+  //     return newSet;
+  //   });
+  // }
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white">

@@ -108,7 +108,7 @@ export const callsRouter = createTRPCRouter({
       return {
         calls: calls.map((c) => ({
           ...c,
-          keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [],
+          keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],
           salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
         })),
         total: countResult?.count ?? 0,
