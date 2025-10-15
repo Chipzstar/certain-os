@@ -16,7 +16,6 @@ import {
   RiShieldUserLine,
   RiLockLine,
   RiTeamLine,
-  RiTestTubeLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { UserMenu } from "~/components/user-menu";
@@ -74,6 +73,7 @@ const mainNavItems = [
 const insightsItems = [
   { title: "Meetings", url: "/meetings", adminOnly: false },
   { title: "Calls", url: "/calls", adminOnly: false },
+  { title: "Emails", url: "/emails", adminOnly: false },
   { title: "Analytics", url: "/analytics", adminOnly: true },
   { title: "Revenue", url: "/revenue", adminOnly: true },
 ];
@@ -126,11 +126,6 @@ const adminItems = [
     url: "/admin/users",
     icon: RiShieldUserLine,
   },
-  {
-    title: "Backend Integration Test",
-    url: "/test/backend-integration",
-    icon: RiTestTubeLine,
-  },
 ];
 
 export function AppSidebar() {
@@ -140,6 +135,7 @@ export function AppSidebar() {
   const isInsightsActive = [
     "/meetings",
     "/calls",
+    "/emails",
     "/analytics",
     "/revenue",
   ].includes(pathname);

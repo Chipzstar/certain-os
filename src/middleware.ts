@@ -13,7 +13,6 @@ const adminOnlyRoutes = [
   "/permissions",
   '/analytics',
   '/revenue',
-  '/test/backend-integration',
 ];
 
 export async function middleware(request: NextRequest) {
