@@ -49,7 +49,7 @@ export function RepPerformanceKPISection({ callStats }: RepPerformanceKPISection
 
   // Calculate quality score based on outcomes (simplified version)
   // In a real implementation, this would be an AI-powered score
-  const qualifiedCalls = callStats.byOutcome["qualified"] ?? 0;
+  const qualifiedCalls = callStats.byOutcome.qualified ?? 0;
   const qualityScore = callStats.totalCalls > 0
     ? Math.round((qualifiedCalls / callStats.totalCalls) * 100)
     : 0;

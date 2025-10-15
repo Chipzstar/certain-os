@@ -43,7 +43,7 @@ export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
     : 0;
 
   // Calculate sentiment score (percentage of positive sentiment)
-  const positiveSentiment = emailStats.bySentiment["positive"] ?? 0;
+  const positiveSentiment = emailStats.bySentiment.positive ?? 0;
   const sentimentScore = emailStats.totalMessages > 0
     ? Math.round((positiveSentiment / emailStats.totalMessages) * 100)
     : 0;
