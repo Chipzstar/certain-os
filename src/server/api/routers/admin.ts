@@ -1,0 +1,174 @@
+import { eq, and } from "drizzle-orm";
+import { user, team, teamMember } from "~/server/db/schema";
+import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { randomUUID } from "crypto";
+// import { nanoid } from "better-auth";
+
+/**
+ * Admin tRPC Router
+ * 
+ * Admin-only endpoints for user and team management.
+ * Requires admin role.
+ */
+export const adminRouter = createTRPCRouter({
+  /**
+   * Get all teams for admin selection
+   */
+  getAllTeams: protectedProcedure
+    .output(
+      z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          managerId: z.string(),
+          managerName: z.string(),
+        })
+      )
+    )
+    .query(async ({ ctx }) => {
+      // Check if user is admin
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Admin privileges required",
+        });
+      }
+
+      const teams = await ctx.db
+        .select({
+          id: team.id,
+          name: team.name,
+          managerId: team.managerId,
+          managerName: user.name,
+        })
+        .from(team)
+        .leftJoin(user, eq(team.managerId, user.id));
+
+      return teams.map((team) => ({
+        id: team.id,
+        name: team.name,
+        managerId: team.managerId,
+        managerName: team.managerName ?? "Unknown",
+      }));
+    }),
+
+  /**
+   * Create a new team with a user as manager
+   */
+  createTeamWithManager: protectedProcedure
+    .input(
+      z.object({
+        teamName: z.string().min(1, "Team name is required"),
+        managerId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // Check if user is admin
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Admin privileges required",
+        });
+      }
+
+      // Verify the manager exists
+      const manager = await ctx.db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, input.managerId))
+        .limit(1);
+
+      if (manager.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Manager user not found",
+        });
+      }
+
+      // Create the team
+      const teamId = randomUUID();
+      await ctx.db.insert(team).values({
+        id: teamId,
+        name: input.teamName,
+        managerId: input.managerId,
+      });
+
+      return {
+        id: teamId,
+        name: input.teamName,
+        managerId: input.managerId,
+      };
+    }),
+
+  /**
+   * Add a user to an existing team as a member
+   */
+  addUserToTeam: protectedProcedure
+    .input(
+      z.object({
+        userId: z.string(),
+        teamId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // Check if user is admin
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Admin privileges required",
+        });
+      }
+
+      // Verify the user and team exist
+      const [userExists, teamExists] = await Promise.all([
+        ctx.db.select({ id: user.id }).from(user).where(eq(user.id, input.userId)).limit(1),
+        ctx.db.select({ id: team.id }).from(team).where(eq(team.id, input.teamId)).limit(1),
+      ]);
+
+      if (userExists.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "User not found",
+        });
+      }
+
+      if (teamExists.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Team not found",
+        });
+      }
+
+      // Check if user is already a member of this team
+      const existingMembership = await ctx.db
+        .select({ id: teamMember.id })
+        .from(teamMember)
+        .where(and(eq(teamMember.userId, input.userId), eq(teamMember.teamId, input.teamId)))
+        .limit(1);
+
+      if (existingMembership.length > 0) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "User is already a member of this team",
+        });
+      }
+
+      // Add user to team as BDR (default role)
+      const memberId = randomUUID();
+      await ctx.db.insert(teamMember).values({
+        id: memberId,
+        teamId: input.teamId,
+        userId: input.userId,
+        role: "bdr",
+      });
+
+      return {
+        id: memberId,
+        teamId: input.teamId,
+        userId: input.userId,
+        role: "bdr",
+      };
+    }),
+});

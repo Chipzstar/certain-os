@@ -24,7 +24,7 @@ import * as schema from "../src/server/db/schema";
 import { env } from "../src/env";
 
 // BDM ID (admin user) provided by the user
-const BDM_ID = "ecfdab99-80b1-46a4-ab4b-ac65a4e9c2d7";
+const BDM_ID = "0csJdhuqmkQHeR0gLX61Gh8Pj25FmiHq";
 
 // Parse command line arguments
 interface SeedOptions {
@@ -180,12 +180,17 @@ async function seedData() {
         throw new Error("No existing users available to add as BDRs");
       }
 
-      // Use up to 4 existing users as BDRs
-      const usersToAdd = existingUsers.slice(0, Math.min(4, existingUsers.length));
+      // Use up to 5 existing users as BDRs
+      const usersToAdd = existingUsers.slice(0, Math.min(5, existingUsers.length));
 
       for (const user of usersToAdd) {
         bdrIds.push(user.id);
         bdrMap.set(user.id, { name: user.name, email: user.email });
+
+        if (user.role === "admin") {
+          console.log(`🔐 Skipping admin user: ${user.name} (${user.id})`);
+          continue;
+        }
 
         // Add to team
         await db.insert(schema.teamMember).values({
