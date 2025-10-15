@@ -1,171 +1,123 @@
-# Scripts Directory
+# Seed Data Scripts
 
-This directory contains utility scripts for database management, admin operations, and testing.
+This directory contains scripts for seeding the database with test data.
 
-## Available Scripts
+## seed-dummy-data.ts
 
-### 1. seed-dummy-data.ts
+Creates realistic dummy data for backend integration testing.
 
-**Purpose:** Seeds the database with realistic dummy data for backend integration testing.
+### What it Seeds
 
-**Usage:**
+- **Teams**: Test team with BDM as manager
+- **Team Members**: Existing users added as BDRs
+- **Meetings**: 15 meetings (discovery, demo, follow-up, check-in)
+- **Calls**: 20 calls with various dispositions and outcomes
+- **Call Insights**: 15 AI-generated insights for calls
+- **Email Conversations**: 25 email threads with messages
+- **Email Insights**: 12 AI-generated insights for emails
+
+### Usage
+
+#### Seed All Tables (Default)
 ```bash
 pnpm db:seed
 ```
 
-**What it creates:**
-- 1 Test Sales Team
-- Up to 3 existing users added as BDR team members (no new users created)
-- 15 Meetings (various types and statuses)
-- 20 Calls (mix of dispositions and outcomes)
-- 25 Email conversations with messages
-- 12 Email insights
-
-**Configuration:**
-- Uses `DATABASE_URL` from environment
-- BDM (Manager) ID: `ecfdab99-80b1-46a4-ab4b-ac65a4e9c2d7`
-- Data spans last 30 days + next 7 days for meetings
-
-**Features:**
-- Idempotent (uses `onConflictDoNothing()`)
-- Respects foreign key constraints
-- Generates realistic timestamps
-- Properly formats JSON fields
-
-**Related:**
-- Issue: MV2-311
-- Documentation: `docs/BACKEND_INTEGRATION_TESTING.md`
-- Test Page: `src/app/test/backend-integration/page.tsx`
-
-### 2. create-admin.ts
-
-**Purpose:** Creates an admin user for the application.
-
-**Usage:**
+#### Seed Specific Tables
 ```bash
-# Development
+# Seed only calls and call insights
+pnpm db:seed -- --tables=calls,callInsights
+
+# Seed only meetings
+pnpm db:seed -- --tables=meetings
+
+# Seed emails and email insights
+pnpm db:seed -- --tables=emails,emailInsights
+```
+
+#### Force Re-seed (Delete Existing Data)
+```bash
+# Force re-seed all tables
+pnpm db:seed -- --force
+
+# Force re-seed specific tables
+pnpm db:seed -- --tables=calls,callInsights --force
+```
+
+### Available Tables
+
+- `teams` - Test team and team members
+- `meetings` - Calendar meetings
+- `calls` - Phone calls
+- `callInsights` - AI-generated call insights
+- `emails` - Email conversations and messages
+- `emailInsights` - AI-generated email insights
+
+### Command Line Arguments
+
+- `--tables=<comma-separated-list>` - Specify which tables to seed
+- `--force` - Force re-seed by deleting existing data first
+
+### Idempotent Seeding
+
+By default, the script is idempotent:
+- If data already exists, it will skip seeding that table
+- Use `--force` to delete and re-seed existing data
+- Dependencies are handled automatically (e.g., call insights require calls)
+
+### Examples
+
+```bash
+# First time seeding - create all data
+pnpm db:seed
+
+# Run again - will skip all tables (data already exists)
+pnpm db:seed
+
+# Add call insights to existing calls
+pnpm db:seed -- --tables=callInsights
+
+# Re-seed calls and their insights (delete and recreate)
+pnpm db:seed -- --tables=calls,callInsights --force
+
+# Fresh start - delete and re-seed everything
+pnpm db:seed -- --force
+```
+
+### Configuration
+
+Update the `BDM_ID` constant in `seed-dummy-data.ts` to match your admin user ID:
+
+```typescript
+const BDM_ID = "your-admin-user-id-here";
+```
+
+### Production
+
+To seed production data (use with caution):
+
+```bash
+pnpm db:seed:prod
+```
+
+**⚠️ Warning**: This will seed test data to your production database. Use only in development/staging environments.
+
+## create-admin.ts
+
+Creates an admin user for first-time setup.
+
+### Usage
+
+```bash
 pnpm create:admin
 
-# Production
+# For production
 pnpm create:admin:prod
 ```
 
-## Running Scripts
+The script will prompt you for:
+- Email address
+- Full name
+- Password
 
-All scripts support the `with-env` wrapper to load environment variables:
-
-```bash
-# Development
-pnpm with-env tsx scripts/<script-name>.ts
-
-# Or use the predefined npm scripts
-pnpm db:seed
-pnpm create:admin
-```
-
-## Environment Requirements
-
-Scripts require the following environment variables:
-
-- `DATABASE_URL` - PostgreSQL connection string
-- `NODE_ENV` - Environment (development/production)
-- `BETTER_AUTH_SECRET` - Auth secret (for admin creation)
-- `BETTER_AUTH_URL` - Auth URL (for admin creation)
-
-## Development Workflow
-
-### Setting Up Test Data
-
-1. **Ensure database is clean:**
-   ```bash
-   pnpm db:push
-   ```
-
-2. **Create admin user (if needed):**
-   ```bash
-   pnpm create:admin
-   ```
-
-3. **Seed dummy data:**
-   ```bash
-   pnpm db:seed
-   ```
-
-4. **Access test page:**
-   ```
-   http://localhost:3000/test/backend-integration
-   ```
-
-### Resetting Data
-
-To reset and reseed:
-
-```bash
-# Drop all tables and recreate schema
-pnpm db:drop
-pnpm db:push
-
-# Seed fresh data
-pnpm db:seed
-```
-
-## Adding New Scripts
-
-When adding new scripts:
-
-1. Create the TypeScript file in this directory
-2. Add appropriate npm script to `package.json`
-3. Document the script in this README
-4. Include error handling and logging
-5. Use environment variables for configuration
-6. Make scripts idempotent when possible
-
-## Best Practices
-
-- ✅ Use `pnpm with-env` for environment variable loading
-- ✅ Include clear console logging
-- ✅ Handle errors gracefully
-- ✅ Use TypeScript for type safety
-- ✅ Document configuration options
-- ✅ Make scripts idempotent where possible
-- ✅ Close database connections properly
-
-## Troubleshooting
-
-### Script fails to connect to database
-
-Check your `DATABASE_URL` environment variable:
-```bash
-echo $DATABASE_URL
-```
-
-### Permission denied errors
-
-Ensure the database user has necessary permissions:
-- CREATE, INSERT, UPDATE, DELETE on tables
-- CONNECT on database
-
-### Seed script hangs
-
-Check for:
-- Open database connections
-- Network issues
-- Foreign key constraint violations
-
-### TypeScript errors
-
-Ensure dependencies are installed:
-```bash
-pnpm install
-```
-
-## Related Documentation
-
-- [Backend Integration Testing](../docs/BACKEND_INTEGRATION_TESTING.md)
-- [Database Schema](../src/server/db/schema.ts)
-- [Environment Setup](../docs/ENVIRONMENT_SETUP.md) (if exists)
-
----
-
-For questions or issues, refer to the project documentation or contact the development team.
-
+The admin user will be created with full access to the system.
