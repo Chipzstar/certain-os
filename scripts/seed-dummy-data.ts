@@ -74,7 +74,7 @@ function randomElement<T>(arr: readonly T[]): T {
 async function seedData() {
   // Parse command line options
   const options = parseArgs();
-  
+
   // Connect to database
   const conn = postgres(env.DATABASE_URL);
   const db = drizzle(conn, { schema });
@@ -86,17 +86,17 @@ async function seedData() {
   try {
     // Step 1: Find or create test team
     let teamId: string;
-    
+
     if (shouldSeedTable("teams", options)) {
       console.log("\n📋 Finding or creating test team...");
-      
+
       // Check if team already exists
       const existingTeam = await db
         .select()
         .from(schema.team)
         .where(eq(schema.team.managerId, BDM_ID))
         .limit(1);
-      
+
       if (existingTeam.length > 0 && !options.force) {
         teamId = existingTeam[0]!.id;
         console.log(`✅ Using existing team: ${teamId} (${existingTeam[0]!.name})`);
@@ -106,7 +106,7 @@ async function seedData() {
           console.log("🗑️  Force mode: Deleting existing team data...");
           await db.delete(schema.team).where(eq(schema.team.managerId, BDM_ID));
         }
-        
+
         teamId = randomUUID();
         await db.insert(schema.team).values({
           id: teamId,
@@ -115,7 +115,7 @@ async function seedData() {
           createdAt: new Date(),
           updatedAt: new Date(),
         });
-        
+
         console.log(`✅ Created new team: ${teamId}`);
       }
     } else {
@@ -125,19 +125,19 @@ async function seedData() {
         .from(schema.team)
         .where(eq(schema.team.managerId, BDM_ID))
         .limit(1);
-      
+
       if (existingTeam.length === 0) {
         console.log("⚠️  No team found for BDM. Please seed teams first or run without --tables filter.");
         throw new Error("No team found");
       }
-      
+
       teamId = existingTeam[0]!.id;
       console.log(`\n📋 Using existing team: ${teamId}`);
     }
 
     // Step 2: Find or add BDR team members
     console.log("\n👥 Finding or adding BDR team members...");
-    
+
     // Check existing team members
     const existingMembers = await db
       .select({
@@ -151,14 +151,14 @@ async function seedData() {
 
     const bdrIds: string[] = [];
     const bdrMap = new Map<string, { name: string; email: string }>();
-    
+
     if (existingMembers.length > 0 && !options.force) {
       // Use existing team members
       for (const member of existingMembers) {
         bdrIds.push(member.userId);
-        bdrMap.set(member.userId, { 
-          name: member.userName ?? "Unknown User", 
-          email: member.userEmail ?? "unknown@example.com" 
+        bdrMap.set(member.userId, {
+          name: member.userName ?? "Unknown User",
+          email: member.userEmail ?? "unknown@example.com"
         });
       }
       console.log(`✅ Using ${existingMembers.length} existing team members`);
@@ -167,7 +167,7 @@ async function seedData() {
         console.log("🗑️  Force mode: Removing existing team members...");
         await db.delete(schema.teamMember).where(eq(schema.teamMember.teamId, teamId));
       }
-      
+
       // Query existing users (excluding the BDM)
       const existingUsers = await db
         .select()
@@ -182,11 +182,11 @@ async function seedData() {
 
       // Use up to 4 existing users as BDRs
       const usersToAdd = existingUsers.slice(0, Math.min(4, existingUsers.length));
-      
+
       for (const user of usersToAdd) {
         bdrIds.push(user.id);
         bdrMap.set(user.id, { name: user.name, email: user.email });
-        
+
         // Add to team
         await db.insert(schema.teamMember).values({
           id: randomUUID(),
@@ -195,7 +195,7 @@ async function seedData() {
           role: "bdr",
           joinedAt: new Date(),
         });
-        
+
         console.log(`✅ Added BDR to team: ${user.name} (${user.id})`);
       }
     }
@@ -210,15 +210,15 @@ async function seedData() {
     // Step 3: Seed Meetings (15 meetings)
     if (shouldSeedTable("meetings", options)) {
       console.log("\n📅 Seeding meetings...");
-      
+
       // Check existing meetings
       const existingMeetings = await db
         .select({ count: sql<number>`count(*)` })
         .from(schema.meeting)
         .where(eq(schema.meeting.teamId, teamId));
-      
+
       const meetingCount = existingMeetings[0]?.count ?? 0;
-      
+
       if (meetingCount > 0 && !options.force) {
         console.log(`ℹ️  Skipping meetings: ${meetingCount} already exist`);
       } else {
@@ -226,17 +226,17 @@ async function seedData() {
           console.log("🗑️  Force mode: Deleting existing meetings...");
           await db.delete(schema.meeting).where(eq(schema.meeting.teamId, teamId));
         }
-        
+
         const meetingTypes = ["discovery", "demo", "follow-up", "check-in"] as const;
         const meetingStatuses = ["scheduled", "completed", "cancelled", "no-show"] as const;
         const sentiments = ["positive", "neutral", "negative"] as const;
 
         for (let i = 0; i < 15; i++) {
-      const bdrId = randomElement(bdrIds);
-      const startTime = randomDate(thirtyDaysAgo, sevenDaysFromNow);
-      const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour meeting
-      const status = randomElement(meetingStatuses);
-      const isPastMeeting = startTime < now;
+          const bdrId = randomElement(bdrIds);
+          const startTime = randomDate(thirtyDaysAgo, sevenDaysFromNow);
+          const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour meeting
+          const status = randomElement(meetingStatuses);
+          const isPastMeeting = startTime < now;
 
           await db.insert(schema.meeting).values({
             id: randomUUID(),
@@ -282,28 +282,28 @@ async function seedData() {
             updatedAt: new Date(),
           });
         }
-        
+
         console.log("✅ Created 15 meetings");
       }
     }
 
     // Step 4: Seed Calls (20 calls)
     let callIds: string[] = [];
-    
+
     if (shouldSeedTable("calls", options)) {
       console.log("\n📞 Seeding calls...");
-      
+
       // Check existing calls
       const existingCalls = await db
         .select({ count: sql<number>`count(*)` })
         .from(schema.call)
         .where(eq(schema.call.teamId, teamId));
-      
+
       const callCount = existingCalls[0]?.count ?? 0;
-      
+
       if (callCount > 0 && !options.force) {
         console.log(`ℹ️  Skipping calls: ${callCount} already exist`);
-        
+
         // Get existing call IDs for call insights
         const existingCallRecords = await db
           .select({ id: schema.call.id })
@@ -316,7 +316,7 @@ async function seedData() {
           console.log("🗑️  Force mode: Deleting existing calls...");
           await db.delete(schema.call).where(eq(schema.call.teamId, teamId));
         }
-        
+
         const directions = ["inbound", "outbound"] as const;
         const dispositions = ["connected", "voicemail", "no-answer", "busy", "wrong-number"] as const;
         const callOutcomes = ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified"] as const;
@@ -324,15 +324,15 @@ async function seedData() {
         const sentiments = ["positive", "neutral", "negative"] as const;
 
         for (let i = 0; i < 20; i++) {
-      const bdrId = randomElement(bdrIds);
-      const startTime = randomDate(thirtyDaysAgo, now);
-      const disposition = randomElement(dispositions);
-      const duration = disposition === "connected" ? Math.floor(Math.random() * 1200) + 300 : Math.floor(Math.random() * 120); // 5-20 mins if connected, else 0-2 mins
-      const endTime = new Date(startTime.getTime() + duration * 1000);
+          const bdrId = randomElement(bdrIds);
+          const startTime = randomDate(thirtyDaysAgo, now);
+          const disposition = randomElement(dispositions);
+          const duration = disposition === "connected" ? Math.floor(Math.random() * 1200) + 300 : Math.floor(Math.random() * 120); // 5-20 mins if connected, else 0-2 mins
+          const endTime = new Date(startTime.getTime() + duration * 1000);
           const talkTime = Math.floor(duration * (0.3 + Math.random() * 0.3)); // 30-60% talk time
           const listenTime = duration - talkTime;
           const callId = randomUUID();
-          
+
           callIds.push(callId);
 
           await db.insert(schema.call).values({
@@ -374,7 +374,7 @@ async function seedData() {
             updatedAt: new Date(),
           });
         }
-        
+
         console.log("✅ Created 20 calls");
       }
     } else {
@@ -392,15 +392,15 @@ async function seedData() {
     // Step 5: Seed Email Conversations and Messages (25 threads)
     if (shouldSeedTable("emails", options)) {
       console.log("\n📧 Seeding email conversations and messages...");
-      
+
       // Check existing emails
       const existingEmails = await db
         .select({ count: sql<number>`count(*)` })
         .from(schema.emailConversation)
         .where(eq(schema.emailConversation.teamId, teamId));
-      
+
       const emailCount = existingEmails[0]?.count ?? 0;
-      
+
       if (emailCount > 0 && !options.force) {
         console.log(`ℹ️  Skipping emails: ${emailCount} conversations already exist`);
       } else {
@@ -408,76 +408,76 @@ async function seedData() {
           console.log("🗑️  Force mode: Deleting existing email conversations...");
           await db.delete(schema.emailConversation).where(eq(schema.emailConversation.teamId, teamId));
         }
-        
+
         const emailStatuses = ["active", "archived", "snoozed"] as const;
         const intents = ["interested", "question", "reschedule", "not-interested", "out-of-office"] as const;
         const urgencies = ["high", "medium", "low"] as const;
         const sentiments = ["positive", "neutral", "negative"] as const;
 
         for (let i = 0; i < 25; i++) {
-      const bdrId = randomElement(bdrIds);
-      const conversationId = randomUUID();
-      const threadId = `thread-${randomUUID()}`;
-      const messageCount = Math.floor(Math.random() * 5) + 2; // 2-6 messages per thread
-      const lastMessageAt = randomDate(thirtyDaysAgo, now);
-      
-      // Create conversation
-      await db.insert(schema.emailConversation).values({
-        id: conversationId,
-        bdrId,
-        teamId,
-        threadId,
-        subject: `RE: Partnership Discussion - Thread ${i + 1}`,
-        lastMessageAt,
-        messageCount,
-        participants: JSON.stringify([
-          `bdr${bdrIds.indexOf(bdrId) + 1}@example.com`,
-          `prospect${i + 1}@company.com`,
-        ]),
-        status: randomElement(emailStatuses),
-        labels: JSON.stringify(["INBOX", "IMPORTANT"]),
-        createdAt: new Date(lastMessageAt.getTime() - messageCount * 24 * 60 * 60 * 1000),
-        updatedAt: new Date(),
-      });
+          const bdrId = randomElement(bdrIds);
+          const conversationId = randomUUID();
+          const threadId = `thread-${randomUUID()}`;
+          const messageCount = Math.floor(Math.random() * 5) + 2; // 2-6 messages per thread
+          const lastMessageAt = randomDate(thirtyDaysAgo, now);
 
-      // Create messages in the conversation
-      const conversationStartDate = new Date(lastMessageAt.getTime() - (messageCount - 1) * 24 * 60 * 60 * 1000);
-      
-      for (let j = 0; j < messageCount; j++) {
-        const receivedAt = new Date(conversationStartDate.getTime() + j * 24 * 60 * 60 * 1000);
-        const direction: "sent" | "received" = j % 2 === 0 ? "received" : "sent"; // Alternate between received and sent
-        const isRead = receivedAt < new Date(now.getTime() - 24 * 60 * 60 * 1000) || direction === "sent"; // Read if older than 1 day or sent
-
-        await db.insert(schema.emailMessage).values({
-          id: randomUUID(),
-          conversationId,
-          messageId: `msg-${randomUUID()}`,
-          from: direction === "sent" 
-            ? `bdr${bdrIds.indexOf(bdrId) + 1}@example.com` 
-            : `prospect${i + 1}@company.com`,
-          to: JSON.stringify([
-            direction === "received" 
-              ? `bdr${bdrIds.indexOf(bdrId) + 1}@example.com` 
-              : `prospect${i + 1}@company.com`,
-          ]),
-          cc: Math.random() > 0.7 ? JSON.stringify([`manager@example.com`]) : null,
-          bcc: null,
-          subject: `RE: Partnership Discussion - Thread ${i + 1}`,
-          body: `This is message ${j + 1} in conversation ${i + 1}. ${direction === "sent" ? "Following up on our previous discussion." : "Thank you for reaching out. I'm interested in learning more."}`,
-          bodyHtml: `<p>This is message ${j + 1} in conversation ${i + 1}. ${direction === "sent" ? "Following up on our previous discussion." : "Thank you for reaching out. I'm interested in learning more."}</p>`,
-          snippet: `Message ${j + 1} snippet...`,
-          receivedAt,
-          isRead,
-          direction,
-          intent: direction === "received" ? randomElement(intents) : null,
-          intentConfidence: direction === "received" ? Math.random() * 0.3 + 0.7 : null, // 0.7-1.0
-          sentiment: randomElement(sentiments),
-          urgency: randomElement(urgencies),
-            createdAt: new Date(),
+          // Create conversation
+          await db.insert(schema.emailConversation).values({
+            id: conversationId,
+            bdrId,
+            teamId,
+            threadId,
+            subject: `RE: Partnership Discussion - Thread ${i + 1}`,
+            lastMessageAt,
+            messageCount,
+            participants: JSON.stringify([
+              `bdr${bdrIds.indexOf(bdrId) + 1}@example.com`,
+              `prospect${i + 1}@company.com`,
+            ]),
+            status: randomElement(emailStatuses),
+            labels: JSON.stringify(["INBOX", "IMPORTANT"]),
+            createdAt: new Date(lastMessageAt.getTime() - messageCount * 24 * 60 * 60 * 1000),
+            updatedAt: new Date(),
           });
+
+          // Create messages in the conversation
+          const conversationStartDate = new Date(lastMessageAt.getTime() - (messageCount - 1) * 24 * 60 * 60 * 1000);
+
+          for (let j = 0; j < messageCount; j++) {
+            const receivedAt = new Date(conversationStartDate.getTime() + j * 24 * 60 * 60 * 1000);
+            const direction: "sent" | "received" = j % 2 === 0 ? "received" : "sent"; // Alternate between received and sent
+            const isRead = receivedAt < new Date(now.getTime() - 24 * 60 * 60 * 1000) || direction === "sent"; // Read if older than 1 day or sent
+
+            await db.insert(schema.emailMessage).values({
+              id: randomUUID(),
+              conversationId,
+              messageId: `msg-${randomUUID()}`,
+              from: direction === "sent"
+                ? `bdr${bdrIds.indexOf(bdrId) + 1}@example.com`
+                : `prospect${i + 1}@company.com`,
+              to: JSON.stringify([
+                direction === "received"
+                  ? `bdr${bdrIds.indexOf(bdrId) + 1}@example.com`
+                  : `prospect${i + 1}@company.com`,
+              ]),
+              cc: Math.random() > 0.7 ? JSON.stringify([`manager@example.com`]) : null,
+              bcc: null,
+              subject: `RE: Partnership Discussion - Thread ${i + 1}`,
+              body: `This is message ${j + 1} in conversation ${i + 1}. ${direction === "sent" ? "Following up on our previous discussion." : "Thank you for reaching out. I'm interested in learning more."}`,
+              bodyHtml: `<p>This is message ${j + 1} in conversation ${i + 1}. ${direction === "sent" ? "Following up on our previous discussion." : "Thank you for reaching out. I'm interested in learning more."}</p>`,
+              snippet: `Message ${j + 1} snippet...`,
+              receivedAt,
+              isRead,
+              direction,
+              intent: direction === "received" ? randomElement(intents) : null,
+              intentConfidence: direction === "received" ? Math.random() * 0.3 + 0.7 : null, // 0.7-1.0
+              sentiment: randomElement(sentiments),
+              urgency: randomElement(urgencies),
+              createdAt: new Date(),
+            });
+          }
         }
-      }
-        
+
         console.log("✅ Created 25 email conversations with messages");
       }
     }
@@ -485,15 +485,15 @@ async function seedData() {
     // Step 6: Seed Email Insights (12 insights)
     if (shouldSeedTable("emailInsights", options)) {
       console.log("\n💡 Seeding email insights...");
-      
+
       // Check existing email insights
       const existingEmailInsights = await db
         .select({ count: sql<number>`count(*)` })
         .from(schema.emailInsight)
         .where(eq(schema.emailInsight.teamId, teamId));
-      
+
       const emailInsightCount = existingEmailInsights[0]?.count ?? 0;
-      
+
       if (emailInsightCount > 0 && !options.force) {
         console.log(`ℹ️  Skipping email insights: ${emailInsightCount} already exist`);
       } else {
@@ -501,7 +501,7 @@ async function seedData() {
           console.log("🗑️  Force mode: Deleting existing email insights...");
           await db.delete(schema.emailInsight).where(eq(schema.emailInsight.teamId, teamId));
         }
-        
+
         const insightTypes = [
           "response_time_slow",
           "engagement_spike",
@@ -515,9 +515,9 @@ async function seedData() {
         const relatedEntityTypes = ["email", "conversation", "contact"] as const;
 
         for (let i = 0; i < 12; i++) {
-      const bdrId = randomElement(bdrIds);
-      const insightType = randomElement(insightTypes);
-      const severity = randomElement(severities);
+          const bdrId = randomElement(bdrIds);
+          const insightType = randomElement(insightTypes);
+          const severity = randomElement(severities);
 
           await db.insert(schema.emailInsight).values({
             id: randomUUID(),
@@ -539,7 +539,7 @@ async function seedData() {
             createdAt: randomDate(thirtyDaysAgo, now),
           });
         }
-        
+
         console.log("✅ Created 12 email insights");
       }
     }
@@ -547,7 +547,7 @@ async function seedData() {
     // Step 7: Seed Call Insights (15 insights)
     if (shouldSeedTable("callInsights", options)) {
       console.log("\n💡 Seeding call insights...");
-      
+
       if (callIds.length === 0) {
         console.log("⚠️  No calls found. Skipping call insights. Please seed calls first.");
       } else {
@@ -556,9 +556,9 @@ async function seedData() {
           .select({ count: sql<number>`count(*)` })
           .from(schema.callInsight)
           .where(eq(schema.callInsight.teamId, teamId));
-        
+
         const callInsightCount = existingCallInsights[0]?.count ?? 0;
-        
+
         if (callInsightCount > 0 && !options.force) {
           console.log(`ℹ️  Skipping call insights: ${callInsightCount} already exist`);
         } else {
@@ -566,7 +566,7 @@ async function seedData() {
             console.log("🗑️  Force mode: Deleting existing call insights...");
             await db.delete(schema.callInsight).where(eq(schema.callInsight.teamId, teamId));
           }
-          
+
           const insightTypes = [
             "low_question_count",
             "missing_follow_up",
@@ -581,10 +581,10 @@ async function seedData() {
 
           // Create insights for first 15 calls
           const callsToAnalyze = callIds.slice(0, Math.min(15, callIds.length));
-          
+
           for (let i = 0; i < callsToAnalyze.length; i++) {
             const callId = callsToAnalyze[i]!;
-            
+
             // Get call details for context
             const [callDetails] = await db
               .select({
@@ -595,21 +595,21 @@ async function seedData() {
               })
               .from(schema.call)
               .where(eq(schema.call.id, callId));
-            
+
             if (!callDetails) continue;
-            
+
             const insightType = randomElement(insightTypes);
-            const priority = insightType === "best_practice" ? "best-practice" 
-              : insightType === "call_quality_low" ? "high" 
-              : randomElement(priorities);
-            const severity = priority === "high" ? "critical" 
-              : priority === "medium" ? "warning" 
-              : "info";
-            
+            const priority = insightType === "best_practice" ? "best-practice"
+              : insightType === "call_quality_low" ? "high"
+                : randomElement(priorities);
+            const severity = priority === "high" ? "critical"
+              : priority === "medium" ? "warning"
+                : "info";
+
             // Generate realistic analysis data based on insight type
             const analysisData = [];
             const recommendations = [];
-            
+
             if (insightType === "low_question_count") {
               analysisData.push(
                 {
@@ -629,10 +629,10 @@ async function seedData() {
                 "Practice active listening to identify follow-up questions"
               );
             } else if (insightType === "high_talk_ratio") {
-              const talkRatio = callDetails.talkTime && callDetails.listenTime 
+              const talkRatio = callDetails.talkTime && callDetails.listenTime
                 ? Math.round((callDetails.talkTime / (callDetails.talkTime + callDetails.listenTime)) * 100)
                 : 65;
-              
+
               analysisData.push(
                 {
                   type: "warning" as const,
@@ -706,7 +706,7 @@ async function seedData() {
                 "Practice relevant techniques in role-play sessions"
               );
             }
-            
+
             await db.insert(schema.callInsight).values({
               id: randomUUID(),
               bdrId: callDetails.bdrId,
@@ -722,8 +722,8 @@ async function seedData() {
               recommendations: JSON.stringify(recommendations),
               metadata: JSON.stringify({
                 call_duration: callDetails.duration ?? 0,
-                talk_to_listen_ratio: callDetails.talkTime && callDetails.listenTime 
-                  ? (callDetails.talkTime / callDetails.listenTime) 
+                talk_to_listen_ratio: callDetails.talkTime && callDetails.listenTime
+                  ? (callDetails.talkTime / callDetails.listenTime)
                   : 1.0,
                 question_count: Math.floor(Math.random() * 10) + 3,
                 key_topics_covered: ["pricing", "features", "timeline"],
@@ -733,7 +733,7 @@ async function seedData() {
               createdAt: randomDate(thirtyDaysAgo, now),
             });
           }
-          
+
           console.log(`✅ Created ${callsToAnalyze.length} call insights`);
         }
       }

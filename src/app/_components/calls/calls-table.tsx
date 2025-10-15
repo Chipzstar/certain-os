@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { RiDownloadLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
@@ -20,10 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
-import { type RouterOutputs } from "~/trpc/react";
+import {
+  AIWorkflowDialog,
+  type WorkflowContext,
+} from "../modals/ai-workflow-dialog";
+import { api, type RouterOutputs } from "~/trpc/react";
 
-type Call = RouterOutputs["calls"]["getCalls"]["calls"][number];
+type Call = RouterOutputs["calls"]["getCalls"][number];
 
 interface RepPerformance {
   id: string;
@@ -40,6 +43,12 @@ interface RepPerformance {
 
 interface RepPerformanceTableProps {
   calls: Call[];
+  bdrFilter?: string;
+  onBdrFilterChange: (bdrId: string | undefined) => void;
+  timeFilter: "last7" | "last30" | "last90" | "quarter";
+  onTimeFilterChange: (
+    filter: "last7" | "last30" | "last90" | "quarter",
+  ) => void;
 }
 
 function getQualityColor(quality: number) {
@@ -50,13 +59,16 @@ function getQualityColor(quality: number) {
 
 // Helper function to aggregate calls by BDR
 function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
-  const bdrMap = new Map<string, {
-    calls: Call[];
-    connected: number;
-    meetings: number;
-    coldCalls: number;
-    followUps: number;
-  }>();
+  const bdrMap = new Map<
+    string,
+    {
+      calls: Call[];
+      connected: number;
+      meetings: number;
+      coldCalls: number;
+      followUps: number;
+    }
+  >();
 
   // Aggregate call data by BDR
   calls.forEach((call) => {
@@ -92,28 +104,38 @@ function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
 
   // Convert to RepPerformance array
   const repPerformances: RepPerformance[] = [];
-  
+
   bdrMap.forEach((data, bdrId) => {
     const totalCalls = data.calls.length;
-    const conversionPercent = data.connected > 0 
-      ? Math.round((data.meetings / data.connected) * 100)
-      : 0;
+    const conversionPercent =
+      data.connected > 0
+        ? Math.round((data.meetings / data.connected) * 100)
+        : 0;
 
     // Calculate quality score based on various factors
     // This is a simplified version - in reality would use AI analysis
-    const positiveSentiment = data.calls.filter(c => c.sentiment === "positive").length;
-    const qualifiedOutcomes = data.calls.filter(c => c.callOutcome === "qualified").length;
-    const discoveryQuality = totalCalls > 0
-      ? Math.round(((positiveSentiment + qualifiedOutcomes) / (totalCalls * 2)) * 100)
-      : 0;
+    const positiveSentiment = data.calls.filter(
+      (c) => c.sentiment === "positive",
+    ).length;
+    const qualifiedOutcomes = data.calls.filter(
+      (c) => c.callOutcome === "qualified",
+    ).length;
+    const discoveryQuality =
+      totalCalls > 0
+        ? Math.round(
+            ((positiveSentiment + qualifiedOutcomes) / (totalCalls * 2)) * 100,
+          )
+        : 0;
 
     // Calculate follow-up score
     const followUpSuccess = data.calls.filter(
-      c => c.callPurpose === "follow-up" && c.callOutcome === "meeting-scheduled"
+      (c) =>
+        c.callPurpose === "follow-up" && c.callOutcome === "meeting-scheduled",
     ).length;
-    const followUpScore = data.followUps > 0
-      ? Math.round((followUpSuccess / data.followUps) * 100)
-      : 0;
+    const followUpScore =
+      data.followUps > 0
+        ? Math.round((followUpSuccess / data.followUps) * 100)
+        : 0;
 
     // Generate AI notes based on performance
     let aiNotes = "Consistent performer";
@@ -143,13 +165,38 @@ function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
   return repPerformances;
 }
 
-export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
+export function RepPerformanceTable({
+  calls,
+  bdrFilter,
+  onBdrFilterChange,
+  timeFilter,
+  onTimeFilterChange,
+}: RepPerformanceTableProps) {
+  // Fetch team members for the filter dropdown
+  const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
+  const utils = api.useUtils();
+
   // Aggregate calls by BDR
   const repPerformanceData = useMemo(() => aggregateCallsByBdr(calls), [calls]);
-  const [teamFilter, setTeamFilter] = useState("all");
-  const [timeFilter, setTimeFilter] = useState("last30");
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [selectedRep, setSelectedRep] = useState<RepPerformance | null>(null);
+
+  // Handle BDR filter change
+  function handleBdrFilterChange(value: string) {
+    if (value === "all") {
+      onBdrFilterChange(undefined);
+      void utils.calls.getCalls.invalidate();
+    } else {
+      onBdrFilterChange(value);
+      void utils.calls.getCalls.invalidate();
+    }
+  }
+
+  // Handle time filter change
+  function handleTimeFilterChange(value: string) {
+    onTimeFilterChange(value as "last7" | "last30" | "last90" | "quarter");
+    void utils.calls.getCalls.invalidate();
+  }
 
   function handleExecuteAI(rep: RepPerformance) {
     setSelectedRep(rep);
@@ -158,53 +205,81 @@ export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
 
   function getActionButtons(rep: RepPerformance) {
     if (rep.aiNotes === "Low question count") {
-      return { 
+      return {
         primary: { text: "Execute AI", isPrimary: true },
-        secondary: { text: "Assign", variant: "ghost" as const }
+        secondary: { text: "Assign", variant: "ghost" as const },
       };
     }
     if (rep.aiNotes === "Missing follow-ups") {
-      return { 
+      return {
         primary: { text: "Execute AI", isPrimary: true },
-        secondary: { text: "Notify", variant: "ghost" as const }
+        secondary: { text: "Notify", variant: "ghost" as const },
       };
     }
     // Consistent performer gets Share button instead
-    return { 
+    return {
       primary: { text: "Share", isPrimary: false },
-      secondary: { text: "Export", variant: "ghost" as const }
+      secondary: { text: "Export", variant: "ghost" as const },
     };
   }
 
   // Build context for the AI workflow dialog based on selected rep
-  const workflowContext: WorkflowContext | undefined = selectedRep ? {
-    currentState: `Rep Performance - ${selectedRep.name}: ${selectedRep.aiNotes}. Call quality: ${selectedRep.discoveryQuality}%, Total calls: ${selectedRep.coldCalls}, Meetings booked: ${selectedRep.meetings}.`,
-    historicalPerformance: [
-      { metric: "Call Quality:", value: `${selectedRep.discoveryQuality}%` },
-      { metric: "Total Calls:", value: String(selectedRep.coldCalls) },
-      { metric: "Meetings Booked:", value: String(selectedRep.meetings) },
-      { metric: "Performance:", value: selectedRep.discoveryQuality >= 80 ? "Excellent" : selectedRep.discoveryQuality >= 70 ? "Good" : "Needs Improvement" }
-    ],
-    executionSteps: selectedRep.aiNotes === "Low question count" ? [
-      "Review discovery question framework with rep",
-      "Provide BANT qualification training",
-      "Set up practice sessions with manager",
-      "Monitor next 5 calls for improvement"
-    ] : selectedRep.aiNotes === "Missing follow-ups" ? [
-      "Set up automated follow-up reminder system",
-      "Create follow-up email templates",
-      "Schedule accountability check-ins",
-      "Track follow-up completion rate"
-    ] : [
-      "Document best practices from this rep",
-      "Create training materials based on approach",
-      "Schedule peer mentoring sessions",
-      "Share success patterns with team"
-    ],
-    workflowSummary: selectedRep.discoveryQuality >= 80 
-      ? `Share ${selectedRep.name}'s best practices with the team. Create training materials based on their successful approach.`
-      : `Execute coaching workflow to improve ${selectedRep.name}'s performance. Focus on ${selectedRep.aiNotes.toLowerCase()}.`
-  } : undefined;
+  const workflowContext: WorkflowContext | undefined = selectedRep
+    ? {
+        currentState: `Rep Performance - ${selectedRep.name}: ${selectedRep.aiNotes}. Call quality: ${selectedRep.discoveryQuality}%, Total calls: ${selectedRep.coldCalls}, Meetings booked: ${selectedRep.meetings}.`,
+        historicalPerformance: [
+          {
+            metric: "Call Quality:",
+            value: `${selectedRep.discoveryQuality}%`,
+          },
+          { metric: "Total Calls:", value: String(selectedRep.coldCalls) },
+          { metric: "Meetings Booked:", value: String(selectedRep.meetings) },
+          {
+            metric: "Performance:",
+            value:
+              selectedRep.discoveryQuality >= 80
+                ? "Excellent"
+                : selectedRep.discoveryQuality >= 70
+                  ? "Good"
+                  : "Needs Improvement",
+          },
+        ],
+        executionSteps:
+          selectedRep.aiNotes === "Low question count"
+            ? [
+                "Review discovery question framework with rep",
+                "Provide BANT qualification training",
+                "Set up practice sessions with manager",
+                "Monitor next 5 calls for improvement",
+              ]
+            : selectedRep.aiNotes === "Missing follow-ups"
+              ? [
+                  "Set up automated follow-up reminder system",
+                  "Create follow-up email templates",
+                  "Schedule accountability check-ins",
+                  "Track follow-up completion rate",
+                ]
+              : [
+                  "Document best practices from this rep",
+                  "Create training materials based on approach",
+                  "Schedule peer mentoring sessions",
+                  "Share success patterns with team",
+                ],
+        workflowSummary:
+          selectedRep.discoveryQuality >= 80
+            ? `Share ${selectedRep.name}'s best practices with the team. Create training materials based on their successful approach.`
+            : `Execute coaching workflow to improve ${selectedRep.name}'s performance. Focus on ${selectedRep.aiNotes.toLowerCase()}.`,
+      }
+    : undefined;
+
+  useEffect(() => {
+    console.log("calls changed");
+    console.log("=".repeat(30));
+    calls.forEach((call) => {
+      console.log(call.bdrId);
+    });
+    console.log("=".repeat(30));
+  }, [calls]);  
 
   return (
     <>
@@ -231,18 +306,23 @@ export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
               Rep Performance
             </h2>
             <div className="flex items-center gap-3">
-              <Select value={teamFilter} onValueChange={setTeamFilter}>
+              <Select
+                value={bdrFilter ?? "all"}
+                onValueChange={handleBdrFilterChange}
+              >
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="All Teams" />
+                  <SelectValue placeholder="All BDRs" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
-                  <SelectItem value="all">All Teams</SelectItem>
-                  <SelectItem value="enterprise">Enterprise</SelectItem>
-                  <SelectItem value="mid-market">Mid-Market</SelectItem>
-                  <SelectItem value="smb">SMB</SelectItem>
+                  <SelectItem value="all">All BDRs</SelectItem>
+                  {teamMembers.map((member) => (
+                    <SelectItem key={member.id} value={member.id}>
+                      {member.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              <Select value={timeFilter} onValueChange={setTimeFilter}>
+              <Select value={timeFilter} onValueChange={handleTimeFilterChange}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Last 30 Days" />
                 </SelectTrigger>
@@ -265,31 +345,31 @@ export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
             <Table>
               <TableHeader>
                 <TableRow className="border-b border-gray-200 bg-gray-50">
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Rep Name
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Cold Calls
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Connected
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Conversion %
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Meetings
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Discovery Quality
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Follow-up Score
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Notes
                   </TableHead>
-                  <TableHead className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  <TableHead className="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -386,4 +466,3 @@ export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
     </>
   );
 }
-

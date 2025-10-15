@@ -18,8 +18,8 @@ export default async function CallsPage() {
   return (
     <>
       <HydrateClient>
-        <RepPerformanceDashboard 
-          calls={callsData.calls}
+        <RepPerformanceDashboard
+          calls={callsData}
           callStats={callStats}
           callInsights={callInsights.insights}
         />
@@ -28,4 +28,3 @@ export default async function CallsPage() {
     </>
   );
 }
-

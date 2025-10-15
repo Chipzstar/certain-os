@@ -5,6 +5,8 @@ import { eq, and, inArray, desc, gte, lte, sql, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalls } from "~/lib/python-client";
 import type { SalesforceData } from "~/server/types";
+import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { logger } from "~/lib/logger";
 
 /**
  * Calls tRPC Router
@@ -32,6 +34,7 @@ export const callsRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       const { bdrId, direction, disposition, callOutcome, callPurpose, startDate, endDate, limit, offset } = input;
+      logger.info(`Getting calls for BDR: ${bdrId}`);
 
       // Build where conditions
       const conditions = [];
@@ -39,26 +42,25 @@ export const callsRouter = createTRPCRouter({
       // Filter by BDR in managed teams
       if (bdrId) {
         // Verify BDR is in manager's team
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (!managedBdrIds.includes(bdrId)) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "You can only view calls for BDRs in your team",
           });
         }
-        
+
         conditions.push(eq(call.bdrId, bdrId));
       } else {
         // Show all calls from managed teams
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (managedBdrIds.length === 0) {
-          return { calls: [], total: 0 };
+          return [];
         }
-        
+
         conditions.push(inArray(call.bdrId, managedBdrIds));
       }
 
@@ -99,20 +101,11 @@ export const callsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // Get total count
-      const [countResult] = await ctx.db
-        .select({ count: sql<number>`count(*)` })
-        .from(call)
-        .where(and(...conditions));
-
-      return {
-        calls: calls.map((c) => ({
-          ...c,
-          keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],
-          salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
-        })),
-        total: countResult?.count ?? 0,
-      };
+      return calls.map((c) => ({
+        ...c,
+        keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],
+        salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
+      }));
     }),
 
   /**
@@ -137,7 +130,6 @@ export const callsRouter = createTRPCRouter({
       const c = callRecord[0]!;
 
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(c.bdrId)) {
@@ -173,7 +165,6 @@ export const callsRouter = createTRPCRouter({
 
       // Filter by BDR in managed teams
       if (bdrId) {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (!managedBdrIds.includes(bdrId)) {
@@ -185,7 +176,6 @@ export const callsRouter = createTRPCRouter({
 
         conditions.push(eq(call.bdrId, bdrId));
       } else {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
@@ -229,7 +219,7 @@ export const callsRouter = createTRPCRouter({
       const inboundCalls = calls.filter((c) => c.direction === "inbound");
       const outboundCalls = calls.filter((c) => c.direction === "outbound");
       const connectedCalls = calls.filter((c) => c.disposition === "connected");
-      
+
       const totalDuration = calls.reduce((sum, c) => sum + (c.duration ?? 0), 0);
       const avgDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
       const connectRate = totalCalls > 0 ? (connectedCalls.length / totalCalls) * 100 : 0;
@@ -289,7 +279,6 @@ export const callsRouter = createTRPCRouter({
     .input(z.object({ bdrId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(input.bdrId)) {
@@ -346,7 +335,6 @@ export const callsRouter = createTRPCRouter({
 
       // Filter by BDR in managed teams
       if (bdrId) {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (!managedBdrIds.includes(bdrId)) {
@@ -358,7 +346,6 @@ export const callsRouter = createTRPCRouter({
 
         conditions.push(eq(callInsight.bdrId, bdrId));
       } else {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
