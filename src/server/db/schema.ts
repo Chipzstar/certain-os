@@ -271,6 +271,17 @@ export const emailConversation = createTable("email_conversation", {
   status: text("status", { enum: ["active", "archived", "snoozed"] }).notNull().default("active"),
   labels: text("labels"), // JSON array of Gmail labels
   
+  // Conversation-level AI analysis (from latest message)
+  latestIntent: text("latestIntent", { 
+    enum: ["interested", "question", "reschedule", "not-interested", "out-of-office"] 
+  }),
+  latestSentiment: text("latestSentiment", { 
+    enum: ["positive", "neutral", "negative"] 
+  }),
+  latestUrgency: text("latestUrgency", { 
+    enum: ["high", "medium", "low"] 
+  }),
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [

@@ -269,13 +269,22 @@ export function EmailThreadsTable({
                           {conversation.messageCount}
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <Badge variant="default">
-                            Unknown
+                          <Badge variant={
+                            conversation.latestIntent === "interested" ? "success" :
+                            conversation.latestIntent === "not-interested" ? "error" :
+                            conversation.latestIntent === "question" ? "warning" :
+                            "default"
+                          }>
+                            {conversation.latestIntent ?? "Unknown"}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <Badge variant="default">
-                            Unknown
+                          <Badge variant={
+                            conversation.latestSentiment === "positive" ? "success" :
+                            conversation.latestSentiment === "negative" ? "error" :
+                            "default"
+                          }>
+                            {conversation.latestSentiment ?? "Unknown"}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-6 py-4">

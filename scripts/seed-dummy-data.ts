@@ -421,6 +421,11 @@ async function seedData() {
           const messageCount = Math.floor(Math.random() * 5) + 2; // 2-6 messages per thread
           const lastMessageAt = randomDate(thirtyDaysAgo, now);
 
+          // Generate conversation-level values (will be set from the last message)
+          const latestIntent = randomElement(intents);
+          const latestSentiment = randomElement(sentiments);
+          const latestUrgency = randomElement(urgencies);
+
           // Create conversation
           await db.insert(schema.emailConversation).values({
             id: conversationId,
@@ -436,6 +441,10 @@ async function seedData() {
             ]),
             status: randomElement(emailStatuses),
             labels: JSON.stringify(["INBOX", "IMPORTANT"]),
+            // Set conversation-level AI analysis fields
+            latestIntent,
+            latestSentiment,
+            latestUrgency,
             createdAt: new Date(lastMessageAt.getTime() - messageCount * 24 * 60 * 60 * 1000),
             updatedAt: new Date(),
           });
@@ -447,6 +456,12 @@ async function seedData() {
             const receivedAt = new Date(conversationStartDate.getTime() + j * 24 * 60 * 60 * 1000);
             const direction: "sent" | "received" = j % 2 === 0 ? "received" : "sent"; // Alternate between received and sent
             const isRead = receivedAt < new Date(now.getTime() - 24 * 60 * 60 * 1000) || direction === "sent"; // Read if older than 1 day or sent
+            const isLastMessage = j === messageCount - 1;
+
+            // For the last message, use the conversation-level values to maintain consistency
+            const messageIntent = isLastMessage ? latestIntent : (direction === "received" ? randomElement(intents) : null);
+            const messageSentiment = isLastMessage ? latestSentiment : randomElement(sentiments);
+            const messageUrgency = isLastMessage ? latestUrgency : randomElement(urgencies);
 
             await db.insert(schema.emailMessage).values({
               id: randomUUID(),
@@ -469,10 +484,10 @@ async function seedData() {
               receivedAt,
               isRead,
               direction,
-              intent: direction === "received" ? randomElement(intents) : null,
+              intent: messageIntent,
               intentConfidence: direction === "received" ? Math.random() * 0.3 + 0.7 : null, // 0.7-1.0
-              sentiment: randomElement(sentiments),
-              urgency: randomElement(urgencies),
+              sentiment: messageSentiment,
+              urgency: messageUrgency,
               createdAt: new Date(),
             });
           }

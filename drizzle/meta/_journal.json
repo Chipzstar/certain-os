@@ -15,6 +15,13 @@
       "when": 1760457401785,
       "tag": "0001_chemical_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1760561656598,
+      "tag": "0002_neat_kitty_pryde",
+      "breakpoints": true
     }
   ]
 }
