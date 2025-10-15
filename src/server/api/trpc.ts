@@ -153,10 +153,10 @@ const managerMiddleware = t.middleware(async ({ ctx, next }) => {
 
   const isManager = managedTeams.length > 0;
 
-  if (!isManager) {
+  if (!isManager && !isAdmin) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "You must be a manager to access this resource",
+      message: "You must be a manager or admin to access this resource",
     });
   }
 
