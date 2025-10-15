@@ -4,6 +4,7 @@ import { emailConversation, emailMessage, emailInsight } from "~/server/db/schem
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
+import type { EmailLabel, EmailParticipant } from "~/server/types";
 
 /**
  * Emails tRPC Router
@@ -38,24 +39,24 @@ export const emailsRouter = createTRPCRouter({
         // Verify BDR is in manager's team
         const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (!managedBdrIds.includes(bdrId)) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "You can only view emails for BDRs in your team",
           });
         }
-        
+
         conditions.push(eq(emailConversation.bdrId, bdrId));
       } else {
         // Show all conversations from managed teams
         const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (managedBdrIds.length === 0) {
           return { conversations: [], total: 0 };
         }
-        
+
         conditions.push(inArray(emailConversation.bdrId, managedBdrIds));
       }
 
@@ -90,8 +91,8 @@ export const emailsRouter = createTRPCRouter({
       return {
         conversations: conversations.map((c) => ({
           ...c,
-          participants: c.participants ? JSON.parse(c.participants) : [],
-          labels: c.labels ? JSON.parse(c.labels) : [],
+          participants: c.participants ? JSON.parse(c.participants) as EmailParticipant[] : [],
+          labels: c.labels ? JSON.parse(c.labels) as EmailLabel[] : [],
         })),
         total: countResult?.count ?? 0,
       };
@@ -138,13 +139,13 @@ export const emailsRouter = createTRPCRouter({
 
       return {
         ...conversation,
-        participants: conversation.participants ? JSON.parse(conversation.participants) : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) : [],
+        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
+        labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
         messages: messages.map((m) => ({
           ...m,
-          to: m.to ? JSON.parse(m.to) : [],
-          cc: m.cc ? JSON.parse(m.cc) : null,
-          bcc: m.bcc ? JSON.parse(m.bcc) : null,
+          to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],
+          cc: m.cc ? JSON.parse(m.cc) as EmailParticipant[] | null : null,
+          bcc: m.bcc ? JSON.parse(m.bcc) as EmailParticipant[] | null : null,
         })),
       };
     }),
@@ -221,9 +222,9 @@ export const emailsRouter = createTRPCRouter({
       return {
         messages: messages.map((m) => ({
           ...m,
-          to: m.to ? JSON.parse(m.to) : [],
-          cc: m.cc ? JSON.parse(m.cc) : null,
-          bcc: m.bcc ? JSON.parse(m.bcc) : null,
+          to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],
+          cc: m.cc ? JSON.parse(m.cc) as EmailParticipant[] | null : null,
+          bcc: m.bcc ? JSON.parse(m.bcc) as EmailParticipant[] | null : null,
         })),
         total: countResult?.count ?? 0,
       };
@@ -236,7 +237,7 @@ export const emailsRouter = createTRPCRouter({
     .input(
       z.object({
         bdrId: z.string().optional(),
-        insightType: z.string().optional(), // 'response_time_slow', 'hot_lead', 'follow_up_needed', etc.
+        insightType: z.enum(["response_time_slow", "engagement_spike", "hot_lead", "follow_up_needed", "competitor_mentioned", "pricing_question", "decision_maker_engaged"]).optional(), // 'response_time_slow', 'hot_lead', 'follow_up_needed', etc.
         severity: z.enum(["info", "warning", "critical"]).optional(),
         actionable: z.boolean().optional(),
         includeDismissed: z.boolean().default(false),
@@ -322,7 +323,7 @@ export const emailsRouter = createTRPCRouter({
       return {
         insights: insights.map((i) => ({
           ...i,
-          metadata: i.metadata ? JSON.parse(i.metadata) : null,
+          metadata: i.metadata ? JSON.parse(i.metadata) as Record<string, string | number | boolean | null> | null : null,
         })),
         total: countResult?.count ?? 0,
       };
@@ -424,7 +425,7 @@ export const emailsRouter = createTRPCRouter({
       // Calculate average response time (simplified - time between received and next sent)
       let totalResponseTime = 0;
       let responseCount = 0;
-      
+
       // Group messages by conversation for response time calculation
       const messagesByConv = new Map<string, typeof emailMessage.$inferSelect[]>();
       for (const msg of messages) {
@@ -436,14 +437,14 @@ export const emailsRouter = createTRPCRouter({
 
       // Calculate response times
       for (const [, convMessages] of messagesByConv) {
-        const sortedMessages = [...convMessages].sort((a, b) => 
+        const sortedMessages = [...convMessages].sort((a, b) =>
           new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime()
         );
 
         for (let i = 0; i < sortedMessages.length - 1; i++) {
           const current = sortedMessages[i]!;
           const next = sortedMessages[i + 1]!;
-          
+
           if (current.direction === "received" && next.direction === "sent") {
             const responseTime = new Date(next.receivedAt).getTime() - new Date(current.receivedAt).getTime();
             totalResponseTime += responseTime;

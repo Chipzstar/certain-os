@@ -4,6 +4,7 @@ import { call } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalls } from "~/lib/python-client";
+import type { SalesforceData } from "~/server/types";
 
 /**
  * Calls tRPC Router
@@ -107,8 +108,8 @@ export const callsRouter = createTRPCRouter({
       return {
         calls: calls.map((c) => ({
           ...c,
-          keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) : [],
-          salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) : null,
+          keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [],
+          salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
         })),
         total: countResult?.count ?? 0,
       };
@@ -148,8 +149,8 @@ export const callsRouter = createTRPCRouter({
 
       return {
         ...c,
-        keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) : [],
-        salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) : null,
+        keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [],
+        salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
       };
     }),
 

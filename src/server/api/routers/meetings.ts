@@ -4,6 +4,7 @@ import { meeting } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalendar } from "~/lib/python-client";
+import type { Attendee, Organizer } from "~/server/types";
 
 /**
  * Meetings tRPC Router
@@ -95,9 +96,9 @@ export const meetingsRouter = createTRPCRouter({
       return {
         meetings: meetings.map((m) => ({
           ...m,
-          attendees: m.attendees ? JSON.parse(m.attendees) : [],
-          organizer: m.organizer ? JSON.parse(m.organizer) : null,
-          aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) : [],
+          attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
+          organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
+          aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
         })),
         total: countResult?.count ?? 0,
       };
@@ -137,9 +138,9 @@ export const meetingsRouter = createTRPCRouter({
 
       return {
         ...m,
-        attendees: m.attendees ? JSON.parse(m.attendees) : [],
-        organizer: m.organizer ? JSON.parse(m.organizer) : null,
-        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) : [],
+        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
+        organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
+        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[]  : [],
       };
     }),
 
