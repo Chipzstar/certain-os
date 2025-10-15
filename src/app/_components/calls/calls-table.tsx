@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import { RiDownloadLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
@@ -21,7 +21,26 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
-import { repPerformanceData, type RepPerformance } from "../constants";
+import { type RouterOutputs } from "~/trpc/react";
+
+type Call = RouterOutputs["calls"]["getCalls"]["calls"][number];
+
+interface RepPerformance {
+  id: string;
+  name: string;
+  avatar: string;
+  coldCalls: number;
+  connected: number;
+  conversionPercent: number;
+  meetings: number;
+  discoveryQuality: number;
+  followUpScore: number;
+  aiNotes: string;
+}
+
+interface RepPerformanceTableProps {
+  calls: Call[];
+}
 
 function getQualityColor(quality: number) {
   if (quality >= 80) return "bg-green-50 text-green-700 border-green-100";
@@ -29,7 +48,104 @@ function getQualityColor(quality: number) {
   return "bg-red-50 text-red-700 border-red-100";
 }
 
-export function RepPerformanceTable() {
+// Helper function to aggregate calls by BDR
+function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
+  const bdrMap = new Map<string, {
+    calls: Call[];
+    connected: number;
+    meetings: number;
+    coldCalls: number;
+    followUps: number;
+  }>();
+
+  // Aggregate call data by BDR
+  calls.forEach((call) => {
+    if (!bdrMap.has(call.bdrId)) {
+      bdrMap.set(call.bdrId, {
+        calls: [],
+        connected: 0,
+        meetings: 0,
+        coldCalls: 0,
+        followUps: 0,
+      });
+    }
+
+    const bdrData = bdrMap.get(call.bdrId)!;
+    bdrData.calls.push(call);
+
+    if (call.disposition === "connected") {
+      bdrData.connected++;
+    }
+
+    if (call.callOutcome === "meeting-scheduled") {
+      bdrData.meetings++;
+    }
+
+    if (call.callPurpose === "cold-call") {
+      bdrData.coldCalls++;
+    }
+
+    if (call.callPurpose === "follow-up") {
+      bdrData.followUps++;
+    }
+  });
+
+  // Convert to RepPerformance array
+  const repPerformances: RepPerformance[] = [];
+  
+  bdrMap.forEach((data, bdrId) => {
+    const totalCalls = data.calls.length;
+    const conversionPercent = data.connected > 0 
+      ? Math.round((data.meetings / data.connected) * 100)
+      : 0;
+
+    // Calculate quality score based on various factors
+    // This is a simplified version - in reality would use AI analysis
+    const positiveSentiment = data.calls.filter(c => c.sentiment === "positive").length;
+    const qualifiedOutcomes = data.calls.filter(c => c.callOutcome === "qualified").length;
+    const discoveryQuality = totalCalls > 0
+      ? Math.round(((positiveSentiment + qualifiedOutcomes) / (totalCalls * 2)) * 100)
+      : 0;
+
+    // Calculate follow-up score
+    const followUpSuccess = data.calls.filter(
+      c => c.callPurpose === "follow-up" && c.callOutcome === "meeting-scheduled"
+    ).length;
+    const followUpScore = data.followUps > 0
+      ? Math.round((followUpSuccess / data.followUps) * 100)
+      : 0;
+
+    // Generate AI notes based on performance
+    let aiNotes = "Consistent performer";
+    if (discoveryQuality < 60) {
+      aiNotes = "Low question count";
+    } else if (followUpScore < 70 && data.followUps > 0) {
+      aiNotes = "Missing follow-ups";
+    }
+
+    // Use placeholder avatar - in real app would come from user data
+    const avatar = `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(repPerformances.length % 3) + 1}.jpg`;
+
+    repPerformances.push({
+      id: bdrId,
+      name: `Rep ${bdrId.slice(0, 8)}`, // Placeholder - would use actual user name
+      avatar,
+      coldCalls: data.coldCalls,
+      connected: data.connected,
+      conversionPercent,
+      meetings: data.meetings,
+      discoveryQuality,
+      followUpScore,
+      aiNotes,
+    });
+  });
+
+  return repPerformances;
+}
+
+export function RepPerformanceTable({ calls }: RepPerformanceTableProps) {
+  // Aggregate calls by BDR
+  const repPerformanceData = useMemo(() => aggregateCallsByBdr(calls), [calls]);
   const [teamFilter, setTeamFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState("last30");
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);

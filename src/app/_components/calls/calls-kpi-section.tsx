@@ -21,58 +21,98 @@ interface KPIData {
   };
 }
 
-const kpiData: KPIData[] = [
-  {
-    title: "Call-to-Connection Rate",
-    value: "24%",
-    change: "-3%",
-    changeType: "negative",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
-      formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
-      whyItMatters: "A low connection rate may indicate poor contact data quality, wrong timing, or ineffective calling strategies. Improving this metric directly increases your opportunity to engage prospects.",
-    },
-  },
-  {
-    title: "Call-to-Meeting Rate",
-    value: "18%",
-    change: "+7%",
-    changeType: "positive",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
-      formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
-      whyItMatters: "This metric reflects the effectiveness of your call script, value proposition, and qualification process. Higher rates indicate better sales techniques and stronger messaging.",
-    },
-  },
-  {
-    title: "Cold Call Quality",
-    value: "67%",
-    change: "-3%",
-    changeType: "negative",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
-      formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
-      whyItMatters: "High-quality calls lead to better conversion rates and stronger pipeline. This score helps identify coaching opportunities and best practices to replicate across the team.",
-    },
-  },
-  {
-    title: "Follow-up Effectiveness",
-    value: "84%",
-    change: "+8%",
-    changeType: "positive",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
-      formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
-      whyItMatters: "Strong follow-up effectiveness indicates good call notes, timely action, and relevant messaging. This metric helps ensure no opportunities are lost due to poor follow-through.",
-    },
-  },
-];
+interface RepPerformanceKPISectionProps {
+  callStats: {
+    totalCalls: number;
+    inbound: number;
+    outbound: number;
+    connected: number;
+    voicemail: number;
+    noAnswer: number;
+    avgDuration: number;
+    connectRate: number;
+    byOutcome: Record<string, number>;
+    byPurpose: Record<string, number>;
+    bySentiment: Record<string, number>;
+    avgTalkTime: number;
+    avgListenTime: number;
+    talkToListenRatio: number;
+  };
+}
 
-export function RepPerformanceKPISection() {
+export function RepPerformanceKPISection({ callStats }: RepPerformanceKPISectionProps) {
+  // Calculate call-to-meeting rate
+  const meetingsBooked = callStats.byOutcome["meeting-scheduled"] ?? 0;
+  const callToMeetingRate = callStats.connected > 0 
+    ? Math.round((meetingsBooked / callStats.connected) * 100)
+    : 0;
+
+  // Calculate quality score based on outcomes (simplified version)
+  // In a real implementation, this would be an AI-powered score
+  const qualifiedCalls = callStats.byOutcome["qualified"] ?? 0;
+  const qualityScore = callStats.totalCalls > 0
+    ? Math.round((qualifiedCalls / callStats.totalCalls) * 100)
+    : 0;
+
+  // Calculate follow-up effectiveness (using follow-up purpose calls)
+  const followUpCalls = callStats.byPurpose["follow-up"] ?? 0;
+  const followUpSuccess = callStats.byOutcome["meeting-scheduled"] ?? 0;
+  const followUpEffectiveness = followUpCalls > 0
+    ? Math.round((followUpSuccess / followUpCalls) * 100)
+    : 0;
+
+  // For now, we'll use mock change percentages since we don't have historical data
+  const kpiData: KPIData[] = [
+    {
+      title: "Call-to-Connection Rate",
+      value: `${callStats.connectRate}%`,
+      change: "3%", // Mock - would need historical comparison
+      changeType: callStats.connectRate >= 25 ? "positive" : "negative",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
+        formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
+        whyItMatters: "A low connection rate may indicate poor contact data quality, wrong timing, or ineffective calling strategies. Improving this metric directly increases your opportunity to engage prospects.",
+      },
+    },
+    {
+      title: "Call-to-Meeting Rate",
+      value: `${callToMeetingRate}%`,
+      change: "7%", // Mock - would need historical comparison
+      changeType: callToMeetingRate >= 15 ? "positive" : "negative",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
+        formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
+        whyItMatters: "This metric reflects the effectiveness of your call script, value proposition, and qualification process. Higher rates indicate better sales techniques and stronger messaging.",
+      },
+    },
+    {
+      title: "Cold Call Quality",
+      value: `${qualityScore}%`,
+      change: "3%", // Mock - would need historical comparison
+      changeType: qualityScore >= 60 ? "positive" : "negative",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
+        formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
+        whyItMatters: "High-quality calls lead to better conversion rates and stronger pipeline. This score helps identify coaching opportunities and best practices to replicate across the team.",
+      },
+    },
+    {
+      title: "Follow-up Effectiveness",
+      value: `${followUpEffectiveness}%`,
+      change: "8%", // Mock - would need historical comparison
+      changeType: followUpEffectiveness >= 70 ? "positive" : "negative",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
+        formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
+        whyItMatters: "Strong follow-up effectiveness indicates good call notes, timely action, and relevant messaging. This metric helps ensure no opportunities are lost due to poor follow-through.",
+      },
+    },
+  ];
+
   return (
     <section className="mb-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">

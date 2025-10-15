@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { call } from "~/server/db/schema";
-import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
+import { call, callInsight, user } from "~/server/db/schema";
+import { eq, and, inArray, desc, gte, lte, sql, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalls } from "~/lib/python-client";
 import type { SalesforceData } from "~/server/types";
@@ -313,6 +313,121 @@ export const callsRouter = createTRPCRouter({
           message: `Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`,
         });
       }
+    }),
+
+  /**
+   * Get call insights for BDM's team
+   */
+  getCallInsights: managerProcedure
+    .input(
+      z.object({
+        bdrId: z.string().optional(),
+        priority: z.enum(["low", "medium", "high", "best-practice"]).optional(),
+        insightType: z.enum([
+          "low_question_count",
+          "missing_follow_up",
+          "high_talk_ratio",
+          "poor_objection_handling",
+          "best_practice",
+          "call_quality_low",
+          "discovery_gap",
+          "next_steps_unclear"
+        ]).optional(),
+        includeDissmissed: z.boolean().default(false),
+        limit: z.number().min(1).max(100).default(50),
+        offset: z.number().min(0).default(0),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const { bdrId, priority, insightType, includeDissmissed, limit, offset } = input;
+
+      // Build where conditions
+      const conditions = [];
+
+      // Filter by BDR in managed teams
+      if (bdrId) {
+        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+        if (!managedBdrIds.includes(bdrId)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You can only view call insights for BDRs in your team",
+          });
+        }
+
+        conditions.push(eq(callInsight.bdrId, bdrId));
+      } else {
+        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+        if (managedBdrIds.length === 0) {
+          return { insights: [], total: 0 };
+        }
+
+        conditions.push(inArray(callInsight.bdrId, managedBdrIds));
+      }
+
+      // Filter by priority
+      if (priority) {
+        conditions.push(eq(callInsight.priority, priority));
+      }
+
+      // Filter by insight type
+      if (insightType) {
+        conditions.push(eq(callInsight.insightType, insightType));
+      }
+
+      // Filter dismissed insights
+      if (!includeDissmissed) {
+        conditions.push(isNull(callInsight.dismissedAt));
+      }
+
+      // Query insights with related call and user data
+      const insights = await ctx.db
+        .select({
+          insight: callInsight,
+          call: call,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
+        .from(callInsight)
+        .leftJoin(call, eq(callInsight.callId, call.id))
+        .leftJoin(user, eq(callInsight.bdrId, user.id))
+        .where(and(...conditions))
+        .orderBy(desc(callInsight.createdAt))
+        .limit(limit)
+        .offset(offset);
+
+      // Get total count
+      const [countResult] = await ctx.db
+        .select({ count: sql<number>`count(*)` })
+        .from(callInsight)
+        .where(and(...conditions));
+
+      return {
+        insights: insights.map((row) => ({
+          ...row.insight,
+          analysisData: row.insight.analysisData ? JSON.parse(row.insight.analysisData) as Array<{
+            type: "critical" | "positive" | "warning";
+            title: string;
+            description: string;
+          }> : [],
+          recommendations: row.insight.recommendations ? JSON.parse(row.insight.recommendations) as string[] : [],
+          metadata: row.insight.metadata ? JSON.parse(row.insight.metadata) as Record<string, unknown> : null,
+          call: row.call ? {
+            ...row.call,
+            keyTopics: row.call.keyTopics ? JSON.parse(row.call.keyTopics) as string[] : [],
+            salesforceData: row.call.salesforceData ? JSON.parse(row.call.salesforceData) as SalesforceData | null : null,
+          } : null,
+          bdr: row.bdr,
+        })),
+        total: countResult?.count ?? 0,
+      };
     }),
 });
 

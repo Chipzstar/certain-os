@@ -349,6 +349,51 @@ export const emailInsight = createTable("email_insight", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
 
+// Call insights (AI-generated)
+export const callInsight = createTable("call_insight", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  insightType: text("insightType", { 
+    enum: [
+      "low_question_count",
+      "missing_follow_up",
+      "high_talk_ratio",
+      "poor_objection_handling",
+      "best_practice",
+      "call_quality_low",
+      "discovery_gap",
+      "next_steps_unclear"
+    ] 
+  }).notNull(),
+  
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  severity: text("severity", { enum: ["info", "warning", "critical"] }).notNull(),
+  priority: text("priority", { enum: ["low", "medium", "high", "best-practice"] }).notNull(),
+  actionable: boolean("actionable").notNull().default(false),
+  
+  // Related call
+  callId: text("callId").notNull().references(() => call.id, { onDelete: "cascade" }),
+  
+  // Detailed analysis data (JSON)
+  analysisData: text("analysisData"), // JSON: [{type, title, description}, ...]
+  recommendations: text("recommendations"), // JSON: string array
+  
+  metadata: text("metadata"), // JSON: additional context (call duration, key metrics, etc.)
+  
+  dismissedAt: timestamp("dismissedAt"),
+  dismissedBy: text("dismissedBy").references(() => user.id),
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+}, (t) => [
+  index("call_insight_bdr_idx").on(t.bdrId),
+  index("call_insight_team_idx").on(t.teamId),
+  index("call_insight_call_idx").on(t.callId),
+  index("call_insight_created_idx").on(t.createdAt),
+]);
+
 // BDR performance metrics (aggregated daily)
 export const performanceMetric = createTable("performance_metric", {
   id: text("id").primaryKey(),
