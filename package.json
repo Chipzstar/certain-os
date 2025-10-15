@@ -20,6 +20,7 @@
     "db:studio:prod": "doppler run -p certain-os -c prd -- drizzle-kit studio",
     "db:drop": "drizzle-kit drop",
     "db:drop:prod": "doppler run -p certain-os -c prd -- drizzle-kit drop",
+    "db:seed": "pnpm with-env tsx scripts/seed-dummy-data.ts",
     "dev": "next dev --turbo",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
     "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",

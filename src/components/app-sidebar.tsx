@@ -16,6 +16,7 @@ import {
   RiShieldUserLine,
   RiLockLine,
   RiTeamLine,
+  RiTestTubeLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { UserMenu } from "~/components/user-menu";
@@ -124,6 +125,11 @@ const adminItems = [
     title: "User Management",
     url: "/admin/users",
     icon: RiShieldUserLine,
+  },
+  {
+    title: "Backend Integration Test",
+    url: "/test/backend-integration",
+    icon: RiTestTubeLine,
   },
 ];
 
