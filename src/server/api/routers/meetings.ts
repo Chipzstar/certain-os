@@ -5,6 +5,7 @@ import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalendar } from "~/lib/python-client";
 import type { Attendee, Organizer } from "~/server/types";
+import { getManagedTeamMemberIds } from "../helpers/team-context";
 
 /**
  * Meetings tRPC Router
@@ -37,26 +38,24 @@ export const meetingsRouter = createTRPCRouter({
       // Filter by BDR in managed teams
       if (bdrId) {
         // Verify BDR is in manager's team
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (!managedBdrIds.includes(bdrId)) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "You can only view meetings for BDRs in your team",
           });
         }
-        
+
         conditions.push(eq(meeting.bdrId, bdrId));
       } else {
         // Show all meetings from managed teams
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-        
+
         if (managedBdrIds.length === 0) {
           return { meetings: [], total: 0 };
         }
-        
+
         conditions.push(inArray(meeting.bdrId, managedBdrIds));
       }
 
@@ -126,7 +125,6 @@ export const meetingsRouter = createTRPCRouter({
       const m = meetingRecord[0]!;
 
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(m.bdrId)) {
@@ -140,7 +138,7 @@ export const meetingsRouter = createTRPCRouter({
         ...m,
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
         organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
-        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[]  : [],
+        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
       };
     }),
 
@@ -163,7 +161,7 @@ export const meetingsRouter = createTRPCRouter({
 
       // Filter by BDR in managed teams
       if (bdrId) {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (!managedBdrIds.includes(bdrId)) {
@@ -175,7 +173,7 @@ export const meetingsRouter = createTRPCRouter({
 
         conditions.push(eq(meeting.bdrId, bdrId));
       } else {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
@@ -242,7 +240,7 @@ export const meetingsRouter = createTRPCRouter({
     .input(z.object({ bdrId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(input.bdrId)) {

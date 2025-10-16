@@ -19,6 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "~/components/ui/pagination";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { ThreadDetailDrawer } from "./thread-detail-drawer";
 
@@ -36,35 +45,6 @@ interface EmailThreadsTableProps {
   onIntentFilterChange: (intent: string | undefined) => void;
 }
 
-function getIntentBadgeVariant(intent?: string): "default" | "success" | "warning" | "error" | "info" {
-  switch (intent) {
-    case "interested":
-      return "success";
-    case "question":
-      return "info";
-    case "reschedule":
-      return "warning";
-    case "not-interested":
-      return "error";
-    case "out-of-office":
-      return "default";
-    default:
-      return "default";
-  }
-}
-
-function getSentimentBadgeVariant(sentiment?: string): "default" | "success" | "warning" | "error" {
-  switch (sentiment) {
-    case "positive":
-      return "success";
-    case "neutral":
-      return "warning";
-    case "negative":
-      return "error";
-    default:
-      return "default";
-  }
-}
 
 function formatTimeAgo(date: Date): string {
   const now = new Date();
@@ -94,6 +74,13 @@ export function EmailThreadsTable({
   
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const ITEMS_PER_PAGE = 10;
+  const totalPages = Math.ceil(conversations.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedConversations = conversations.slice(startIndex, endIndex);
 
   // Handle BDR filter change
   function handleBdrFilterChange(value: string) {
@@ -224,7 +211,7 @@ export function EmailThreadsTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {conversations.length === 0 ? (
+                {paginatedConversations.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="px-6 py-8 text-center">
                       <div className="flex flex-col items-center justify-center">
@@ -236,7 +223,7 @@ export function EmailThreadsTable({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  conversations.map((conversation) => {
+                  paginatedConversations.map((conversation) => {
                     // Get the primary prospect (first participant that's not the BDR)
                     const prospect = conversation.participants?.[0];
                     
@@ -306,6 +293,71 @@ export function EmailThreadsTable({
               </TableBody>
             </Table>
           </div>
+          
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex justify-center p-4">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage > 1) {
+                          setCurrentPage(currentPage - 1);
+                        }
+                      }}
+                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                    />
+                  </PaginationItem>
+                  
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                    if (
+                      page === 1 ||
+                      page === totalPages ||
+                      (page >= currentPage - 1 && page <= currentPage + 1)
+                    ) {
+                      return (
+                        <PaginationItem key={page}>
+                          <PaginationLink
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setCurrentPage(page);
+                            }}
+                            isActive={currentPage === page}
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      );
+                    } else if (page === currentPage - 2 || page === currentPage + 2) {
+                      return (
+                        <PaginationItem key={page}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      );
+                    }
+                    return null;
+                  })}
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage < totalPages) {
+                          setCurrentPage(currentPage + 1);
+                        }
+                      }}
+                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
         </div>
       </section>
     </>
