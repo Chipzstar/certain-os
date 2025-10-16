@@ -72,10 +72,6 @@ export function ThreadDetailDrawer({
     { enabled: !!conversationId && open },
   );
 
-  useEffect(() => {
-    console.log(conversation?.labels);
-  }, [conversation?.labels]);
-
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -117,7 +113,7 @@ export function ThreadDetailDrawer({
                     </div>
                   </div>
                   {conversation.labels && conversation.labels.length > 0 && (
-                    <div key={conversation.id} className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       {conversation.labels.map((label, index) => (
                         <Badge key={index} variant="outline" className="text-xs">
                           {labelize(label)}
@@ -178,9 +174,9 @@ export function ThreadDetailDrawer({
                   </h3>
                   {conversation.messages && conversation.messages.length > 0 ? (
                     <div className="space-y-4">
-                      {conversation.messages.map((message, index) => (
+                      {conversation.messages.map((message) => (
                         <div
-                          key={index}
+                          key={message.id}
                           className={`rounded-lg border p-4 transition-colors ${
                             message.direction === "sent"
                               ? "border-indigo-200 bg-indigo-50/30"

@@ -141,8 +141,8 @@ function transformCompletedMeeting(dbMeeting: DatabaseMeeting): Feedback {
 
   return {
     rep: {
-      name: dbMeeting.organizer?.name ?? "Unknown Rep",
-      avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${Math.floor(Math.random() * 4) + 1}.jpg`,
+      name: dbMeeting.bdr?.name ?? "Unknown Rep",
+      avatar: dbMeeting.bdr?.image ?? 'https://ui-avatars.com/api/?name=' + dbMeeting.bdr?.name,
     },
     company,
     meetingType: dbMeeting.meetingType ? dbMeeting.meetingType.charAt(0).toUpperCase() + dbMeeting.meetingType.slice(1) : "Discovery",
