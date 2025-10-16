@@ -4,11 +4,6 @@ export type Attendee = {
   responseStatus: string;
 };
 
-export type Organizer = {
-  email: string;
-  name: string;
-};
-
 export interface SalesforceData {
   id: number;
   call_uuid: string;
@@ -30,11 +25,6 @@ export interface SalesforceData {
 export interface EmailParticipant {
   email: string;
   name: string;
-}
-
-export interface EmailLabel {
-  name: string;
-  id: string;
 }
 
 export interface MeetingAlert {

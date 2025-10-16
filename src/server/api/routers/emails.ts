@@ -4,7 +4,7 @@ import { emailConversation, emailMessage, emailInsight, user } from "~/server/db
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
-import type { EmailLabel, EmailParticipant } from "~/server/types";
+import type { EmailParticipant } from "~/server/types";
 
 /**
  * Emails tRPC Router
@@ -101,7 +101,7 @@ export const emailsRouter = createTRPCRouter({
         ...conversation,
         bdr,
         participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
+        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
       }));
     }),
 
@@ -147,7 +147,7 @@ export const emailsRouter = createTRPCRouter({
       return {
         ...conversation,
         participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
+        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
         messages: messages.map((m) => ({
           ...m,
           to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],

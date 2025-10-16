@@ -1,6 +1,7 @@
 "use client";
 
 import { RiCloseLine, RiMailLine, RiUserLine, RiTimeLine } from "@remixicon/react";
+import { useEffect } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -10,6 +11,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "~/components/ui/drawer";
+import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
 
 interface ThreadDetailDrawerProps {
@@ -70,6 +72,10 @@ export function ThreadDetailDrawer({
     { enabled: !!conversationId && open },
   );
 
+  useEffect(() => {
+    console.log(conversation?.labels);
+  }, [conversation?.labels]);
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -112,9 +118,9 @@ export function ThreadDetailDrawer({
                   </div>
                   {conversation.labels && conversation.labels.length > 0 && (
                     <div key={conversation.id} className="mt-3 flex flex-wrap gap-2">
-                      {conversation.labels.map((label) => (
-                        <Badge key={label.id} variant="outline" className="text-xs">
-                          {label.name}
+                      {conversation.labels.map((label, index) => (
+                        <Badge key={index} variant="outline" className="text-xs">
+                          {labelize(label)}
                         </Badge>
                       ))}
                     </div>
@@ -172,9 +178,9 @@ export function ThreadDetailDrawer({
                   </h3>
                   {conversation.messages && conversation.messages.length > 0 ? (
                     <div className="space-y-4">
-                      {conversation.messages.map((message) => (
+                      {conversation.messages.map((message, index) => (
                         <div
-                          key={message.id}
+                          key={index}
                           className={`rounded-lg border p-4 transition-colors ${
                             message.direction === "sent"
                               ? "border-indigo-200 bg-indigo-50/30"

@@ -1,11 +1,11 @@
-import { z } from "zod";
-import { createTRPCRouter, managerProcedure } from "../trpc";
-import { meeting, user } from "~/server/db/schema";
-import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
-import type { Attendee, Organizer, MeetingAlert, SuggestedAction } from "~/server/types";
+import { meeting, user } from "~/server/db/schema";
+import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { createTRPCRouter, managerProcedure } from "../trpc";
 
 /**
  * Meetings tRPC Router
@@ -139,7 +139,6 @@ export const meetingsRouter = createTRPCRouter({
       return {
         ...m,
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
-        organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
         aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
         alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
         suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
