@@ -11,12 +11,11 @@ import {
   RiRobotLine,
   RiPlugLine,
   RiShieldLine,
-  RiArrowDownSLine,
   RiShieldUserLine,
   RiLockLine,
   RiTeamLine,
   RiMailLine,
-  RiVideoLine,
+  RiVidiconLine,
   RiPhoneLine,
 } from "@remixicon/react";
 import Image from "next/image";
@@ -33,17 +32,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from "~/components/ui/sidebar";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
 import {
   Tooltip,
   TooltipContent,
@@ -73,18 +64,24 @@ const mainNavItems = [
     adminOnly: true,
     hidden: true,
   },
-];
-
-const meetingsItems = [
-  { title: "Insights", url: "/meetings", adminOnly: false },
-];
-
-const callsItems = [
-  { title: "Insights", url: "/calls", adminOnly: false },
-];
-
-const emailsItems = [
-  { title: "Follow-ups", url: "/emails", adminOnly: false },
+  {
+    title: "Meetings",
+    url: "/meetings",
+    icon: RiVidiconLine,
+    adminOnly: false,
+  },
+  {
+    title: "Calls",
+    url: "/calls",
+    icon: RiPhoneLine,
+    adminOnly: false,
+  },
+  {
+    title: "Emails",
+    url: "/emails",
+    icon: RiMailLine,
+    adminOnly: false,
+  },
 ];
 
 const additionalNavItems = [
@@ -143,35 +140,8 @@ const adminItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar, setOpen } = useSidebar();
+  const { state, toggleSidebar } = useSidebar();
   const { data: session } = useSession();
-  const isMeetingsActive = ["/meetings"].includes(pathname);
-
-  const isCallsActive = ["/calls"].includes(pathname);
-
-  const isEmailsActive = [
-    "/emails",
-    "/follow-ups",
-  ].includes(pathname);
-
-  const handleMeetingsClick = () => {
-    if (state === "collapsed") {
-      setOpen(true);
-    }
-  };
-
-  const handleCallsClick = () => {
-    if (state === "collapsed") {
-      setOpen(true);
-    }
-  };
-
-  const handleEmailsClick = () => {
-    if (state === "collapsed") {
-      setOpen(true);
-    }
-  };
-
   const isAdmin = session?.user?.role === "admin";
 
   return (
@@ -234,7 +204,7 @@ export function AppSidebar() {
                         </>
                       ) : (
                         <Link href={item.url}>
-                          <item.icon className="h-4 w-4" />
+                          <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
                           <span>{item.title}</span>
                         </Link>
                       )}
@@ -249,210 +219,6 @@ export function AppSidebar() {
               </SidebarMenuItem>
             );
           })}
-
-          {/* Meetings Collapsible */}
-          <Collapsible
-            defaultOpen={isMeetingsActive}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      className="h-10 gap-x-3 text-sm font-medium text-gray-600"
-                      onClick={handleMeetingsClick}
-                    >
-                      <RiVideoLine className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                      <span>Meetings</span>
-                      <RiArrowDownSLine className="ml-auto h-4 w-4 text-gray-400 transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                </TooltipTrigger>
-                {state === "collapsed" && (
-                  <TooltipContent side="right">
-                    <p>Meetings</p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-              <CollapsibleContent>
-                <SidebarMenuSub className="mt-1 ml-7 gap-0.5">
-                  {meetingsItems.map((item) => {
-                    const isRestricted = item.adminOnly && !isAdmin;
-                    return (
-                      <SidebarMenuSubItem key={item.title}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <SidebarMenuSubButton
-                              asChild={!isRestricted}
-                              isActive={pathname === item.url}
-                              className={cn(
-                                "h-8 text-sm font-medium text-gray-500",
-                                isRestricted && "cursor-not-allowed opacity-50"
-                              )}
-                              aria-disabled={isRestricted}
-                            >
-                              {isRestricted ? (
-                                <>
-                                  <RiLockLine className="h-4 w-4" />
-                                  <span>{item.title}</span>
-                                </>
-                              ) : (
-                                <Link href={item.url}>
-                                  <span>{item.title}</span>
-                                </Link>
-                              )}
-                            </SidebarMenuSubButton>
-                          </TooltipTrigger>
-                          {state === "collapsed" && isRestricted && (
-                            <TooltipContent side="right">
-                              <p>Coming Soon</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </SidebarMenuSubItem>
-                    );
-                  })}
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
-
-          {/* Calls Collapsible */}
-          <Collapsible
-            defaultOpen={isCallsActive}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      className="h-10 gap-x-3 text-sm font-medium text-gray-600"
-                      onClick={handleCallsClick}
-                    >
-                      <RiPhoneLine className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                      <span>Calls</span>
-                      <RiArrowDownSLine className="ml-auto h-4 w-4 text-gray-400 transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                </TooltipTrigger>
-                {state === "collapsed" && (
-                  <TooltipContent side="right">
-                    <p>Calls</p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-              <CollapsibleContent>
-                <SidebarMenuSub className="mt-1 ml-7 gap-0.5">
-                  {callsItems.map((item) => {
-                    const isRestricted = item.adminOnly && !isAdmin;
-                    return (
-                      <SidebarMenuSubItem key={item.title}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <SidebarMenuSubButton
-                              asChild={!isRestricted}
-                              isActive={pathname === item.url}
-                              className={cn(
-                                "h-8 text-sm font-medium text-gray-500",
-                                isRestricted && "cursor-not-allowed opacity-50"
-                              )}
-                              aria-disabled={isRestricted}
-                            >
-                              {isRestricted ? (
-                                <>
-                                  <RiLockLine className="h-4 w-4" />
-                                  <span>{item.title}</span>
-                                </>
-                              ) : (
-                                <Link href={item.url}>
-                                  <span>{item.title}</span>
-                                </Link>
-                              )}
-                            </SidebarMenuSubButton>
-                          </TooltipTrigger>
-                          {state === "collapsed" && isRestricted && (
-                            <TooltipContent side="right">
-                              <p>Coming Soon</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </SidebarMenuSubItem>
-                    );
-                  })}
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
-
-          {/* Emails Collapsible */}
-          <Collapsible
-            defaultOpen={isEmailsActive}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      className="h-10 gap-x-3 text-sm font-medium text-gray-600"
-                      onClick={handleEmailsClick}
-                    >
-                      <RiMailLine className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                      <span>Emails</span>
-                      <RiArrowDownSLine className="ml-auto h-4 w-4 text-gray-400 transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                </TooltipTrigger>
-                {state === "collapsed" && (
-                  <TooltipContent side="right">
-                    <p>Emails</p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-              <CollapsibleContent>
-                <SidebarMenuSub className="mt-1 ml-7 gap-0.5">
-                  {emailsItems.map((item) => {
-                    const isRestricted = item.adminOnly && !isAdmin;
-                    return (
-                      <SidebarMenuSubItem key={item.title}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <SidebarMenuSubButton
-                              asChild={!isRestricted}
-                              isActive={pathname === item.url}
-                              className={cn(
-                                "h-8 text-sm font-medium text-gray-500",
-                                isRestricted && "cursor-not-allowed opacity-50"
-                              )}
-                              aria-disabled={isRestricted}
-                            >
-                              {isRestricted ? (
-                                <>
-                                  <RiLockLine className="h-4 w-4" />
-                                  <span>{item.title}</span>
-                                </>
-                              ) : (
-                                <Link href={item.url}>
-                                  <span>{item.title}</span>
-                                </Link>
-                              )}
-                            </SidebarMenuSubButton>
-                          </TooltipTrigger>
-                          {state === "collapsed" && isRestricted && (
-                            <TooltipContent side="right">
-                              <p>Coming Soon</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </SidebarMenuSubItem>
-                    );
-                  })}
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
 
           {additionalNavItems.filter(item => !item.hidden).map((item) => {
             const isRestricted = item.adminOnly && !isAdmin;

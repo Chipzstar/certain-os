@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
   AICallInsightsSection,
@@ -28,6 +29,7 @@ export function RepPerformanceDashboard({
   const [timeFilter, setTimeFilter] = useState<
     "last7" | "last30" | "last90" | "quarter"
   >("last30");
+  const [showInsights, setShowInsights] = useState(false);
 
   // Calculate date range based on time filter
   const dateRange = useMemo(() => {
@@ -108,18 +110,27 @@ export function RepPerformanceDashboard({
     <main className="relative min-h-screen w-full p-8">
       <RepPerformanceKPISection callStats={callStats} />
 
-      <div className="mb-8 flex items-center justify-end">
+      <div className="mb-8 flex items-center justify-end gap-3">
+        <Button 
+          variant={showInsights ? "default" : "outline"}
+          onClick={() => setShowInsights(!showInsights)}
+        >
+          {showInsights ? "View Performance" : "View Insights"}
+        </Button>
         <GenerateReportDialog context="home" />
       </div>
 
-      <RepPerformanceTable
-        calls={callsData}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
-        timeFilter={timeFilter}
-        onTimeFilterChange={setTimeFilter}
-      />
-      <AICallInsightsSection insights={callInsightsData.insights} />
+      {showInsights ? (
+        <AICallInsightsSection insights={callInsightsData.insights} />
+      ) : (
+        <RepPerformanceTable
+          calls={callsData}
+          bdrFilter={bdrFilter}
+          onBdrFilterChange={setBdrFilter}
+          timeFilter={timeFilter}
+          onTimeFilterChange={setTimeFilter}
+        />
+      )}
     </main>
   );
 }

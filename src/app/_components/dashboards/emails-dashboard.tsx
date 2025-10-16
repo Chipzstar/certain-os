@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
   EmailsKPISection,
@@ -29,6 +30,7 @@ export function EmailsDashboard({
     "last7" | "last30" | "last90" | "quarter"
   >("last30");
   const [intentFilter, setIntentFilter] = useState<string | undefined>(undefined);
+  const [showInsights, setShowInsights] = useState(false);
 
   // Calculate date range based on time filter
   const dateRange = useMemo(() => {
@@ -111,20 +113,29 @@ export function EmailsDashboard({
     <main className="relative min-h-screen w-full p-8">
       <EmailsKPISection emailStats={emailStats} />
 
-      <div className="mb-8 flex items-center justify-end">
+      <div className="mb-8 flex items-center justify-end gap-3">
+        <Button 
+          variant={showInsights ? "default" : "outline"}
+          onClick={() => setShowInsights(!showInsights)}
+        >
+          {showInsights ? "View Threads" : "View Insights"}
+        </Button>
         <GenerateReportDialog context="home" />
       </div>
 
-      <EmailThreadsTable
-        conversations={conversationsData.conversations}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
-        timeFilter={timeFilter}
-        onTimeFilterChange={setTimeFilter}
-        intentFilter={intentFilter}
-        onIntentFilterChange={setIntentFilter}
-      />
-      <AIEmailInsightsSection insights={emailInsightsData.insights} />
+      {showInsights ? (
+        <AIEmailInsightsSection insights={emailInsightsData.insights} />
+      ) : (
+        <EmailThreadsTable
+          conversations={conversationsData.conversations}
+          bdrFilter={bdrFilter}
+          onBdrFilterChange={setBdrFilter}
+          timeFilter={timeFilter}
+          onTimeFilterChange={setTimeFilter}
+          intentFilter={intentFilter}
+          onIntentFilterChange={setIntentFilter}
+        />
+      )}
     </main>
   );
 }
