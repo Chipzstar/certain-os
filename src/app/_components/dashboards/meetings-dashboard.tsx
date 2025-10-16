@@ -11,7 +11,7 @@ import { Button } from "~/components/ui/button";
 
 import { type RouterOutputs } from "~/trpc/react";
 
-type Meetings = RouterOutputs["meetings"]["getMeetings"]["meetings"];
+type Meetings = RouterOutputs["meetings"]["getMeetings"];
 type MeetingStats = RouterOutputs["meetings"]["getMeetingStats"];
 
 interface MeetingsDashboardProps {

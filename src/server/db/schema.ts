@@ -166,6 +166,12 @@ export const meeting = createTable("meeting", {
   aiActionItems: text("aiActionItems"), // JSON array
   sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
   
+  // New meeting tracking fields
+  booked: timestamp("booked"), // When the meeting was originally booked/scheduled
+  alerts: text("alerts"), // JSON array: [{type, severity, message, createdAt}]
+  probability: real("probability").default(50), // Show-up probability (0-100)
+  suggestedActions: text("suggestedActions"), // JSON array: [{action, priority, dueDate?}]
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -173,6 +179,8 @@ export const meeting = createTable("meeting", {
   index("meeting_team_idx").on(t.teamId),
   index("meeting_external_idx").on(t.externalId),
   index("meeting_start_time_idx").on(t.startTime),
+  index("meeting_booked_idx").on(t.booked),
+  index("meeting_probability_idx").on(t.probability),
 ]);
 
 // Meeting feedback (discovery calls, demos, etc.)

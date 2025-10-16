@@ -36,3 +36,16 @@ export interface EmailLabel {
   name: string;
   id: string;
 }
+
+export interface MeetingAlert {
+  type: string;
+  severity: "info" | "warning" | "critical";
+  message: string;
+  createdAt: Date;
+}
+
+export interface SuggestedAction {
+  action: string;
+  priority: "low" | "medium" | "high";
+  dueDate?: Date;
+}

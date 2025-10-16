@@ -44,7 +44,7 @@ export default async function MeetingsPage() {
     <>
       <HydrateClient>
         <MeetingsDashboard 
-          meetings={meetingsData.meetings}
+          meetings={meetingsData}
           meetingStats={meetingStats}
         />
       </HydrateClient>

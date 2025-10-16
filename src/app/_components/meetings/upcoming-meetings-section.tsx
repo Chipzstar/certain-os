@@ -41,22 +41,9 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "~/components/ui/pagination";
+import type { RouterOutputs } from "~/trpc/react";
 
-interface DatabaseMeeting {
-  id: string;
-  title: string;
-  startTime: Date;
-  endTime: Date;
-  status: "scheduled" | "completed" | "cancelled" | "no-show";
-  meetingType: "discovery" | "demo" | "follow-up" | "check-in" | null;
-  bdrId: string;
-  attendees: Array<{ email: string; name: string; responseStatus: string }>;
-  organizer: { email: string; name: string } | null;
-  aiActionItems: string[];
-  sentiment: "positive" | "neutral" | "negative" | null;
-  location: string | null;
-  meetingLink: string | null;
-}
+type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
 interface Meeting {
   rep: {
@@ -71,6 +58,10 @@ interface Meeting {
   participants: string;
   location: string;
   aiRecommendations: string[];
+  booked: Date | null;
+  alerts: Array<{ type: string; severity: "info" | "warning" | "critical"; message: string; createdAt: Date }>;
+  probability: number | null;
+  suggestedActions: Array<{ action: string; priority: "low" | "medium" | "high"; dueDate?: Date }>;
 }
 
 interface UpcomingMeetingsSectionProps {
@@ -116,13 +107,9 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
     uiStatus = "pending"; // For completed, no-show, etc.
   }
 
-  // Generate show probability based on status and sentiment
-  let showProbability = "50%";
-  if (dbMeeting.status === "scheduled") {
-    if (dbMeeting.sentiment === "positive") showProbability = "92%";
-    else if (dbMeeting.sentiment === "neutral") showProbability = "78%";
-    else showProbability = "65%";
-  } else if (dbMeeting.status === "cancelled") {
+  // Use database probability if available, otherwise generate based on status and sentiment
+  let showProbability = `${dbMeeting.probability}%`;
+  if (dbMeeting.status === "cancelled") {
     showProbability = "0%";
   }
 
@@ -153,6 +140,10 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
     participants,
     location: (dbMeeting.location ?? dbMeeting.meetingLink) ?? "Virtual Meeting",
     aiRecommendations,
+    booked: dbMeeting.booked,
+    alerts: dbMeeting.alerts,
+    probability: dbMeeting.probability,
+    suggestedActions: dbMeeting.suggestedActions,
   };
 }
 
@@ -196,7 +187,7 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
       { metric: "Show Probability:", value: selectedMeeting.showProbability },
       { metric: "Status:", value: statusConfig[selectedMeeting.status].label },
       { metric: "Meeting Type:", value: selectedMeeting.meetingType },
-      { metric: "AI Recommendations:", value: `${selectedMeeting.aiRecommendations.length} actions` }
+      { metric: "Suggested Actions:", value: String(selectedMeeting.suggestedActions.length) }
     ],
     executionSteps: selectedMeeting.aiRecommendations.slice(0, 3).concat(
       selectedMeeting.aiRecommendations.length > 3 
@@ -274,10 +265,16 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                     Account
                   </th>
                   <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Meeting Type
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     Time
                   </th>
                   <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     Status
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Alerts
                   </th>
                 </tr>
               </thead>
@@ -303,17 +300,30 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                         </div>
                       </td>
                       <td className="py-4 text-gray-700">{meeting.account}</td>
+                      <td className="py-4 text-gray-700">{meeting.meetingType}</td>
                       <td className="py-4 text-gray-700">{meeting.time}</td>
                       <td className="py-4">
                         <Badge variant={statusConfig[meeting.status].variant}>
                           {statusConfig[meeting.status].label}
                         </Badge>
                       </td>
+                      <td className="py-4">
+                        {meeting.alerts.length > 0 ? (
+                          <div className="flex items-center gap-1">
+                            <div className="h-2 w-2 rounded-full bg-red-500"></div>
+                            <span className="text-xs text-red-600 font-medium">
+                              {meeting.alerts.length} alert{meeting.alerts.length > 1 ? 's' : ''}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">No alerts</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-gray-500">
+                    <td colSpan={5} className="py-8 text-center text-gray-500">
                       No upcoming meetings found
                     </td>
                   </tr>
@@ -458,33 +468,107 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                           {selectedMeeting.location}
                         </p>
                       </div>
-                    </div>
-                  </div>
-
-                  {/* AI Recommendations */}
-                  <div>
-                    <div className="mb-4 flex items-center gap-2">
-                      <RiLightbulbLine className="h-5 w-5 text-indigo-600" />
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Recommendations
-                      </h3>
-                    </div>
-                    <div className="space-y-3">
-                      {selectedMeeting.aiRecommendations.map(
-                        (recommendation, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-start gap-3 rounded-lg bg-indigo-50 p-4"
-                          >
-                            <RiLightbulbLine className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-600" />
-                            <p className="text-sm text-gray-700">
-                              {recommendation}
-                            </p>
-                          </div>
-                        ),
+                      {selectedMeeting.booked && (
+                        <div>
+                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Booked
+                          </p>
+                          <p className="text-sm text-gray-900">
+                            {selectedMeeting.booked.toLocaleString()}
+                          </p>
+                        </div>
                       )}
                     </div>
                   </div>
+
+                  {/* Alerts */}
+                  {selectedMeeting.alerts.length > 0 && (
+                    <div>
+                      <div className="mb-4 flex items-center gap-2">
+                        <RiBellLine className="h-5 w-5 text-red-600" />
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Alerts
+                        </h3>
+                      </div>
+                      <div className="space-y-3">
+                        {selectedMeeting.alerts.map((alert, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex items-start gap-3 rounded-lg p-4 ${
+                              alert.severity === "critical" 
+                                ? "bg-red-50 border border-red-200" 
+                                : alert.severity === "warning"
+                                ? "bg-yellow-50 border border-yellow-200"
+                                : "bg-blue-50 border border-blue-200"
+                            }`}
+                          >
+                            <div className={`h-2 w-2 rounded-full mt-2 flex-shrink-0 ${
+                              alert.severity === "critical" 
+                                ? "bg-red-500" 
+                                : alert.severity === "warning"
+                                ? "bg-yellow-500"
+                                : "bg-blue-500"
+                            }`}></div>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                {alert.type}
+                              </p>
+                              <p className="text-sm text-gray-700 mt-1">
+                                {alert.message}
+                              </p>
+                              <p className="text-xs text-gray-500 mt-1">
+                                {new Date(alert.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Suggested Actions */}
+                  {selectedMeeting.suggestedActions.length > 0 && (
+                    <div>
+                      <div className="mb-4 flex items-center gap-2">
+                        <RiMagicLine className="h-5 w-5 text-purple-600" />
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Suggested Actions
+                        </h3>
+                      </div>
+                      <div className="space-y-3">
+                        {selectedMeeting.suggestedActions.map((action, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex items-start gap-3 rounded-lg p-4 ${
+                              action.priority === "high" 
+                                ? "bg-purple-50 border border-purple-200" 
+                                : action.priority === "medium"
+                                ? "bg-indigo-50 border border-indigo-200"
+                                : "bg-gray-50 border border-gray-200"
+                            }`}
+                          >
+                            <div className={`h-2 w-2 rounded-full mt-2 flex-shrink-0 ${
+                              action.priority === "high" 
+                                ? "bg-purple-500" 
+                                : action.priority === "medium"
+                                ? "bg-indigo-500"
+                                : "bg-gray-500"
+                            }`}></div>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                {action.action}
+                              </p>
+                              {action.dueDate && (
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Due: {new Date(action.dueDate).toLocaleString()}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

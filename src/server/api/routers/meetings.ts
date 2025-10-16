@@ -4,7 +4,7 @@ import { meeting } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalendar } from "~/lib/python-client";
-import type { Attendee, Organizer } from "~/server/types";
+import type { Attendee, Organizer, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 
 /**
@@ -53,7 +53,7 @@ export const meetingsRouter = createTRPCRouter({
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
-          return { meetings: [], total: 0 };
+          return [];
         }
 
         conditions.push(inArray(meeting.bdrId, managedBdrIds));
@@ -86,21 +86,14 @@ export const meetingsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // Get total count
-      const [countResult] = await ctx.db
-        .select({ count: sql<number>`count(*)` })
-        .from(meeting)
-        .where(and(...conditions));
-
-      return {
-        meetings: meetings.map((m) => ({
+      return meetings.map((m) => ({
           ...m,
           attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
           organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
           aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
-        })),
-        total: countResult?.count ?? 0,
-      };
+          alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
+          suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+        }))
     }),
 
   /**
@@ -139,6 +132,8 @@ export const meetingsRouter = createTRPCRouter({
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
         organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
         aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
+        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
+        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
       };
     }),
 
@@ -231,6 +226,75 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       return stats;
+    }),
+
+  /**
+   * Update meeting fields including new tracking fields
+   */
+  updateMeeting: managerProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        booked: z.date().optional(),
+        alerts: z.array(z.object({
+          type: z.string(),
+          severity: z.enum(["info", "warning", "critical"]),
+          message: z.string(),
+          createdAt: z.date(),
+        })).optional(),
+        probability: z.number().min(0).max(100).optional(),
+        suggestedActions: z.array(z.object({
+          action: z.string(),
+          priority: z.enum(["low", "medium", "high"]),
+          dueDate: z.date().optional(),
+        })).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { id, booked, alerts, probability, suggestedActions } = input;
+
+      // Verify meeting exists and BDR is in manager's team
+      const existingMeeting = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, id))
+        .limit(1);
+
+      if (existingMeeting.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Meeting not found",
+        });
+      }
+
+      const m = existingMeeting[0]!;
+      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(m.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only update meetings for BDRs in your team",
+        });
+      }
+
+      // Prepare update data
+      const updateData: Partial<typeof meeting.$inferSelect> = {};
+      if (booked !== undefined) updateData.booked = booked;
+      if (alerts !== undefined) updateData.alerts = JSON.stringify(alerts);
+      if (probability !== undefined) updateData.probability = probability;
+      if (suggestedActions !== undefined) updateData.suggestedActions = JSON.stringify(suggestedActions);
+
+      // Update the meeting
+      await ctx.db
+        .update(meeting)
+        .set({
+          ...updateData,
+          updatedAt: new Date(),
+        })
+        .where(eq(meeting.id, id));
+
+      return { success: true };
     }),
 
   /**
