@@ -14,7 +14,7 @@ interface TeamsHeaderSectionProps {
   totalMembers: number;
   activeMembers: number;
   pendingInvites: number;
-  onInviteMember?: (email: string, role: string) => Promise<void>;
+  onInviteMember?: () => void;
 }
 
 export function TeamsHeaderSection({
@@ -28,6 +28,14 @@ export function TeamsHeaderSection({
   function handleExport() {
     console.log("Exporting team data...");
     // TODO: Implement export functionality
+  }
+
+  function handleInviteClick() {
+    if (onInviteMember) {
+      onInviteMember();
+    } else {
+      setInviteDialogOpen(true);
+    }
   }
 
   return (
@@ -50,7 +58,7 @@ export function TeamsHeaderSection({
               Export
             </Button>
             <Button
-              onClick={() => setInviteDialogOpen(true)}
+              onClick={handleInviteClick}
               className="bg-indigo-600 text-white hover:bg-indigo-700"
             >
               <RiUserLine className="mr-2 h-4 w-4" />
@@ -122,7 +130,6 @@ export function TeamsHeaderSection({
       <InviteMemberDialog
         open={inviteDialogOpen}
         onOpenChange={setInviteDialogOpen}
-        onInvite={onInviteMember}
       />
     </>
   );

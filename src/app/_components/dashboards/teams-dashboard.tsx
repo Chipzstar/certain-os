@@ -1,6 +1,9 @@
 "use client";
 
 import { TeamMembersTable, TeamsHeaderSection } from "../teams";
+import { InviteMemberDialog } from "../teams/invite-member-dialog";
+import { api } from "~/trpc/react";
+import { useState } from "react";
 
 interface TeamMember {
   id: string;
@@ -14,14 +17,23 @@ interface TeamsDashboardProps {
 }
 
 export function TeamsDashboard({ members }: TeamsDashboardProps) {
-  const activeMembers = members.length; // All returned members are active
-  const pendingInvites = 0; // TODO: Add pending invites when invite functionality is implemented
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
+  
+  // Fetch invites data
+  const { data: invites = [], refetch: refetchInvites } = api.invites.getInvites.useQuery({
+    status: "pending",
+    limit: 100,
+  });
 
-  async function handleInviteMember(email: string, role: string) {
-    // TODO: Implement actual invite API call
-    console.log("Inviting member:", email, role);
-    // For now, just show a placeholder message
-    alert("Invite functionality will be implemented soon!");
+  const activeMembers = members.length; // All returned members are active
+  const pendingInvites = invites.filter(invite => invite.status === "pending" && !invite.isExpired).length;
+
+  function handleInviteMember() {
+    setShowInviteDialog(true);
+  }
+
+  function handleInviteSuccess() {
+    refetchInvites();
   }
 
   function handleRemoveMember(memberId: string) {
@@ -54,8 +66,15 @@ export function TeamsDashboard({ members }: TeamsDashboardProps) {
 
       <TeamMembersTable
         members={members}
+        invites={invites}
         onRemoveMember={handleRemoveMember}
         onResendInvite={handleResendInvite}
+      />
+
+      <InviteMemberDialog
+        open={showInviteDialog}
+        onOpenChange={setShowInviteDialog}
+        onInviteSuccess={handleInviteSuccess}
       />
     </main>
   );

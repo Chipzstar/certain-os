@@ -5,12 +5,24 @@ import {
   RiRefreshLine,
   RiArrowRightUpLine,
   RiTimeLine,
+  RiMailLine,
+  RiLink,
+  RiCloseLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
+import { api } from "~/trpc/react";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import { formatDistanceToNow } from "date-fns";
 
 interface TeamMember {
   id: string;
@@ -19,8 +31,22 @@ interface TeamMember {
   image: string | null;
 }
 
+interface TeamInvite {
+  id: string;
+  email: string;
+  status: "pending" | "accepted" | "rejected";
+  expiresAt: Date;
+  createdAt: Date;
+  invitedBy: {
+    name: string;
+    email: string;
+  };
+  isExpired: boolean;
+}
+
 interface TeamMembersTableProps {
   members: TeamMember[];
+  invites?: TeamInvite[];
   onRemoveMember?: (memberId: string) => void;
   onResendInvite?: (memberId: string) => void;
 }
@@ -174,18 +200,68 @@ function getAvatarColor(index: number): string {
   ];
 
   const colorIndex = index % colors.length;
-  console.log("Color index:", colorIndex);
 
   return colors[colorIndex] ?? colors[0]!;
 }
 
 export function TeamMembersTable({
   members,
+  invites = [],
   onRemoveMember: _onRemoveMember,
   onResendInvite: _onResendInvite,
 }: TeamMembersTableProps) {
   const [detailView, setDetailView] = useState<string | null>(null);
   const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
+
+  const utils = api.useUtils();
+  
+  const resendInviteMutation = api.invites.resendInvite.useMutation({
+    onSuccess: () => {
+      toast.success("Invite resent successfully!");
+      void utils.invites.getInvites.invalidate();
+    },
+    onError: (error) => {
+      toast.error("Failed to resend invite", {
+        description: error.message,
+      });
+    },
+  });
+
+  const copyInviteLinkMutation = api.invites.copyInviteLink.useQuery(
+    { inviteId: "" },
+    { enabled: false }
+  );
+
+  const cancelInviteMutation = api.invites.cancelInvite.useMutation({
+    onSuccess: () => {
+      toast.success("Invite cancelled");
+      void utils.invites.getInvites.invalidate();
+    },
+    onError: (error) => {
+      toast.error("Failed to cancel invite", {
+        description: error.message,
+      });
+    },
+  });
+
+  async function handleResendInvite(inviteId: string) {
+    resendInviteMutation.mutate({ inviteId });
+  }
+
+  async function handleCopyInviteLink(inviteId: string) {
+    try {
+      const result = await utils.invites.copyInviteLink.fetch({ inviteId });
+      await navigator.clipboard.writeText(result.inviteLink);
+      toast.success("Invite link copied to clipboard!");
+    } catch (error) {
+      toast.error("Failed to copy invite link");
+      console.error(error);
+    }
+  }
+
+  async function handleCancelInvite(inviteId: string) {
+    cancelInviteMutation.mutate({ inviteId });
+  }
 
   function handleFlipCard(memberId: string) {
     // Placeholder for future flip functionality
@@ -208,7 +284,131 @@ export function TeamMembersTable({
     });
   }
 
-  if (members.length === 0) {
+  function getInviteStatusBadge(invite: TeamInvite) {
+    if (invite.isExpired) {
+      return (
+        <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+          Expired
+        </Badge>
+      );
+    }
+    
+    switch (invite.status) {
+      case "pending":
+        return (
+          <Badge variant="outline" className="border-yellow-200 bg-yellow-50 text-yellow-700">
+            Pending
+          </Badge>
+        );
+      case "accepted":
+        return (
+          <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+            Accepted
+          </Badge>
+        );
+      case "rejected":
+        return (
+          <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+            Rejected
+          </Badge>
+        );
+      default:
+        return null;
+    }
+  }
+
+  function renderInviteCard(invite: TeamInvite, index: number) {
+    const initials = invite.email.split("@")[0]?.charAt(0).toUpperCase() ?? "?";
+    
+    return (
+      <div
+        key={`invite-${invite.id}`}
+        className="group relative rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
+      >
+        {/* Header Section */}
+        <div className="mb-4 flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(index + members.length)}`}>
+              {initials}
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-900">{invite.email}</h3>
+              <p className="text-sm text-gray-600">Invited</p>
+            </div>
+          </div>
+
+          {getInviteStatusBadge(invite)}
+        </div>
+
+        {/* Invite Info */}
+        <div className="mb-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+              Invite Details
+            </span>
+          </div>
+
+          <ul className="space-y-1">
+            <li className="flex items-center text-sm text-gray-700 leading-loose">
+              <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+              Invited by {invite.invitedBy.name}
+            </li>
+            <li className="flex items-center text-sm text-gray-700 leading-loose">
+              <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+              Sent {formatDistanceToNow(invite.createdAt, { addSuffix: true })}
+            </li>
+            <li className="flex items-center text-sm text-gray-700 leading-loose">
+              <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+              {invite.isExpired ? "Expired" : `Expires ${formatDistanceToNow(invite.expiresAt, { addSuffix: true })}`}
+            </li>
+          </ul>
+        </div>
+
+        <Separator className="my-4" />
+
+        {/* Footer Section */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1 text-xs text-gray-500">
+            <RiMailLine className="h-3 w-3" />
+            <span>Invitation</span>
+          </div>
+          
+          {invite.status === "pending" && !invite.isExpired && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 border-gray-200 bg-gray-50 px-3 text-xs text-gray-700 hover:bg-gray-100"
+                >
+                  Actions
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleResendInvite(invite.id)}>
+                  <RiRefreshLine className="mr-2 h-4 w-4" />
+                  Resend Invite
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleCopyInviteLink(invite.id)}>
+                  <RiLink className="mr-2 h-4 w-4" />
+                  Copy Invite Link
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => handleCancelInvite(invite.id)}
+                  className="text-red-600"
+                >
+                  <RiCloseLine className="mr-2 h-4 w-4" />
+                  Cancel Invite
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (members.length === 0 && invites.length === 0) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-12 text-center">
         <div className="mx-auto max-w-md">
@@ -318,6 +518,7 @@ export function TeamMembersTable({
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {/* Render team members */}
       {members.map((member, index) => {
         const memberData = getMockMemberData(index);
 
@@ -410,6 +611,9 @@ export function TeamMembersTable({
           </div>
         );
       })}
+
+      {/* Render pending invites */}
+      {invites.map((invite, index) => renderInviteCard(invite, index))}
     </div>
   );
 }

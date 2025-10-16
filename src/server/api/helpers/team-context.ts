@@ -2,6 +2,18 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "~/server/db";
 import { teamMember, team } from "~/server/db/schema";
 
+
+/**
+ * Get all team IDs that a user manages
+ */
+export async function getManagedTeamIds(userId: string): Promise<string[]> {
+  const dbTeams = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(eq(team.managerId, userId))
+  return dbTeams.map(t => t.id);
+}
+
 /**
  * Get all team IDs that a user belongs to
  */
@@ -10,7 +22,7 @@ export async function getUserTeamIds(userId: string): Promise<string[]> {
     .select({ teamId: teamMember.teamId })
     .from(teamMember)
     .where(eq(teamMember.userId, userId));
-  
+
   return memberships.map(m => m.teamId);
 }
 
@@ -22,16 +34,16 @@ export async function getManagedTeamMemberIds(managerId: string): Promise<string
     .select({ id: team.id })
     .from(team)
     .where(eq(team.managerId, managerId));
-  
+
   const teamIds = teams.map(t => t.id);
-  
+
   if (teamIds.length === 0) return [];
-  
+
   const members = await db
     .select({ userId: teamMember.userId })
     .from(teamMember)
     .where(inArray(teamMember.teamId, teamIds));
-  
+
   return members.map(m => m.userId);
 }
 

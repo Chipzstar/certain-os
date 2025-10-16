@@ -1,7 +1,6 @@
 "use client";
 
-import { RiCloseLine, RiMailLine, RiUserLine, RiTimeLine } from "@remixicon/react";
-import { useEffect } from "react";
+import { RiCloseLine, RiMailLine, RiTimeLine, RiUserLine } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -114,8 +113,8 @@ export function ThreadDetailDrawer({
                   </div>
                   {conversation.labels && conversation.labels.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {conversation.labels.map((label, index) => (
-                        <Badge key={index} variant="outline" className="text-xs">
+                      {conversation.labels.map((label) => (
+                        <Badge key={label} variant="outline" className="text-xs">
                           {labelize(label)}
                         </Badge>
                       ))}
