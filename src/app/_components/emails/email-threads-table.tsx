@@ -244,9 +244,19 @@ export function EmailThreadsTable({
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <div className="text-gray-700">
-                            {/* Would typically fetch BDR name from user table */}
-                            BDR {conversation.bdrId.slice(0, 8)}
+                          <div className="flex items-center gap-3">
+                            {conversation.bdr?.image && (
+                              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
+                                <img
+                                  src={conversation.bdr.image}
+                                  alt={conversation.bdr.name ?? "BDR"}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                            )}
+                            <div className="text-gray-700">
+                              {conversation.bdr?.name ?? `BDR ${conversation.bdrId.slice(0, 8)}`}
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 text-gray-700">

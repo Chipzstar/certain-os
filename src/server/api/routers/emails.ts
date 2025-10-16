@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { emailConversation, emailMessage, emailInsight } from "~/server/db/schema";
+import { emailConversation, emailMessage, emailInsight, user } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
@@ -73,10 +73,19 @@ export const emailsRouter = createTRPCRouter({
         conditions.push(lte(emailConversation.lastMessageAt, endDate));
       }
 
-      // Query conversations
+      // Query conversations with BDR details
       const conversations = await ctx.db
-        .select()
+        .select({
+          conversation: emailConversation,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
         .from(emailConversation)
+        .leftJoin(user, eq(emailConversation.bdrId, user.id))
         .where(and(...conditions))
         .orderBy(desc(emailConversation.lastMessageAt))
         .limit(limit)
@@ -89,10 +98,11 @@ export const emailsRouter = createTRPCRouter({
         .where(and(...conditions));
 
       return {
-        conversations: conversations.map((c) => ({
-          ...c,
-          participants: c.participants ? JSON.parse(c.participants) as EmailParticipant[] : [],
-          labels: c.labels ? JSON.parse(c.labels) as EmailLabel[] : [],
+        conversations: conversations.map(({ conversation, bdr }) => ({
+          ...conversation,
+          bdr,
+          participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
+          labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
         })),
         total: countResult?.count ?? 0,
       };

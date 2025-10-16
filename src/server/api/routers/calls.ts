@@ -92,17 +92,27 @@ export const callsRouter = createTRPCRouter({
         conditions.push(lte(call.startTime, endDate));
       }
 
-      // Query calls
+      // Query calls with BDR details
       const calls = await ctx.db
-        .select()
+        .select({
+          call: call,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
         .from(call)
+        .leftJoin(user, eq(call.bdrId, user.id))
         .where(and(...conditions))
         .orderBy(desc(call.startTime))
         .limit(limit)
         .offset(offset);
 
-      return calls.map((c) => ({
+      return calls.map(({ call: c, bdr }) => ({
         ...c,
+        bdr,
         keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],
         salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
       }));

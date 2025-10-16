@@ -154,13 +154,15 @@ function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
       aiNotes = "Missing follow-ups";
     }
 
-    // Use placeholder avatar - in real app would come from user data
-    const avatar = `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(repPerformances.length % 3) + 1}.jpg`;
+    // Get BDR details from the first call (all calls for this BDR should have the same BDR details)
+    const firstCall = data.calls[0];
+    const bdrName = firstCall?.bdr?.name ?? `Rep ${bdrId.slice(0, 8)}`;
+    const bdrImage = firstCall?.bdr?.image ?? `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(repPerformances.length % 3) + 1}.jpg`;
 
     repPerformances.push({
       id: bdrId,
-      name: `Rep ${bdrId.slice(0, 8)}`, // Placeholder - would use actual user name
-      avatar,
+      name: bdrName,
+      avatar: bdrImage,
       coldCalls: data.coldCalls,
       connected: data.connected,
       conversionPercent,

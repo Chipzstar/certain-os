@@ -274,6 +274,9 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                     Status
                   </th>
                   <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                    Show Probability
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     Alerts
                   </th>
                 </tr>
@@ -307,6 +310,7 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                           {statusConfig[meeting.status].label}
                         </Badge>
                       </td>
+                      <td className="py-4 text-gray-700">{meeting.showProbability}</td>
                       <td className="py-4">
                         {meeting.alerts.length > 0 ? (
                           <div className="flex items-center gap-1">
