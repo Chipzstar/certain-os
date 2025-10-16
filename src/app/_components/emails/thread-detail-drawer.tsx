@@ -111,7 +111,7 @@ export function ThreadDetailDrawer({
                     </div>
                   </div>
                   {conversation.labels && conversation.labels.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div key={conversation.id} className="mt-3 flex flex-wrap gap-2">
                       {conversation.labels.map((label) => (
                         <Badge key={label.id} variant="outline" className="text-xs">
                           {label.name}

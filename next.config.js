@@ -18,6 +18,11 @@ const config = {
                 hostname: "uxpilot-auth.appspot.com",
                 pathname: "/**",
             },
+            {
+                protocol: "https",
+                hostname: "ui-avatars.com",
+                pathname: "/**",
+            }
         ],
     },
 };

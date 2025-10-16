@@ -97,7 +97,7 @@ export const emailsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      return conversations.map(({ conversation, bdr }) => ({
+      return conversations.filter(({ bdr }) => bdr).map(({ conversation, bdr }) => ({
         ...conversation,
         bdr,
         participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
@@ -142,7 +142,7 @@ export const emailsRouter = createTRPCRouter({
         .select()
         .from(emailMessage)
         .where(eq(emailMessage.conversationId, conversation.id))
-        .orderBy(emailMessage.receivedAt);
+        .orderBy(desc(emailMessage.receivedAt));
 
       return {
         ...conversation,
@@ -220,21 +220,12 @@ export const emailsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // Get total count
-      const [countResult] = await ctx.db
-        .select({ count: sql<number>`count(*)` })
-        .from(emailMessage)
-        .where(and(...conditions));
-
-      return {
-        messages: messages.map((m) => ({
-          ...m,
-          to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],
-          cc: m.cc ? JSON.parse(m.cc) as EmailParticipant[] | null : null,
-          bcc: m.bcc ? JSON.parse(m.bcc) as EmailParticipant[] | null : null,
-        })),
-        total: countResult?.count ?? 0,
-      };
+      return messages.map((m) => ({
+        ...m,
+        to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],
+        cc: m.cc ? JSON.parse(m.cc) as EmailParticipant[] | null : null,
+        bcc: m.bcc ? JSON.parse(m.bcc) as EmailParticipant[] | null : null,
+      }));
     }),
 
   /**

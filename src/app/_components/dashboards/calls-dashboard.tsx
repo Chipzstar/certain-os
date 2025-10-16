@@ -60,7 +60,7 @@ export function RepPerformanceDashboard({
   }, [timeFilter]);
 
   // Fetch calls data with filters
-  const { data: callsData } =
+  const { data: callsData, isLoading: callsLoading } =
     api.calls.getCalls.useQuery(
       {
         bdrId: bdrFilter,
@@ -71,7 +71,7 @@ export function RepPerformanceDashboard({
       },
       {
         initialData: initialCalls,
-      },
+      }
     );
 
   // Fetch call statistics with filters
@@ -102,9 +102,8 @@ export function RepPerformanceDashboard({
   );
 
   useEffect(() => {
-    console.log("callsData changed");
-    console.log(callsData.length);
-  }, [callsData]);  
+    console.log("Filter values changed:", { bdrFilter, timeFilter });
+  }, [bdrFilter, timeFilter]);
 
   return (
     <main className="relative min-h-screen w-full p-8">
@@ -124,11 +123,13 @@ export function RepPerformanceDashboard({
         <AICallInsightsSection insights={callInsightsData.insights} />
       ) : (
         <RepPerformanceTable
-          calls={callsData}
+          key={`${bdrFilter}-${timeFilter}`}
+          calls={callsData ?? initialCalls}
           bdrFilter={bdrFilter}
           onBdrFilterChange={setBdrFilter}
           timeFilter={timeFilter}
           onTimeFilterChange={setTimeFilter}
+          isLoading={callsLoading}
         />
       )}
     </main>

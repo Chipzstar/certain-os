@@ -110,7 +110,7 @@ export const callsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      return calls.map(({ call: c, bdr }) => ({
+      return calls.filter(({ bdr }) => bdr).map(({ call: c, bdr }) => ({
         ...c,
         bdr,
         keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],

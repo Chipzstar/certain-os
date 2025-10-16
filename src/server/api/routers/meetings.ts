@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { meeting } from "~/server/db/schema";
+import { meeting, user } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalendar } from "~/lib/python-client";
@@ -79,21 +79,30 @@ export const meetingsRouter = createTRPCRouter({
 
       // Query meetings
       const meetings = await ctx.db
-        .select()
+        .select({
+          meeting: meeting,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
         .from(meeting)
+        .leftJoin(user, eq(meeting.bdrId, user.id))
         .where(and(...conditions))
         .orderBy(desc(meeting.startTime))
         .limit(limit)
         .offset(offset);
 
-      return meetings.map((m) => ({
-          ...m,
-          attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
-          organizer: m.organizer ? JSON.parse(m.organizer) as Organizer | null : null,
-          aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
-          alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
-          suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
-        }))
+      return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr }) => ({
+        ...m,
+        bdr,
+        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
+        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
+        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
+        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+      }))
     }),
 
   /**

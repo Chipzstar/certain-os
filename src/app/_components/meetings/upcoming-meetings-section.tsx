@@ -67,7 +67,10 @@ interface Meeting {
 }
 
 interface UpcomingMeetingsSectionProps {
-  initialMeetings: DatabaseMeeting[];
+  meetings: DatabaseMeeting[];
+  isLoading?: boolean;
+  bdrFilter?: string;
+  onBdrFilterChange: (bdrFilter: string) => void;
 }
 
 // Helper function to transform database meeting to UI meeting format
@@ -122,14 +125,10 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
         "Review prospect's background and company information"
       ];
 
-  // Generate deterministic avatar based on meeting ID or organizer name
-  const avatarSeed = dbMeeting.id ?? dbMeeting.organizer?.name ?? "default";
-  const avatarNumber = (avatarSeed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 4) + 1;
-  
   return {
     rep: {
-      name: dbMeeting.organizer?.name ?? "Unknown Rep",
-      avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${avatarNumber}.jpg`,
+      name: dbMeeting.bdr?.name ?? "Unknown Rep",
+      avatar: dbMeeting.bdr?.image ?? 'https://ui-avatars.com/api/?name=' + dbMeeting.bdr?.name,
     },
     account,
     time: timeDisplay,
@@ -152,26 +151,13 @@ const statusConfig = {
   declined: { label: "Declined", variant: "error" as const },
 };
 
-export function UpcomingMeetingsSection({ initialMeetings }: UpcomingMeetingsSectionProps) {
-  const [selectedRep, setSelectedRep] = useState("all");
+export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter, onBdrFilterChange }: UpcomingMeetingsSectionProps) {
   
   // Fetch team members for BDR filter
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
-  // Fetch meetings data with BDR filter
-  const { data: meetingsData, refetch: refetchMeetings } = api.meetings.getMeetings.useQuery(
-    {
-      bdrId: selectedRep === "all" ? undefined : selectedRep,
-      limit: 50,
-      offset: 0,
-    },
-    {
-      initialData: initialMeetings,
-    }
-  );
-
   // Transform database meetings to UI format and filter for upcoming/scheduled meetings
-  const allUpcomingMeetings = (meetingsData || initialMeetings)
+  const allUpcomingMeetings = meetings
     .filter(m => m.status === "scheduled" && new Date(m.startTime) > new Date())
     .map(transformMeeting);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -249,9 +235,9 @@ export function UpcomingMeetingsSection({ initialMeetings }: UpcomingMeetingsSec
               Upcoming Meetings
             </h2>
             <div className="flex items-center gap-3">
-              <Select value={selectedRep} onValueChange={(value) => {
-                setSelectedRep(value);
-                void refetchMeetings();
+              <Select value={bdrFilter} onValueChange={(value) => {
+                onBdrFilterChange(value);
+                setCurrentPage(1); // Reset to first page when filter changes
               }}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="All Reps" />
@@ -300,7 +286,18 @@ export function UpcomingMeetingsSection({ initialMeetings }: UpcomingMeetingsSec
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {upcomingMeetings.length > 0 ? (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                        <p className="text-sm text-gray-500">
+                          Loading meetings...
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : upcomingMeetings.length > 0 ? (
                   upcomingMeetings.map((meeting, index) => (
                     <tr
                       key={index}
@@ -345,7 +342,7 @@ export function UpcomingMeetingsSection({ initialMeetings }: UpcomingMeetingsSec
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-gray-500">
+                    <td colSpan={7} className="py-8 text-center text-gray-500">
                       No upcoming meetings found
                     </td>
                   </tr>

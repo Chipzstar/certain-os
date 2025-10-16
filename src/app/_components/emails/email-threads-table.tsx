@@ -1,24 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { RiDownloadLine, RiMailLine } from "@remixicon/react";
-import { Button } from "~/components/ui/button";
+import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "~/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
+import { Button } from "~/components/ui/button";
 import {
   Pagination,
   PaginationContent,
@@ -28,9 +13,23 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "~/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { ThreadDetailDrawer } from "./thread-detail-drawer";
-import Image from "next/image";
 
 type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
 
@@ -43,22 +42,31 @@ interface EmailThreadsTableProps {
     filter: "last7" | "last30" | "last90" | "quarter",
   ) => void;
   intentFilter?: string;
-  onIntentFilterChange: (intent: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | undefined) => void;
+  onIntentFilterChange: (
+    intent:
+      | "interested"
+      | "question"
+      | "reschedule"
+      | "not-interested"
+      | "out-of-office"
+      | undefined,
+  ) => void;
   isLoading?: boolean;
 }
 
-
 function formatTimeAgo(date: Date): string {
   const now = new Date();
-  const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-  
+  const diffInHours = Math.floor(
+    (now.getTime() - date.getTime()) / (1000 * 60 * 60),
+  );
+
   if (diffInHours < 1) return "Just now";
   if (diffInHours < 24) return `${diffInHours}h ago`;
   if (diffInHours < 48) return "Yesterday";
-  
+
   const diffInDays = Math.floor(diffInHours / 24);
   if (diffInDays < 7) return `${diffInDays}d ago`;
-  
+
   return date.toLocaleDateString();
 }
 
@@ -73,7 +81,7 @@ export function EmailThreadsTable({
   isLoading = false,
 }: EmailThreadsTableProps) {
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
-  
+
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -101,7 +109,15 @@ export function EmailThreadsTable({
   }
 
   // Handle intent filter change
-  function handleIntentFilterChange(value: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | 'all') {
+  function handleIntentFilterChange(
+    value:
+      | "interested"
+      | "question"
+      | "reschedule"
+      | "not-interested"
+      | "out-of-office"
+      | "all",
+  ) {
     setCurrentPage(1); // Reset to first page when filter changes
     if (value === "all") {
       onIntentFilterChange(undefined);
@@ -239,7 +255,7 @@ export function EmailThreadsTable({
                   paginatedConversations.map((conversation) => {
                     // Get the primary prospect (first participant that's not the BDR)
                     const prospect = conversation.participants?.[0];
-                    
+
                     return (
                       <TableRow
                         key={conversation.id}
@@ -258,19 +274,22 @@ export function EmailThreadsTable({
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            {conversation.bdr?.image && (
-                              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                                <Image
-                                  src={conversation.bdr.image}
-                                  alt={conversation.bdr.name ?? "BDR"}
-                                  className="h-full w-full object-cover"
-                                  width={32}
-                                  height={32}
-                                />
-                              </div>
-                            )}
+                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={
+                                  conversation.bdr?.image ??
+                                  "https://ui-avatars.com/api/?name=" +
+                                    conversation.bdr?.name
+                                }
+                                alt={conversation.bdr?.name}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+
                             <div className="text-gray-700">
-                              {conversation.bdr?.name ?? `BDR ${conversation.bdrId.slice(0, 8)}`}
+                              {conversation.bdr?.name ??
+                                `BDR ${conversation.bdrId.slice(0, 8)}`}
                             </div>
                           </div>
                         </TableCell>
@@ -281,21 +300,30 @@ export function EmailThreadsTable({
                           {conversation.messageCount}
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <Badge variant={
-                            conversation.latestIntent === "interested" ? "success" :
-                            conversation.latestIntent === "not-interested" ? "error" :
-                            conversation.latestIntent === "question" ? "warning" :
-                            "default"
-                          }>
+                          <Badge
+                            variant={
+                              conversation.latestIntent === "interested"
+                                ? "success"
+                                : conversation.latestIntent === "not-interested"
+                                  ? "error"
+                                  : conversation.latestIntent === "question"
+                                    ? "warning"
+                                    : "default"
+                            }
+                          >
                             {conversation.latestIntent ?? "Unknown"}
                           </Badge>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <Badge variant={
-                            conversation.latestSentiment === "positive" ? "success" :
-                            conversation.latestSentiment === "negative" ? "error" :
-                            "default"
-                          }>
+                          <Badge
+                            variant={
+                              conversation.latestSentiment === "positive"
+                                ? "success"
+                                : conversation.latestSentiment === "negative"
+                                  ? "error"
+                                  : "default"
+                            }
+                          >
                             {conversation.latestSentiment ?? "Unknown"}
                           </Badge>
                         </TableCell>
@@ -318,14 +346,14 @@ export function EmailThreadsTable({
               </TableBody>
             </Table>
           </div>
-          
+
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex justify-center p-4">
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
-                    <PaginationPrevious 
+                    <PaginationPrevious
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -333,42 +361,49 @@ export function EmailThreadsTable({
                           setCurrentPage(currentPage - 1);
                         }
                       }}
-                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage <= 1 ? "pointer-events-none opacity-50" : ""
+                      }
                     />
                   </PaginationItem>
-                  
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                    if (
-                      page === 1 ||
-                      page === totalPages ||
-                      (page >= currentPage - 1 && page <= currentPage + 1)
-                    ) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setCurrentPage(page);
-                            }}
-                            isActive={currentPage === page}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    } else if (page === currentPage - 2 || page === currentPage + 2) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
-                      );
-                    }
-                    return null;
-                  })}
-                  
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (page) => {
+                      if (
+                        page === 1 ||
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1)
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              href="#"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setCurrentPage(page);
+                              }}
+                              isActive={currentPage === page}
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      } else if (
+                        page === currentPage - 2 ||
+                        page === currentPage + 2
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        );
+                      }
+                      return null;
+                    },
+                  )}
+
                   <PaginationItem>
-                    <PaginationNext 
+                    <PaginationNext
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -376,7 +411,11 @@ export function EmailThreadsTable({
                           setCurrentPage(currentPage + 1);
                         }
                       }}
-                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage >= totalPages
+                          ? "pointer-events-none opacity-50"
+                          : ""
+                      }
                     />
                   </PaginationItem>
                 </PaginationContent>
@@ -388,4 +427,3 @@ export function EmailThreadsTable({
     </>
   );
 }
-

@@ -1,29 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import Image from "next/image";
 import { RiDownloadLine } from "@remixicon/react";
-import { Button } from "~/components/ui/button";
+import { useMemo, useState } from "react";
 import { Badge } from "~/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "~/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
-import {
-  AIWorkflowDialog,
-  type WorkflowContext,
-} from "../modals/ai-workflow-dialog";
+import { Button } from "~/components/ui/button";
 import {
   Pagination,
   PaginationContent,
@@ -33,7 +13,26 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "~/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
 import { api, type RouterOutputs } from "~/trpc/react";
+import {
+  AIWorkflowDialog,
+  type WorkflowContext,
+} from "../modals/ai-workflow-dialog";
 
 type Call = RouterOutputs["calls"]["getCalls"][number];
 
@@ -58,6 +57,7 @@ interface RepPerformanceTableProps {
   onTimeFilterChange: (
     filter: "last7" | "last30" | "last90" | "quarter",
   ) => void;
+  isLoading?: boolean;
 }
 
 function getQualityColor(quality: number) {
@@ -155,9 +155,14 @@ function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
     }
 
     // Get BDR details from the first call (all calls for this BDR should have the same BDR details)
+    let bdrName = `Rep ${bdrId.slice(0, 8)}`;
+    let bdrImage = "https://ui-avatars.com/api/?name=" + bdrName;
     const firstCall = data.calls[0];
-    const bdrName = firstCall?.bdr?.name ?? `Rep ${bdrId.slice(0, 8)}`;
-    const bdrImage = firstCall?.bdr?.image ?? `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(repPerformances.length % 3) + 1}.jpg`;
+    if (firstCall) {
+      bdrName = firstCall.bdr?.name ?? `Rep ${bdrId.slice(0, 8)}`;
+      bdrImage =
+        firstCall.bdr?.image ?? "https://ui-avatars.com/api/?name=" + bdrName;
+    }
 
     repPerformances.push({
       id: bdrId,
@@ -182,13 +187,16 @@ export function RepPerformanceTable({
   onBdrFilterChange,
   timeFilter,
   onTimeFilterChange,
+  isLoading = false,
 }: RepPerformanceTableProps) {
   // Fetch team members for the filter dropdown
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
-  const utils = api.useUtils();
 
   // Aggregate calls by BDR
-  const allRepPerformanceData = useMemo(() => aggregateCallsByBdr(calls), [calls]);
+  const allRepPerformanceData = useMemo(
+    () => aggregateCallsByBdr(calls),
+    [calls],
+  );
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [selectedRep, setSelectedRep] = useState<RepPerformance | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -201,19 +209,18 @@ export function RepPerformanceTable({
 
   // Handle BDR filter change
   function handleBdrFilterChange(value: string) {
+    setCurrentPage(1); // Reset to first page when filter changes
     if (value === "all") {
       onBdrFilterChange(undefined);
-      void utils.calls.getCalls.invalidate();
     } else {
       onBdrFilterChange(value);
-      void utils.calls.getCalls.invalidate();
     }
   }
 
   // Handle time filter change
   function handleTimeFilterChange(value: string) {
+    setCurrentPage(1); // Reset to first page when filter changes
     onTimeFilterChange(value as "last7" | "last30" | "last90" | "quarter");
-    void utils.calls.getCalls.invalidate();
   }
 
   function handleExecuteAI(rep: RepPerformance) {
@@ -289,15 +296,6 @@ export function RepPerformanceTable({
             : `Execute coaching workflow to improve ${selectedRep.name}'s performance. Focus on ${selectedRep.aiNotes.toLowerCase()}.`,
       }
     : undefined;
-
-  useEffect(() => {
-    console.log("calls changed");
-    console.log("=".repeat(30));
-    calls.forEach((call) => {
-      console.log(call.bdrId);
-    });
-    console.log("=".repeat(30));
-  }, [calls]);  
 
   return (
     <>
@@ -393,100 +391,123 @@ export function RepPerformanceTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {repPerformanceData.map((rep) => {
-                  const actionButtons = getActionButtons(rep);
-                  return (
-                    <TableRow
-                      key={rep.id}
-                      className="border-b border-gray-200 hover:bg-gray-50"
-                    >
-                      <TableCell className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
-                            <Image
-                              src={rep.avatar}
-                              alt={rep.name}
-                              fill
-                              className="object-cover"
-                            />
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="px-6 py-8 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                        <p className="text-sm text-gray-500">
+                          Loading rep performance data...
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : repPerformanceData.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="px-6 py-8 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <p className="text-sm text-gray-500">
+                          No rep performance data found
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  repPerformanceData.map((rep) => {
+                    const actionButtons = getActionButtons(rep);
+                    return (
+                      <TableRow
+                        key={rep.id}
+                        className="border-b border-gray-200 hover:bg-gray-50"
+                      >
+                        <TableCell className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={rep.avatar}
+                                alt={rep.name}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                            <div className="font-medium text-gray-900">
+                              {rep.name}
+                            </div>
                           </div>
-                          <div className="font-medium text-gray-900">
-                            {rep.name}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-700">
-                        {rep.coldCalls}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-700">
-                        {rep.connected}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 font-medium text-gray-900">
-                        {rep.conversionPercent}%
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-700">
-                        {rep.meetings}
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <Badge
-                          variant="outline"
-                          className={`border ${getQualityColor(rep.discoveryQuality)}`}
-                        >
-                          {rep.discoveryQuality}%
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <Badge
-                          variant="outline"
-                          className={`border ${getQualityColor(rep.followUpScore)}`}
-                        >
-                          {rep.followUpScore}%
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-gray-700">
-                        {rep.aiNotes}
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          {actionButtons.primary.isPrimary ? (
-                            <Button
-                              size="sm"
-                              className="bg-indigo-600 text-white hover:bg-indigo-700"
-                              onClick={() => handleExecuteAI(rep)}
-                            >
-                              {actionButtons.primary.text}
-                            </Button>
-                          ) : (
-                            <Button
-                              size="sm"
-                              className="bg-indigo-600 text-white hover:bg-indigo-700"
-                            >
-                              {actionButtons.primary.text}
-                            </Button>
-                          )}
-                          <Button
-                            variant={actionButtons.secondary.variant}
-                            size="sm"
-                            className="text-gray-600"
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-gray-700">
+                          {rep.coldCalls}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-gray-700">
+                          {rep.connected}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 font-medium text-gray-900">
+                          {rep.conversionPercent}%
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-gray-700">
+                          {rep.meetings}
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <Badge
+                            variant="outline"
+                            className={`border ${getQualityColor(rep.discoveryQuality)}`}
                           >
-                            {actionButtons.secondary.text}
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                            {rep.discoveryQuality}%
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <Badge
+                            variant="outline"
+                            className={`border ${getQualityColor(rep.followUpScore)}`}
+                          >
+                            {rep.followUpScore}%
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-gray-700">
+                          {rep.aiNotes}
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            {actionButtons.primary.isPrimary ? (
+                              <Button
+                                size="sm"
+                                className="bg-indigo-600 text-white hover:bg-indigo-700"
+                                onClick={() => handleExecuteAI(rep)}
+                              >
+                                {actionButtons.primary.text}
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                className="bg-indigo-600 text-white hover:bg-indigo-700"
+                              >
+                                {actionButtons.primary.text}
+                              </Button>
+                            )}
+                            <Button
+                              variant={actionButtons.secondary.variant}
+                              size="sm"
+                              className="text-gray-600"
+                            >
+                              {actionButtons.secondary.text}
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           </div>
-          
+
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex justify-center p-4">
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
-                    <PaginationPrevious 
+                    <PaginationPrevious
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -494,42 +515,49 @@ export function RepPerformanceTable({
                           setCurrentPage(currentPage - 1);
                         }
                       }}
-                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage <= 1 ? "pointer-events-none opacity-50" : ""
+                      }
                     />
                   </PaginationItem>
-                  
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                    if (
-                      page === 1 ||
-                      page === totalPages ||
-                      (page >= currentPage - 1 && page <= currentPage + 1)
-                    ) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setCurrentPage(page);
-                            }}
-                            isActive={currentPage === page}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    } else if (page === currentPage - 2 || page === currentPage + 2) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
-                      );
-                    }
-                    return null;
-                  })}
-                  
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (page) => {
+                      if (
+                        page === 1 ||
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1)
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              href="#"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setCurrentPage(page);
+                              }}
+                              isActive={currentPage === page}
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      } else if (
+                        page === currentPage - 2 ||
+                        page === currentPage + 2
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        );
+                      }
+                      return null;
+                    },
+                  )}
+
                   <PaginationItem>
-                    <PaginationNext 
+                    <PaginationNext
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -537,7 +565,11 @@ export function RepPerformanceTable({
                           setCurrentPage(currentPage + 1);
                         }
                       }}
-                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage >= totalPages
+                          ? "pointer-events-none opacity-50"
+                          : ""
+                      }
                     />
                   </PaginationItem>
                 </PaginationContent>
