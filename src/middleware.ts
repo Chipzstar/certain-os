@@ -22,9 +22,17 @@ export async function middleware(request: NextRequest) {
 
   const isSignInPage = request.nextUrl.pathname === "/sign-in";
   const isAccessDeniedPage = request.nextUrl.pathname === "/access-denied";
+  const isInvitePage = request.nextUrl.pathname.startsWith("/invite/");
+  const publicInvitePaths = [
+    "/invite/invalid",
+    "/invite/expired",
+    "/invite/already-processed"
+  ];
+  const isInviteSignupPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/signup");
+  const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage;
 
-  // If no session and not on sign-in page, redirect to sign-in
-  if (!session && !isSignInPage) {
+  // If no session and not on sign-in page or public invite pages, redirect to sign-in
+  if (!session && !isSignInPage && !isPublicInvitePage) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
 
@@ -63,6 +71,7 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder
+     * Note: /invite/* routes are included to be handled by middleware but made public
      */
     "/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\..*|icon.svg|logo.*|agentsimages).*)",
   ],

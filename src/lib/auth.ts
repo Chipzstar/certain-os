@@ -26,8 +26,8 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    // Disable signup from the public endpoints
     autoSignIn: false,
+    requireEmailVerification: false,
     password: {
       hash: async (password) => {
         return await bcrypt.hash(password, 10);
@@ -37,7 +37,6 @@ export const auth = betterAuth({
       }
     },
   },
-  // Disable default signup endpoint
   socialProviders: {},
   trustedOrigins: [env.BETTER_AUTH_URL],
   baseURL: env.BETTER_AUTH_URL,

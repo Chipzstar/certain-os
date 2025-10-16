@@ -1,18 +1,18 @@
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { db } from "~/server/db";
-import { teamInvite, team, user } from "~/server/db/schema";
-import { eq, and } from "drizzle-orm";
+import { team, teamInvite, user } from "~/server/db/schema";
+import { HydrateClient } from "~/trpc/server";
 import { InviteAcceptancePage } from "./invite-acceptance-page";
 
 interface InvitePageProps {
-  params: {
+  params: Promise<{
     token: string;
-  };
+  }>;
 }
 
 export default async function InvitePage({ params }: InvitePageProps) {
-  const { token } = params;
+  const { token } = await params;
 
   // Get invite details
   const [inviteData] = await db
@@ -48,18 +48,19 @@ export default async function InvitePage({ params }: InvitePageProps) {
   }
 
   return (
-    <InviteAcceptancePage
-      invite={{
-        id: inviteData.id,
-        email: inviteData.email,
-        teamName: inviteData.teamName || "Unknown Team",
-        invitedBy: {
-          name: inviteData.inviterName || "Unknown",
-          email: inviteData.inviterEmail || "",
-        },
-        expiresAt: inviteData.expiresAt,
-      }}
-    />
+    <HydrateClient>
+      <InviteAcceptancePage
+        invite={{
+          id: inviteData.id,
+          email: inviteData.email,
+          teamName: inviteData.teamName ?? "Unknown Team",
+          invitedBy: {
+            name: inviteData.inviterName ?? "Unknown",
+            email: inviteData.inviterEmail ?? "",
+          },
+          expiresAt: inviteData.expiresAt,
+        }}
+      />
+    </HydrateClient>
   );
 }
-

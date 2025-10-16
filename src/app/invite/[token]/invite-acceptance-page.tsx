@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { RiCheckLine, RiCloseLine, RiUserLine, RiTeamLine } from "@remixicon/react";
 import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
@@ -23,23 +22,7 @@ interface InviteAcceptancePageProps {
 }
 
 export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-
-  const acceptInviteMutation = api.invites.acceptInvite.useMutation({
-    onSuccess: () => {
-      toast.success("Welcome to the team!", {
-        description: "You have successfully joined the team.",
-      });
-      router.push("/teams");
-    },
-    onError: (error) => {
-      toast.error("Failed to accept invite", {
-        description: error.message,
-      });
-      setIsLoading(false);
-    },
-  });
 
   const rejectInviteMutation = api.invites.rejectInvite.useMutation({
     onSuccess: () => {
@@ -52,17 +35,20 @@ export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
       toast.error("Failed to decline invite", {
         description: error.message,
       });
-      setIsLoading(false);
     },
   });
 
-  async function handleAcceptInvite() {
-    setIsLoading(true);
-    acceptInviteMutation.mutate({ inviteId: invite.id });
+  function handleAcceptInvite() {
+    // Redirect to signup page with invite details
+    const params = new URLSearchParams({
+      inviteId: invite.id,
+      email: invite.email,
+      teamName: invite.teamName,
+    });
+    router.push(`/invite/${invite.id}/signup?${params.toString()}`);
   }
 
-  async function handleRejectInvite() {
-    setIsLoading(true);
+  function handleRejectInvite() {
     rejectInviteMutation.mutate({ inviteId: invite.id });
   }
 
@@ -76,7 +62,7 @@ export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
           </div>
           <h1 className="text-2xl font-bold text-gray-900">Team Invitation</h1>
           <p className="mt-2 text-gray-600">
-            You've been invited to join a team
+            You&apos;ve been invited to join a team
           </p>
         </div>
 
@@ -118,21 +104,21 @@ export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
         <div className="space-y-3">
           <Button
             onClick={handleAcceptInvite}
-            disabled={isLoading}
+            disabled={rejectInviteMutation.isPending}
             className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
           >
             <RiCheckLine className="mr-2 h-4 w-4" />
-            {isLoading ? "Accepting..." : "Accept Invitation"}
+            Accept Invitation
           </Button>
           
           <Button
             onClick={handleRejectInvite}
-            disabled={isLoading}
+            disabled={rejectInviteMutation.isPending}
             variant="outline"
             className="w-full"
           >
             <RiCloseLine className="mr-2 h-4 w-4" />
-            {isLoading ? "Declining..." : "Decline Invitation"}
+            {rejectInviteMutation.isPending ? "Declining..." : "Decline Invitation"}
           </Button>
         </div>
 

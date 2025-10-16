@@ -227,10 +227,10 @@ export function TeamMembersTable({
     },
   });
 
-  const copyInviteLinkMutation = api.invites.copyInviteLink.useQuery(
-    { inviteId: "" },
-    { enabled: false }
-  );
+  // const copyInviteLinkMutation = api.invites.copyInviteLink.useQuery(
+  //   { inviteId: "" },
+  //   { enabled: false }
+  // );
 
   const cancelInviteMutation = api.invites.cancelInvite.useMutation({
     onSuccess: () => {

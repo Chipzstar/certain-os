@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createTRPCRouter, managerProcedure, publicProcedure } from "../trpc";
+import { createTRPCRouter, managerProcedure, publicProcedure, protectedProcedure } from "../trpc";
 import { teamInvite, user, team, teamMember } from "~/server/db/schema";
 import { eq, and, desc, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -31,7 +31,7 @@ export const invitesRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const { email, role, teamId } = input;
+      const { email, teamId } = input;
       logger.info("info", input);
       
       // Get the user's default team if not specified
@@ -411,9 +411,9 @@ export const invitesRouter = createTRPCRouter({
     }),
 
   /**
-   * Accept an invite (public endpoint - no auth required)
+   * Accept an invite (requires authentication - user must be signed in)
    */
-  acceptInvite: publicProcedure
+  acceptInvite: protectedProcedure
     .input(z.object({ inviteId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const { inviteId } = input;
@@ -452,36 +452,12 @@ export const invitesRouter = createTRPCRouter({
         });
       }
 
-      // Check if user already exists
-      const existingUser = await ctx.db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.email, invite.email))
-        .limit(1);
-
-      let userId: string;
-      if (existingUser.length > 0) {
-        userId = existingUser[0]!.id;
-      } else {
-        // Create new user
-        const [newUser] = await ctx.db
-          .insert(user)
-          .values({
-            id: nanoid(),
-            email: invite.email,
-            name: invite.email.split("@")[0] ?? "User",
-            role: "bdr",
-          })
-          .returning({ id: user.id });
-        
-        if (!newUser) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Failed to create user",
-          });
-        }
-        
-        userId = newUser.id;
+      // Verify that the authenticated user's email matches the invite email
+      if (ctx.user.email !== invite.email) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "This invite is for a different email address",
+        });
       }
 
       // Check if user is already a team member
@@ -490,7 +466,7 @@ export const invitesRouter = createTRPCRouter({
         .from(teamMember)
         .where(
           and(
-            eq(teamMember.userId, userId),
+            eq(teamMember.userId, ctx.user.id),
             eq(teamMember.teamId, invite.teamId)
           )
         )
@@ -499,7 +475,7 @@ export const invitesRouter = createTRPCRouter({
       if (existingMember.length > 0) {
         throw new TRPCError({
           code: "CONFLICT",
-          message: "User is already a member of this team",
+          message: "You are already a member of this team",
         });
       }
 
@@ -507,7 +483,7 @@ export const invitesRouter = createTRPCRouter({
       await ctx.db.insert(teamMember).values({
         id: nanoid(),
         teamId: invite.teamId,
-        userId,
+        userId: ctx.user.id,
         role: "bdr",
       });
 

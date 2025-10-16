@@ -1,12 +1,16 @@
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
+  Heading,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
+  Row,
   Section,
   Tailwind,
   Text
@@ -39,89 +43,103 @@ export const TeamInviteEmail = ({
       <Head />
       <Preview>{previewText}</Preview>
       <Tailwind>
-        <Body className="mx-auto my-auto bg-white font-sans">
-          <Container className="mx-auto my-[40px] max-w-[465px] p-[20px]">
+        <Body className="mx-auto my-auto bg-white px-2 font-sans">
+          <Container className="mx-auto my-[40px] max-w-[465px] rounded border border-[#eaeaea] border-solid p-[20px]">
             {/* Header with logo */}
             <Section className="mt-[32px]">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded bg-purple-600 text-white font-bold">
-                  U
-                </div>
-                <span className="text-lg font-semibold text-gray-800">{companyName}</span>
-              </div>
+              <Img
+                src={`${baseUrl}/logo.png`}
+                width="40"
+                height="37"
+                alt="CertainAI"
+                className="mx-auto my-0"
+              />
             </Section>
 
-            {/* Main content */}
-            <Section className="mt-[40px]">
-              <Text className="text-[16px] text-gray-800 leading-[24px]">
-                Hi {username},
-              </Text>
-              
-              <Text className="text-[16px] text-gray-800 leading-[24px] mt-[16px]">
-                <strong>{invitedByUsername}</strong> has invited you to join the team on{' '}
-                <strong>{teamName}</strong>.
-              </Text>
+            {/* Main heading */}
+            <Heading className="mx-0 my-[30px] p-0 text-center font-normal text-[24px] text-black">
+              Join <strong>{teamName}</strong> on <strong>{companyName}</strong>
+            </Heading>
 
-              {/* CTA Button */}
-              <Section className="mt-[32px] mb-[32px] text-center">
-                <Button
-                  className="rounded bg-purple-600 px-6 py-3 text-center font-semibold text-[14px] text-white no-underline"
-                  href={inviteLink}
-                >
-                  Accept the invite
-                </Button>
-              </Section>
+            {/* Greeting */}
+            <Text className="text-[14px] text-black leading-[24px]">
+              Hello {username},
+            </Text>
 
-              <Text className="text-[16px] text-gray-800 leading-[24px]">
-                Thanks,
-              </Text>
-              <Text className="text-[16px] text-gray-800 leading-[24px] mt-[4px]">
-                The team
-              </Text>
-            </Section>
+            {/* Invitation message */}
+            <Text className="text-[14px] text-black leading-[24px]">
+              <strong>{invitedByUsername}</strong> (
+              <Link
+                href={`mailto:${invitedByEmail}`}
+                className="text-blue-600 no-underline"
+              >
+                {invitedByEmail}
+              </Link>
+              ) has invited you to the <strong>{teamName}</strong> team on{' '}
+              <strong>{companyName}</strong>.
+            </Text>
 
-            <Hr className="mx-0 my-[32px] w-full border border-gray-200" />
-
-            {/* Footer */}
+            {/* Visual flow section */}
             <Section>
-              <Text className="text-[12px] text-gray-600 leading-[20px]">
-                This email was sent to {username.toLowerCase()}@{companyName.toLowerCase()}.com. If you&apos;d rather not receive this kind of email, you can{' '}
-                <Link href="#" className="text-purple-600 no-underline">
-                  unsubscribe
-                </Link>{' '}
-                or{' '}
-                <Link href="#" className="text-purple-600 no-underline">
-                  manage your email preferences
-                </Link>
-                .
-              </Text>
-              
-              <Text className="text-[12px] text-gray-600 leading-[20px] mt-[16px]">
-                © 2024 {companyName}, 100 Smith Street, Melbourne VIC 3000
-              </Text>
-
-              {/* Social media links */}
-              <Section className="mt-[16px] flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded bg-purple-600 text-white text-xs font-bold">
-                    U
-                  </div>
-                  <span className="text-sm font-semibold text-gray-800">{companyName}</span>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                  <Link href="#" className="text-gray-400 ">
-                    <span className="text-xs">X</span>
-                  </Link>
-                  <Link href="#" className="text-gray-400">
-                    <span className="text-xs">f</span>
-                  </Link>
-                  <Link href="#" className="text-gray-400">
-                    <span className="text-xs">📷</span>
-                  </Link>
-                </div>
-              </Section>
+              <Row>
+                <Column align="right">
+                  <Img
+                    className="rounded-full"
+                    src={`${baseUrl}/agentsimages/NPC3.png`}
+                    width="64"
+                    height="64"
+                    alt="User avatar"
+                  />
+                </Column>
+                <Column align="center">
+                  <Img
+                    src={`${baseUrl}/icon.svg`}
+                    width="12"
+                    height="9"
+                    alt="invited you to"
+                  />
+                </Column>
+                <Column align="left">
+                  <Img
+                    className="rounded-full"
+                    src={`${baseUrl}/logo.png`}
+                    width="64"
+                    height="64"
+                    alt="Team logo"
+                  />
+                </Column>
+              </Row>
             </Section>
+
+            {/* CTA Button */}
+            <Section className="mt-[32px] mb-[32px] text-center">
+              <Button
+                className="rounded bg-[#000000] px-5 py-3 text-center font-semibold text-[12px] text-white no-underline"
+                href={inviteLink}
+              >
+                Join the team
+              </Button>
+            </Section>
+
+            {/* Alternative link */}
+            <Text className="text-[14px] text-black leading-[24px]">
+              or copy and paste this URL into your browser:{' '}
+              <Link href={inviteLink} className="text-blue-600 no-underline">
+                {inviteLink}
+              </Link>
+            </Text>
+
+            <Hr className="mx-0 my-[26px] w-full border border-[#eaeaea] border-solid" />
+
+            {/* Footer disclaimer */}
+            <Text className="text-[#666666] text-[12px] leading-[24px]">
+              This invitation was intended for{' '}
+              <span className="text-black">{username}</span>. This invite was
+              sent from <span className="text-black">{baseUrl}</span>. If you
+              were not expecting this invitation, you can ignore this email. If
+              you are concerned about your account&apos;s safety, please reply to
+              this email to get in touch with us.
+            </Text>
           </Container>
         </Body>
       </Tailwind>
@@ -134,8 +152,8 @@ TeamInviteEmail.PreviewProps = {
   invitedByUsername: 'Alicia',
   invitedByEmail: 'alicia@company.com',
   teamName: 'Untitled',
-  inviteLink: 'https://app.certainai.com/invite/abc123',
-  companyName: 'Untitled UI',
+  inviteLink: `${baseUrl}/invite/abc123`,
+  companyName: 'CertainAI',
 } as TeamInviteEmailProps;
 
 export default TeamInviteEmail;

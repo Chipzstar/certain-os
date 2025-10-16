@@ -23,7 +23,7 @@ export default function AlreadyProcessedInvitePage() {
 
         <div className="space-y-3 pt-4">
           <p className="text-sm text-gray-500">
-            You've already responded to this team invitation. If you accepted it, you should have access to the team.
+            You&apos;ve already responded to this team invitation. If you accepted it, you should have access to the team.
           </p>
           
           <div className="flex flex-col gap-2 pt-2">
@@ -43,7 +43,7 @@ export default function AlreadyProcessedInvitePage() {
         </div>
 
         <div className="pt-6 text-xs text-gray-400">
-          If you're having trouble accessing the team, please contact your team administrator.
+          If you&apos;re having trouble accessing the team, please contact your team administrator.
         </div>
       </div>
     </div>

@@ -23,7 +23,7 @@ export default function InvalidInvitePage() {
 
         <div className="space-y-3 pt-4">
           <p className="text-sm text-gray-500">
-            The invitation you're looking for doesn't exist or has been cancelled by the team administrator.
+            The invitation you&apos;re looking for doesn&apos;t exist or has been cancelled by the team administrator.
           </p>
           
           <div className="flex flex-col gap-2 pt-2">

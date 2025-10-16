@@ -4,6 +4,7 @@ import { TeamMembersTable, TeamsHeaderSection } from "../teams";
 import { InviteMemberDialog } from "../teams/invite-member-dialog";
 import { api } from "~/trpc/react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 interface TeamMember {
   id: string;
@@ -33,7 +34,9 @@ export function TeamsDashboard({ members }: TeamsDashboardProps) {
   }
 
   function handleInviteSuccess() {
-    refetchInvites();
+    void refetchInvites().then(() => {
+      toast.success("Invite sent successfully!");
+    });
   }
 
   function handleRemoveMember(memberId: string) {
