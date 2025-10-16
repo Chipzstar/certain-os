@@ -20,8 +20,9 @@ import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 import { DraftEmailDialog } from "../modals/draft-email-dialog";
 import { type RouterOutputs } from "~/trpc/react";
+import { formatTimeAgo } from "~/lib/utils";
 
-type EmailInsight = RouterOutputs["emails"]["getInsights"]["insights"][number];
+type EmailInsight = RouterOutputs["emails"]["getInsights"][number];
 
 interface AIEmailInsightsSectionProps {
   insights: EmailInsight[];
@@ -44,19 +45,6 @@ function getInsightIcon(insightType: string): "mail" | "time" | "trophy" | "bell
     default:
       return "mail";
   }
-}
-
-// Helper function to format time ago
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-  
-  if (diffInHours < 1) return "Just now";
-  if (diffInHours < 24) return `${diffInHours} hours ago`;
-  if (diffInHours < 48) return "Yesterday";
-  
-  const diffInDays = Math.floor(diffInHours / 24);
-  return `${diffInDays} days ago`;
 }
 
 function getIconComponent(icon: "mail" | "time" | "trophy" | "bell") {

@@ -1,29 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import {
-  RiDownloadLine,
-  RiCloseLine,
-  RiLightbulbLine,
-  RiMagicLine,
-  RiUserAddLine,
   RiBellLine,
+  RiCloseLine,
+  RiDownloadLine,
+  RiMagicLine,
   RiMailLine,
+  RiUserAddLine
 } from "@remixicon/react";
+import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
-import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
-import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
-import { NotifyTeamDialog } from "../modals/notify-team-dialog";
-import { ExportDataDialog } from "../modals/export-data-dialog";
-import { DraftEmailDialog } from "../modals/draft-email-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
 import { Button } from "~/components/ui/button";
 import {
   Drawer,
@@ -41,7 +28,22 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "~/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import { labelize } from "~/lib/utils";
 import type { RouterOutputs } from "~/trpc/react";
+import { api } from "~/trpc/react";
+import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
+import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
+import { DraftEmailDialog } from "../modals/draft-email-dialog";
+import { ExportDataDialog } from "../modals/export-data-dialog";
+import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import { format, isToday as isTodayFn, isTomorrow as isTomorrowFn } from "date-fns";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
@@ -65,30 +67,23 @@ interface Meeting {
 }
 
 interface UpcomingMeetingsSectionProps {
-  meetings: DatabaseMeeting[];
+  initialMeetings: DatabaseMeeting[];
 }
 
 // Helper function to transform database meeting to UI meeting format
 function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
-  const now = new Date();
   const meetingTime = new Date(dbMeeting.startTime);
-  const isToday = meetingTime.toDateString() === now.toDateString();
-  const isTomorrow = meetingTime.toDateString() === new Date(now.getTime() + 24 * 60 * 60 * 1000).toDateString();
   
   // Format time display
-  let timeDisplay = meetingTime.toLocaleDateString();
-  if (isToday) {
-    timeDisplay = `Today, ${meetingTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-  } else if (isTomorrow) {
-    timeDisplay = `Tomorrow, ${meetingTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+
+  let timeDisplay = format(meetingTime, "P"); // fallback display
+
+  if (isTodayFn(meetingTime)) {
+    timeDisplay = `Today, ${format(meetingTime, "h:mm a")}`;
+  } else if (isTomorrowFn(meetingTime)) {
+    timeDisplay = `Tomorrow, ${format(meetingTime, "h:mm a")}`;
   } else {
-    timeDisplay = meetingTime.toLocaleString([], { 
-      weekday: 'short', 
-      month: 'short', 
-      day: 'numeric',
-      hour: 'numeric', 
-      minute: '2-digit' 
-    });
+    timeDisplay = format(meetingTime, "EEE, MMM d, h:mm a");
   }
 
   // Extract account name from title (assuming format like "Discovery Call with Prospect 1")
@@ -127,10 +122,14 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
         "Review prospect's background and company information"
       ];
 
+  // Generate deterministic avatar based on meeting ID or organizer name
+  const avatarSeed = dbMeeting.id ?? dbMeeting.organizer?.name ?? "default";
+  const avatarNumber = (avatarSeed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 4) + 1;
+  
   return {
     rep: {
       name: dbMeeting.organizer?.name ?? "Unknown Rep",
-      avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${Math.floor(Math.random() * 4) + 1}.jpg`,
+      avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${avatarNumber}.jpg`,
     },
     account,
     time: timeDisplay,
@@ -153,13 +152,28 @@ const statusConfig = {
   declined: { label: "Declined", variant: "error" as const },
 };
 
-export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionProps) {
+export function UpcomingMeetingsSection({ initialMeetings }: UpcomingMeetingsSectionProps) {
+  const [selectedRep, setSelectedRep] = useState("all");
+  
+  // Fetch team members for BDR filter
+  const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
+
+  // Fetch meetings data with BDR filter
+  const { data: meetingsData, refetch: refetchMeetings } = api.meetings.getMeetings.useQuery(
+    {
+      bdrId: selectedRep === "all" ? undefined : selectedRep,
+      limit: 50,
+      offset: 0,
+    },
+    {
+      initialData: initialMeetings,
+    }
+  );
+
   // Transform database meetings to UI format and filter for upcoming/scheduled meetings
-  const allUpcomingMeetings = meetings
+  const allUpcomingMeetings = (meetingsData || initialMeetings)
     .filter(m => m.status === "scheduled" && new Date(m.startTime) > new Date())
     .map(transformMeeting);
-  
-  const [selectedRep, setSelectedRep] = useState("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
@@ -235,16 +249,20 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
               Upcoming Meetings
             </h2>
             <div className="flex items-center gap-3">
-              <Select value={selectedRep} onValueChange={setSelectedRep}>
+              <Select value={selectedRep} onValueChange={(value) => {
+                setSelectedRep(value);
+                void refetchMeetings();
+              }}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="All Reps" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Reps</SelectItem>
-                  <SelectItem value="sarah">Sarah Johnson</SelectItem>
-                  <SelectItem value="mike">Mike Chen</SelectItem>
-                  <SelectItem value="alex">Alex Rivera</SelectItem>
-                  <SelectItem value="emma">Emma Thompson</SelectItem>
+                  {teamMembers.map((member) => (
+                    <SelectItem key={member.id} value={member.id}>
+                      {member.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Button variant="outline" size="sm">
@@ -515,7 +533,7 @@ export function UpcomingMeetingsSection({ meetings }: UpcomingMeetingsSectionPro
                             }`}></div>
                             <div className="flex-1">
                               <p className="text-sm font-medium text-gray-900">
-                                {alert.type}
+                                {labelize(alert.type)}
                               </p>
                               <p className="text-sm text-gray-700 mt-1">
                                 {alert.message}

@@ -48,9 +48,9 @@ export default async function EmailsPage() {
     <>
       <HydrateClient>
         <EmailsDashboard
-          conversations={conversationsData.conversations}
-          emailStats={emailStats}
-          emailInsights={emailInsights.insights}
+          initialConversations={conversationsData}
+          initialEmailStats={emailStats}
+          initialEmailInsights={emailInsights}
         />
       </HydrateClient>
       <AICopilot />

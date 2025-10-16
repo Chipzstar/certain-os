@@ -10,26 +10,26 @@ import {
   AIEmailInsightsSection,
 } from "../emails";
 
-type EmailConversation = RouterOutputs["emails"]["getConversations"]["conversations"][number];
+type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
 type EmailStats = RouterOutputs["emails"]["getEmailStats"];
-type EmailInsights = RouterOutputs["emails"]["getInsights"]["insights"];
+type EmailInsights = RouterOutputs["emails"]["getInsights"];
 
 interface EmailsDashboardProps {
-  conversations: EmailConversation[];
-  emailStats: EmailStats;
-  emailInsights: EmailInsights;
+  initialConversations: EmailConversation[];
+  initialEmailStats: EmailStats;
+  initialEmailInsights: EmailInsights;
 }
 
 export function EmailsDashboard({
-  conversations: initialConversations,
-  emailStats: initialEmailStats,
-  emailInsights: initialEmailInsights,
+  initialConversations,
+  initialEmailStats,
+  initialEmailInsights,
 }: EmailsDashboardProps) {
   const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<
     "last7" | "last30" | "last90" | "quarter"
   >("last30");
-  const [intentFilter, setIntentFilter] = useState<string | undefined>(undefined);
+  const [intentFilter, setIntentFilter] = useState<"interested" | "question" | "reschedule" | "not-interested" | "out-of-office" | undefined>(undefined);
   const [showInsights, setShowInsights] = useState(false);
 
   // Calculate date range based on time filter
@@ -64,16 +64,14 @@ export function EmailsDashboard({
   const { data: conversationsData } = api.emails.getConversations.useQuery(
     {
       bdrId: bdrFilter,
+      intent: intentFilter,
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
       limit: 50,
       offset: 0,
     },
     {
-      initialData: {
-        conversations: initialConversations,
-        total: initialConversations.length,
-      },
+      initialData: initialConversations,
     },
   );
 
@@ -97,16 +95,13 @@ export function EmailsDashboard({
       offset: 0,
     },
     {
-      initialData: {
-        insights: initialEmailInsights,
-        total: initialEmailInsights.length,
-      },
+      initialData: initialEmailInsights,
     },
   );
 
   useEffect(() => {
     console.log("conversationsData changed");
-    console.log(conversationsData.conversations.length);
+    console.log(conversationsData.length);
   }, [conversationsData]);
 
   return (
@@ -124,10 +119,10 @@ export function EmailsDashboard({
       </div>
 
       {showInsights ? (
-        <AIEmailInsightsSection insights={emailInsightsData.insights} />
+        <AIEmailInsightsSection insights={emailInsightsData} />
       ) : (
         <EmailThreadsTable
-          conversations={conversationsData.conversations}
+          conversations={conversationsData}
           bdrFilter={bdrFilter}
           onBdrFilterChange={setBdrFilter}
           timeFilter={timeFilter}

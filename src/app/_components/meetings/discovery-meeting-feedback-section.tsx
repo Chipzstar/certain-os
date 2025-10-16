@@ -24,25 +24,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { api } from "~/trpc/react";
+import { type RouterOutputs } from "~/trpc/react";
 
-interface DatabaseMeeting {
-  id: string;
-  title: string;
-  startTime: Date;
-  endTime: Date;
-  status: "scheduled" | "completed" | "cancelled" | "no-show";
-  meetingType: "discovery" | "demo" | "follow-up" | "check-in" | null;
-  bdrId: string;
-  attendees: Array<{ email: string; name: string; responseStatus: string }>;
-  organizer: { email: string; name: string } | null;
-  aiActionItems: string[];
-  sentiment: "positive" | "neutral" | "negative" | null;
-  location: string | null;
-  meetingLink: string | null;
-}
+type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
 interface DiscoveryMeetingFeedbackSectionProps {
-  meetings: DatabaseMeeting[];
+  initialMeetings: DatabaseMeeting[];
 }
 
 // Helper function to transform completed discovery meetings to feedback format
@@ -202,12 +190,24 @@ interface Feedback {
 }
 
 
-export function DiscoveryMeetingFeedbackSection({ meetings }: DiscoveryMeetingFeedbackSectionProps) {
+export function DiscoveryMeetingFeedbackSection({ initialMeetings }: DiscoveryMeetingFeedbackSectionProps) {
   const [selectedPeriod, setSelectedPeriod] = useState("last-7-days");
   const [selectedFeedback, setSelectedFeedback] = useState<Feedback | null>(
     null,
   );
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+
+  const { data: meetings } = api.meetings.getMeetings.useQuery(
+    {
+      status: "completed",
+      meetingType: "discovery",
+      limit: 5,
+      offset: 0,
+    },
+    {
+      initialData: initialMeetings,
+    }
+  );
 
   // Transform completed discovery meetings to feedback format
   const feedbackData = meetings

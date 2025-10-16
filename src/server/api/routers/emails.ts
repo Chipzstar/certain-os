@@ -22,6 +22,7 @@ export const emailsRouter = createTRPCRouter({
       z.object({
         bdrId: z.string().optional(), // Filter by specific BDR
         status: z.enum(["active", "archived", "snoozed"]).optional(),
+        intent: z.enum(["interested", "question", "reschedule", "not-interested", "out-of-office"]).optional(),
         startDate: z.date().optional(), // Filter by last message date
         endDate: z.date().optional(),
         limit: z.number().min(1).max(100).default(50),
@@ -29,7 +30,7 @@ export const emailsRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
-      const { bdrId, status, startDate, endDate, limit, offset } = input;
+      const { bdrId, status, intent, startDate, endDate, limit, offset } = input;
 
       // Build where conditions
       const conditions = [];
@@ -54,7 +55,7 @@ export const emailsRouter = createTRPCRouter({
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
-          return { conversations: [], total: 0 };
+          return [];
         }
 
         conditions.push(inArray(emailConversation.bdrId, managedBdrIds));
@@ -63,6 +64,11 @@ export const emailsRouter = createTRPCRouter({
       // Filter by status
       if (status) {
         conditions.push(eq(emailConversation.status, status));
+      }
+
+      // Filter by intent
+      if (intent) {
+        conditions.push(eq(emailConversation.latestIntent, intent));
       }
 
       // Filter by date range (last message)
@@ -91,21 +97,12 @@ export const emailsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // Get total count
-      const [countResult] = await ctx.db
-        .select({ count: sql<number>`count(*)` })
-        .from(emailConversation)
-        .where(and(...conditions));
-
-      return {
-        conversations: conversations.map(({ conversation, bdr }) => ({
-          ...conversation,
-          bdr,
-          participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-          labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
-        })),
-        total: countResult?.count ?? 0,
-      };
+      return conversations.map(({ conversation, bdr }) => ({
+        ...conversation,
+        bdr,
+        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
+        labels: conversation.labels ? JSON.parse(conversation.labels) as EmailLabel[] : [],
+      }));
     }),
 
   /**
@@ -281,7 +278,7 @@ export const emailsRouter = createTRPCRouter({
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
-          return { insights: [], total: 0 };
+          return [];
         }
 
         conditions.push(inArray(emailInsight.bdrId, managedBdrIds));
@@ -324,19 +321,10 @@ export const emailsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // Get total count
-      const [countResult] = await ctx.db
-        .select({ count: sql<number>`count(*)` })
-        .from(emailInsight)
-        .where(and(...conditions));
-
-      return {
-        insights: insights.map((i) => ({
-          ...i,
-          metadata: i.metadata ? JSON.parse(i.metadata) as Record<string, string | number | boolean | null> | null : null,
-        })),
-        total: countResult?.count ?? 0,
-      };
+      return insights.map((i) => ({
+        ...i,
+        metadata: i.metadata ? JSON.parse(i.metadata) as Record<string, string | number | boolean | null> | null : null,
+      }))
     }),
 
   /**

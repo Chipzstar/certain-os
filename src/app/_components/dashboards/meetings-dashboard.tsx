@@ -15,11 +15,11 @@ type Meetings = RouterOutputs["meetings"]["getMeetings"];
 type MeetingStats = RouterOutputs["meetings"]["getMeetingStats"];
 
 interface MeetingsDashboardProps {
-  meetings: Meetings;
+  initialMeetings: Meetings;
   meetingStats: MeetingStats;
 }
 
-export function MeetingsDashboard({ meetings, meetingStats }: MeetingsDashboardProps) {
+export function MeetingsDashboard({ initialMeetings, meetingStats }: MeetingsDashboardProps) {
   const [showInsights, setShowInsights] = useState(false);
 
   return (
@@ -37,9 +37,9 @@ export function MeetingsDashboard({ meetings, meetingStats }: MeetingsDashboardP
       </div>
       
       {showInsights ? (
-        <DiscoveryMeetingFeedbackSection meetings={meetings} />
+        <DiscoveryMeetingFeedbackSection initialMeetings={initialMeetings} />
       ) : (
-        <UpcomingMeetingsSection meetings={meetings} />
+        <UpcomingMeetingsSection initialMeetings={initialMeetings} />
       )}
     </main>
   );

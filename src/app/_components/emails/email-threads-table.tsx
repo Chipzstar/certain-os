@@ -30,8 +30,9 @@ import {
 } from "~/components/ui/pagination";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { ThreadDetailDrawer } from "./thread-detail-drawer";
+import Image from "next/image";
 
-type EmailConversation = RouterOutputs["emails"]["getConversations"]["conversations"][number];
+type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
 
 interface EmailThreadsTableProps {
   conversations: EmailConversation[];
@@ -42,7 +43,7 @@ interface EmailThreadsTableProps {
     filter: "last7" | "last30" | "last90" | "quarter",
   ) => void;
   intentFilter?: string;
-  onIntentFilterChange: (intent: string | undefined) => void;
+  onIntentFilterChange: (intent: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | undefined) => void;
 }
 
 
@@ -100,11 +101,13 @@ export function EmailThreadsTable({
   }
 
   // Handle intent filter change
-  function handleIntentFilterChange(value: string) {
+  function handleIntentFilterChange(value: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | 'all') {
     if (value === "all") {
       onIntentFilterChange(undefined);
+      void utils.emails.getConversations.invalidate();
     } else {
       onIntentFilterChange(value);
+      void utils.emails.getConversations.invalidate();
     }
   }
 
@@ -247,10 +250,12 @@ export function EmailThreadsTable({
                           <div className="flex items-center gap-3">
                             {conversation.bdr?.image && (
                               <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                                <img
+                                <Image
                                   src={conversation.bdr.image}
                                   alt={conversation.bdr.name ?? "BDR"}
                                   className="h-full w-full object-cover"
+                                  width={32}
+                                  height={32}
                                 />
                               </div>
                             )}
