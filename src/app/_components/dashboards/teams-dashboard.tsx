@@ -1,87 +1,39 @@
 "use client";
 
-import { useState } from "react";
 import { TeamMembersTable, TeamsHeaderSection } from "../teams";
 
-// Mock data - replace with real data from your backend
-const mockMembers = [
-  {
-    id: "1",
-    name: "Sarah Johnson",
-    email: "sarah.johnson@company.com",
-    role: "BDR",
-    status: "active" as const,
-    joinedDate: "Jan 15, 2024",
-  },
-  {
-    id: "2",
-    name: "Michael Chen",
-    email: "michael.chen@company.com",
-    role: "BDR",
-    status: "active" as const,
-    joinedDate: "Feb 3, 2024",
-  },
-  {
-    id: "3",
-    name: "Emily Rodriguez",
-    email: "emily.rodriguez@company.com",
-    role: "SDR",
-    status: "invited" as const,
-    invitedDate: "Mar 20, 2024",
-  },
-];
+interface TeamMember {
+  id: string;
+  name: string;
+  email: string | null;
+  image: string | null;
+}
 
-export function TeamsDashboard() {
-  const [members, setMembers] = useState(mockMembers);
+interface TeamsDashboardProps {
+  members: TeamMember[];
+}
 
-  const activeMembers = members.filter((m) => m.status === "active").length;
-  const pendingInvites = members.filter((m) => m.status === "invited").length;
+export function TeamsDashboard({ members }: TeamsDashboardProps) {
+  const activeMembers = members.length; // All returned members are active
+  const pendingInvites = 0; // TODO: Add pending invites when invite functionality is implemented
 
   async function handleInviteMember(email: string, role: string) {
     // TODO: Implement actual invite API call
     console.log("Inviting member:", email, role);
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // Add mock invited member
-    const newMember = {
-      id: String(Date.now()),
-      name: email.split("@")[0] ?? "New Member",
-      email,
-      role,
-      status: "invited" as const,
-      invitedDate: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-    };
-
-    setMembers((prev) => [...prev, newMember]);
+    // For now, just show a placeholder message
+    alert("Invite functionality will be implemented soon!");
   }
 
   function handleRemoveMember(memberId: string) {
     // TODO: Implement actual remove API call
     console.log("Removing member:", memberId);
-
-    if (
-      confirm(
-        "Are you sure you want to remove this member from your team?"
-      )
-    ) {
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    }
+    alert("Remove functionality will be implemented soon!");
   }
 
   async function handleResendInvite(memberId: string) {
     // TODO: Implement actual resend API call
     console.log("Resending invite:", memberId);
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    alert("Invitation resent successfully!");
+    alert("Resend functionality will be implemented soon!");
   }
 
   return (

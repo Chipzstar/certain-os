@@ -61,7 +61,7 @@ export function EmailsDashboard({
   }, [timeFilter]);
 
   // Fetch conversations data with filters
-  const { data: conversationsData } = api.emails.getConversations.useQuery(
+  const { data: conversationsData, isLoading: conversationsLoading } = api.emails.getConversations.useQuery(
     {
       bdrId: bdrFilter,
       intent: intentFilter,
@@ -69,10 +69,7 @@ export function EmailsDashboard({
       endDate: dateRange.endDate,
       limit: 50,
       offset: 0,
-    },
-    {
-      initialData: initialConversations,
-    },
+    }
   );
 
   // Fetch email statistics with filters
@@ -100,9 +97,8 @@ export function EmailsDashboard({
   );
 
   useEffect(() => {
-    console.log("conversationsData changed");
-    console.log(conversationsData.length);
-  }, [conversationsData]);
+    console.log("Filter values changed:", { bdrFilter, intentFilter, timeFilter });
+  }, [bdrFilter, intentFilter, timeFilter]);
 
   return (
     <main className="relative min-h-screen w-full p-8">
@@ -122,13 +118,15 @@ export function EmailsDashboard({
         <AIEmailInsightsSection insights={emailInsightsData} />
       ) : (
         <EmailThreadsTable
-          conversations={conversationsData}
+          key={`${bdrFilter}-${intentFilter}-${timeFilter}`}
+          conversations={conversationsData ?? initialConversations}
           bdrFilter={bdrFilter}
           onBdrFilterChange={setBdrFilter}
           timeFilter={timeFilter}
           onTimeFilterChange={setTimeFilter}
           intentFilter={intentFilter}
           onIntentFilterChange={setIntentFilter}
+          isLoading={conversationsLoading}
         />
       )}
     </main>

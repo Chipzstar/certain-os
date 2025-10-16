@@ -110,12 +110,6 @@ const settingsItems = [
     hidden: true,
   },
   {
-    title: "Integrations",
-    url: "/integrations",
-    icon: RiPlugLine,
-    adminOnly: false,
-  },
-  {
     title: "Teams",
     url: "/teams",
     icon: RiTeamLine,

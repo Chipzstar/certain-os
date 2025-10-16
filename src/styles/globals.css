@@ -111,6 +111,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --font-size-text-md: 0.9375rem;
   --animate-hide: hide 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-down-and-fade: slideDownAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-left-and-fade: slideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -121,7 +122,7 @@
   --animate-dialog-overlay-show: dialogOverlayShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-dialog-content-show: dialogContentShow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-slide-left-and-fade: drawerSlideLeftAndFade 150ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;
+  --animate-drawer-slide-right-and-fade: drawerSlideRightAndFade 150ms ease-in;/* 15px - between text-sm (14px) and text-base (16px) */
 
   @keyframes hide {
     from {
@@ -268,5 +269,30 @@
 
   .test4 {
     border: 4px solid pink;
+  }
+
+  /* Custom glow effects for avatars */
+  .shadow-green-glow {
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15), 0 0 48px 10px rgba(34, 197, 94, 0.15);
+  }
+
+  .shadow-blue-glow {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15), 0 0 48px 10px rgba(59, 130, 246, 0.15);
+  }
+
+  .shadow-purple-glow {
+    box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.15), 0 0 48px 10px rgba(147, 51, 234, 0.15);
+  }
+
+  .shadow-yellow-glow {
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.15), 0 0 48px 10px rgba(234, 179, 8, 0.15);
+  }
+
+  .shadow-pink-glow {
+    box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.15), 0 0 48px 10px rgba(236, 72, 153, 0.15);
+  }
+
+  .shadow-indigo-glow {
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15), 0 0 48px 10px rgba(99, 102, 241, 0.15);
   }
 }

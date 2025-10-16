@@ -44,6 +44,7 @@ interface EmailThreadsTableProps {
   ) => void;
   intentFilter?: string;
   onIntentFilterChange: (intent: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | undefined) => void;
+  isLoading?: boolean;
 }
 
 
@@ -69,9 +70,9 @@ export function EmailThreadsTable({
   onTimeFilterChange,
   intentFilter,
   onIntentFilterChange,
+  isLoading = false,
 }: EmailThreadsTableProps) {
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
-  const utils = api.useUtils();
   
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -85,29 +86,27 @@ export function EmailThreadsTable({
 
   // Handle BDR filter change
   function handleBdrFilterChange(value: string) {
+    setCurrentPage(1); // Reset to first page when filter changes
     if (value === "all") {
       onBdrFilterChange(undefined);
-      void utils.emails.getConversations.invalidate();
     } else {
       onBdrFilterChange(value);
-      void utils.emails.getConversations.invalidate();
     }
   }
 
   // Handle time filter change
   function handleTimeFilterChange(value: string) {
+    setCurrentPage(1); // Reset to first page when filter changes
     onTimeFilterChange(value as "last7" | "last30" | "last90" | "quarter");
-    void utils.emails.getConversations.invalidate();
   }
 
   // Handle intent filter change
   function handleIntentFilterChange(value: 'interested' | 'question' | 'reschedule' | 'not-interested' | 'out-of-office' | 'all') {
+    setCurrentPage(1); // Reset to first page when filter changes
     if (value === "all") {
       onIntentFilterChange(undefined);
-      void utils.emails.getConversations.invalidate();
     } else {
       onIntentFilterChange(value);
-      void utils.emails.getConversations.invalidate();
     }
   }
 
@@ -214,7 +213,18 @@ export function EmailThreadsTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedConversations.length === 0 ? (
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="px-6 py-8 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                        <p className="text-sm text-gray-500">
+                          Loading email threads...
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : paginatedConversations.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="px-6 py-8 text-center">
                       <div className="flex flex-col items-center justify-center">

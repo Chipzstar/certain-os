@@ -1,6 +1,6 @@
 "use client";
 
-import { RiLogoutBoxLine, RiShieldUserLine } from "@remixicon/react";
+import { RiLogoutBoxLine, RiPlugLine, RiShieldUserLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -102,6 +102,12 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
             <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuItem asChild>
+          <Link href="/integrations" className="cursor-pointer">
+            <RiPlugLine className="mr-2 h-4 w-4" />
+            <span>Integrations</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
           <RiLogoutBoxLine className="mr-2 h-4 w-4" />
           <span>Sign Out</span>
