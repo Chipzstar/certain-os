@@ -1,26 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
-  RiHomeLine,
-  RiLineChartLine,
-  RiHeartPulseLine,
   RiAlarmWarningLine,
   RiBrush2Line,
+  RiHeartPulseLine,
+  RiHomeLine,
+  RiLineChartLine,
+  RiLockLine,
+  RiMailLine,
+  RiPhoneLine,
   RiRobotLine,
-  RiPlugLine,
   RiShieldLine,
   RiShieldUserLine,
-  RiLockLine,
   RiTeamLine,
-  RiMailLine,
-  RiVidiconLine,
-  RiPhoneLine,
+  RiVidiconLine
 } from "@remixicon/react";
 import Image from "next/image";
-import { UserMenu } from "~/components/user-menu";
-import { useSession } from "~/lib/auth-client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -40,6 +37,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { UserMenu } from "~/components/user-menu";
+import { useSession } from "~/lib/auth-client";
 import { cn } from "~/lib/utils";
 
 const mainNavItems = [

@@ -193,7 +193,6 @@ export function TeamMembersGrid({
   members,
   invites = [],
   onRemoveMember,
-  onResendInvite,
 }: TeamMembersGridProps) {
   const [detailView, setDetailView] = useState<string | null>(null);
   const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
