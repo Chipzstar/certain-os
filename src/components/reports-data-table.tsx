@@ -139,12 +139,12 @@ export function ReportsDataTable({
         <DataTableColumnHeader column={column} title="Generated Date" />
       ),
       cell: ({ row }) => {
-        const date = row.getValue("createdAt");
+        const date = new Date(row.getValue("createdAt"));
         return (
           <div className="flex flex-col">
-            <span>{format(new Date(date), "MMM dd, yyyy")}</span>
+            <span>{format(date, "MMM dd, yyyy")}</span>
             <span className="text-muted-foreground text-xs">
-              {format(new Date(date), "hh:mm a")}
+              {format(date, "hh:mm a")}
             </span>
           </div>
         );
