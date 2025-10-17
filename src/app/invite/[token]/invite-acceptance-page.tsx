@@ -24,6 +24,11 @@ interface InviteAcceptancePageProps {
 export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
   const router = useRouter();
 
+  const checkUserExistsMutation = api.invites.checkUserExists.useQuery(
+    { email: invite.email },
+    { enabled: false }
+  );
+
   const rejectInviteMutation = api.invites.rejectInvite.useMutation({
     onSuccess: () => {
       toast.success("Invite declined", {
@@ -38,14 +43,29 @@ export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
     },
   });
 
-  function handleAcceptInvite() {
-    // Redirect to signup page with invite details
-    const params = new URLSearchParams({
-      inviteId: invite.id,
-      email: invite.email,
-      teamName: invite.teamName,
-    });
-    router.push(`/invite/${invite.id}/signup?${params.toString()}`);
+  async function handleAcceptInvite() {
+    try {
+      // Check if user already exists
+      const result = await checkUserExistsMutation.refetch();
+      const userExists = result.data?.exists ?? false;
+
+      const params = new URLSearchParams({
+        inviteId: invite.id,
+        email: invite.email,
+        teamName: invite.teamName,
+      });
+
+      if (userExists) {
+        // User exists, redirect to sign-in page
+        router.push(`/invite/${invite.id}/sign-in?${params.toString()}`);
+      } else {
+        // User doesn't exist, redirect to signup page
+        router.push(`/invite/${invite.id}/signup?${params.toString()}`);
+      }
+    } catch (error) {
+      toast.error("An error occurred. Please try again.");
+      console.error(error);
+    }
   }
 
   function handleRejectInvite() {

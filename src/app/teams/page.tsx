@@ -33,10 +33,17 @@ export default async function TeamsPage() {
   // Fetch team members on the server
   const members = await api.teams.getTeamMembers();
 
+  //Fetch invites data
+  const invites = await api.invites.getInvites({
+    status: "pending",
+    limit: 100,
+  });
+
+
   return (
     <>
       <HydrateClient>
-        <TeamsDashboard members={members} />
+        <TeamsDashboard members={members} invites={invites} />
       </HydrateClient>
       <AICopilot />
     </>

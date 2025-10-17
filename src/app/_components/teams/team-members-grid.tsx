@@ -8,13 +8,14 @@ import {
   RiMailLine,
   RiLink,
   RiCloseLine,
+  RiDeleteBinLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -23,28 +24,12 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
+import { RemoveTeamMemberDialog } from "./remove-team-member-dialog";
 
-interface TeamMember {
-  id: string;
-  name: string;
-  email: string | null;
-  image: string | null;
-}
+type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
+type TeamInvite = RouterOutputs["invites"]["getInvites"][number];
 
-interface TeamInvite {
-  id: string;
-  email: string;
-  status: "pending" | "accepted" | "rejected";
-  expiresAt: Date;
-  createdAt: Date;
-  invitedBy: {
-    name: string;
-    email: string;
-  };
-  isExpired: boolean;
-}
-
-interface TeamMembersTableProps {
+interface TeamMembersGridProps {
   members: TeamMember[];
   invites?: TeamInvite[];
   onRemoveMember?: (memberId: string) => void;
@@ -204,17 +189,18 @@ function getAvatarColor(index: number): string {
   return colors[colorIndex] ?? colors[0]!;
 }
 
-export function TeamMembersTable({
+export function TeamMembersGrid({
   members,
   invites = [],
-  onRemoveMember: _onRemoveMember,
-  onResendInvite: _onResendInvite,
-}: TeamMembersTableProps) {
+  onRemoveMember,
+  onResendInvite,
+}: TeamMembersGridProps) {
   const [detailView, setDetailView] = useState<string | null>(null);
   const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
-
+  const [isRemovingMember, setIsRemovingMember] = useState<boolean>(false);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const utils = api.useUtils();
-  
+
   const resendInviteMutation = api.invites.resendInvite.useMutation({
     onSuccess: () => {
       toast.success("Invite resent successfully!");
@@ -287,28 +273,40 @@ export function TeamMembersTable({
   function getInviteStatusBadge(invite: TeamInvite) {
     if (invite.isExpired) {
       return (
-        <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+        <Badge
+          variant="outline"
+          className="border-red-200 bg-red-50 text-red-700"
+        >
           Expired
         </Badge>
       );
     }
-    
+
     switch (invite.status) {
       case "pending":
         return (
-          <Badge variant="outline" className="border-yellow-200 bg-yellow-50 text-yellow-700">
+          <Badge
+            variant="outline"
+            className="border-yellow-200 bg-yellow-50 text-yellow-700"
+          >
             Pending
           </Badge>
         );
       case "accepted":
         return (
-          <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+          <Badge
+            variant="outline"
+            className="border-green-200 bg-green-50 text-green-700"
+          >
             Accepted
           </Badge>
         );
       case "rejected":
         return (
-          <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+          <Badge
+            variant="outline"
+            className="border-red-200 bg-red-50 text-red-700"
+          >
             Rejected
           </Badge>
         );
@@ -319,7 +317,7 @@ export function TeamMembersTable({
 
   function renderInviteCard(invite: TeamInvite, index: number) {
     const initials = invite.email.split("@")[0]?.charAt(0).toUpperCase() ?? "?";
-    
+
     return (
       <div
         key={`invite-${invite.id}`}
@@ -328,7 +326,9 @@ export function TeamMembersTable({
         {/* Header Section */}
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(index + members.length)}`}>
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(index + members.length)}`}
+            >
               {initials}
             </div>
             <div>
@@ -349,17 +349,19 @@ export function TeamMembersTable({
           </div>
 
           <ul className="space-y-1">
-            <li className="flex items-center text-sm text-gray-700 leading-loose">
+            <li className="flex items-center text-sm leading-loose text-gray-700">
               <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
               Invited by {invite.invitedBy.name}
             </li>
-            <li className="flex items-center text-sm text-gray-700 leading-loose">
+            <li className="flex items-center text-sm leading-loose text-gray-700">
               <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
               Sent {formatDistanceToNow(invite.createdAt, { addSuffix: true })}
             </li>
-            <li className="flex items-center text-sm text-gray-700 leading-loose">
+            <li className="flex items-center text-sm leading-loose text-gray-700">
               <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
-              {invite.isExpired ? "Expired" : `Expires ${formatDistanceToNow(invite.expiresAt, { addSuffix: true })}`}
+              {invite.isExpired
+                ? "Expired"
+                : `Expires ${formatDistanceToNow(invite.expiresAt, { addSuffix: true })}`}
             </li>
           </ul>
         </div>
@@ -372,7 +374,7 @@ export function TeamMembersTable({
             <RiMailLine className="h-3 w-3" />
             <span>Invitation</span>
           </div>
-          
+
           {invite.status === "pending" && !invite.isExpired && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -389,11 +391,13 @@ export function TeamMembersTable({
                   <RiRefreshLine className="mr-2 h-4 w-4" />
                   Resend Invite
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleCopyInviteLink(invite.id)}>
+                <DropdownMenuItem
+                  onClick={() => handleCopyInviteLink(invite.id)}
+                >
                   <RiLink className="mr-2 h-4 w-4" />
                   Copy Invite Link
                 </DropdownMenuItem>
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   onClick={() => handleCancelInvite(invite.id)}
                   className="text-red-600"
                 >
@@ -518,6 +522,16 @@ export function TeamMembersTable({
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <RemoveTeamMemberDialog
+        open={isRemovingMember}
+        onOpenChange={setIsRemovingMember}
+        removeMember={() => {
+          if (selectedMemberId) {
+            onRemoveMember?.(selectedMemberId);
+            setSelectedMemberId(null);
+          }
+        }}
+      />
       {/* Render team members */}
       {members.map((member, index) => {
         const memberData = getMockMemberData(index);
@@ -569,7 +583,7 @@ export function TeamMembersTable({
                 </span>
                 <button
                   onClick={() => handleFlipCard(member.id)}
-                  className="cursor-pointer flex items-center gap-1 text-xs text-gray-400 transition-colors hover:text-gray-600"
+                  className="flex cursor-pointer items-center gap-1 text-xs text-gray-400 transition-colors hover:text-gray-600"
                 >
                   <RiRefreshLine className="h-3 w-3" />
                   Click to flip
@@ -580,7 +594,7 @@ export function TeamMembersTable({
                 {memberData.recentWork.map((work, index) => (
                   <li
                     key={index}
-                    className="flex items-center text-sm text-gray-700 leading-loose"
+                    className="flex items-center text-sm leading-loose text-gray-700"
                   >
                     <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
                     {work.title}
@@ -597,16 +611,30 @@ export function TeamMembersTable({
                 <RiTimeLine className="h-3 w-3" />
                 <span>{memberData.lastActivity}</span>
               </div>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleDetailsClick(member.id)}
-                className="h-8 border-gray-200 bg-gray-50 px-3 text-xs text-gray-700 hover:bg-gray-100"
-              >
-                <RiArrowRightUpLine className="mr-1 h-3 w-3" />
-                Details
-              </Button>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDetailsClick(member.id)}
+                  className="h-8 border-gray-200 bg-gray-50 px-3 text-xs text-gray-700 hover:bg-gray-100"
+                >
+                  <RiArrowRightUpLine className="mr-1 h-3 w-3" />
+                  Details
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedMemberId(member.id);
+                    setIsRemovingMember(true);
+                  }}
+                  className="h-8 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                >
+                  <RiDeleteBinLine className="mr-1 h-3 w-3" />
+                  Remove
+                </Button>
+              </div>
             </div>
           </div>
         );

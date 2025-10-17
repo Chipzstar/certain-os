@@ -1,8 +1,9 @@
-import { inArray } from "drizzle-orm";
-import { user } from "~/server/db/schema";
+import { eq, inArray } from "drizzle-orm";
+import { teamMember, user } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 
 /**
  * Teams tRPC Router
@@ -38,6 +39,17 @@ export const teamsRouter = createTRPCRouter({
       email: member.email,
       image: member.image,
     }));
+  }),
+  removeMember: managerProcedure.input(z.object({ memberId: z.string() })).mutation(async ({ ctx, input }) => {
+    console.log("Removing member:", input.memberId);
+    const deleted = await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId));
+    if (deleted.length === 0) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Member not found",
+      });
+    }
+    return { success: true, memberId: input.memberId };
   }),
 });
 

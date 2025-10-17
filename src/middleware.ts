@@ -29,7 +29,8 @@ export async function middleware(request: NextRequest) {
     "/invite/already-processed"
   ];
   const isInviteSignupPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/signup");
-  const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage;
+  const isInviteSignInPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/sign-in");
+  const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage || isInviteSignInPage;
 
   // If no session and not on sign-in page or public invite pages, redirect to sign-in
   if (!session && !isSignInPage && !isPublicInvitePage) {

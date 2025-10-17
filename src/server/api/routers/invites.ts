@@ -58,7 +58,7 @@ export const invitesRouter = createTRPCRouter({
 
       if (existingUser) {
         // Check if user is already a team member
-        const existingMember = await ctx.db
+        const [existingMember] = await ctx.db
           .select({ id: teamMember.id })
           .from(teamMember)
           .where(
@@ -68,6 +68,7 @@ export const invitesRouter = createTRPCRouter({
             )
           )
           .limit(1);
+        logger.info("existingMember", existingMember);
 
         if (existingMember) {
           throw new TRPCError({
@@ -497,6 +498,23 @@ export const invitesRouter = createTRPCRouter({
         .where(eq(teamInvite.id, inviteId));
 
       return { success: true };
+    }),
+
+  /**
+   * Check if user exists by email (public endpoint - no auth required)
+   */
+  checkUserExists: publicProcedure
+    .input(z.object({ email: z.string().email() }))
+    .query(async ({ ctx, input }) => {
+      const { email } = input;
+
+      const [existingUser] = await ctx.db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, email))
+        .limit(1);
+
+      return { exists: !!existingUser };
     }),
 
   /**

@@ -1,48 +1,46 @@
 "use client";
 
-import { TeamMembersTable, TeamsHeaderSection } from "../teams";
+import { TeamMembersGrid, TeamsHeaderSection } from "../teams";
 import { InviteMemberDialog } from "../teams/invite-member-dialog";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { useState } from "react";
 import { toast } from "sonner";
-
-interface TeamMember {
-  id: string;
-  name: string;
-  email: string | null;
-  image: string | null;
-}
+import { useRouter } from "next/navigation";
 
 interface TeamsDashboardProps {
-  members: TeamMember[];
+  members: RouterOutputs["teams"]["getTeamMembers"];
+  invites: RouterOutputs["invites"]["getInvites"];
 }
 
-export function TeamsDashboard({ members }: TeamsDashboardProps) {
+export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
-  
-  // Fetch invites data
-  const { data: invites = [], refetch: refetchInvites } = api.invites.getInvites.useQuery({
-    status: "pending",
-    limit: 100,
-  });
-
+  const router = useRouter();
+  const utils = api.useUtils();
   const activeMembers = members.length; // All returned members are active
   const pendingInvites = invites.filter(invite => invite.status === "pending" && !invite.isExpired).length;
 
+  const { mutate: removeMember } = api.teams.removeMember.useMutation({
+    onSuccess: () => {
+      toast.success("Member removed successfully!");
+      router.refresh();
+    },
+    onError: (error) => {
+      toast.error("Failed to remove member", { description: error.message });
+    },
+  });
   function handleInviteMember() {
     setShowInviteDialog(true);
   }
 
   function handleInviteSuccess() {
-    void refetchInvites().then(() => {
-      toast.success("Invite sent successfully!");
+    void utils.invites.getInvites.invalidate({
+      status: "pending",
+      limit: 100,
     });
   }
 
   function handleRemoveMember(memberId: string) {
-    // TODO: Implement actual remove API call
-    console.log("Removing member:", memberId);
-    alert("Remove functionality will be implemented soon!");
+    removeMember({ memberId });
   }
 
   async function handleResendInvite(memberId: string) {
@@ -67,7 +65,7 @@ export function TeamsDashboard({ members }: TeamsDashboardProps) {
         </p>
       </div>
 
-      <TeamMembersTable
+      <TeamMembersGrid
         members={members}
         invites={invites}
         onRemoveMember={handleRemoveMember}
