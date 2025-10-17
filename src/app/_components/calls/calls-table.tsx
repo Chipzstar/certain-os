@@ -1,7 +1,8 @@
 "use client";
 
-import { RiDownloadLine } from "@remixicon/react";
+import { RiDownloadLine, RiMagicLine } from "@remixicon/react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -189,6 +190,7 @@ export function RepPerformanceTable({
   onTimeFilterChange,
   isLoading = false,
 }: RepPerformanceTableProps) {
+  const router = useRouter();
   // Fetch team members for the filter dropdown
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
@@ -322,6 +324,14 @@ export function RepPerformanceTable({
               Rep Performance
             </h2>
             <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="default"
+                onClick={() => router.push("/calls/insights")}
+              >
+                <RiMagicLine className="mr-2 h-4 w-4" />
+                View Insights
+              </Button>
               <Select
                 value={bdrFilter ?? "all"}
                 onValueChange={handleBdrFilterChange}

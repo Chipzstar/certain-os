@@ -2,12 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
-import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
   EmailsKPISection,
   EmailThreadsTable,
-  AIEmailInsightsSection,
 } from "../emails";
 
 type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
@@ -23,14 +21,12 @@ interface EmailsDashboardProps {
 export function EmailsDashboard({
   initialConversations,
   initialEmailStats,
-  initialEmailInsights,
 }: EmailsDashboardProps) {
   const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<
     "last7" | "last30" | "last90" | "quarter"
   >("last30");
   const [intentFilter, setIntentFilter] = useState<"interested" | "question" | "reschedule" | "not-interested" | "out-of-office" | undefined>(undefined);
-  const [showInsights, setShowInsights] = useState(false);
 
   // Calculate date range based on time filter
   const dateRange = useMemo(() => {
@@ -84,18 +80,6 @@ export function EmailsDashboard({
     },
   );
 
-  // Fetch email insights with filters
-  const { data: emailInsightsData } = api.emails.getInsights.useQuery(
-    {
-      bdrId: bdrFilter,
-      limit: 10,
-      offset: 0,
-    },
-    {
-      initialData: initialEmailInsights,
-    },
-  );
-
   useEffect(() => {
     console.log("Filter values changed:", { bdrFilter, intentFilter, timeFilter });
   }, [bdrFilter, intentFilter, timeFilter]);
@@ -105,30 +89,20 @@ export function EmailsDashboard({
       <EmailsKPISection emailStats={emailStats} />
 
       <div className="mb-8 flex items-center justify-end gap-3">
-        <Button 
-          variant={showInsights ? "default" : "outline"}
-          onClick={() => setShowInsights(!showInsights)}
-        >
-          {showInsights ? "View Threads" : "View Insights"}
-        </Button>
         <GenerateReportDialog context="home" />
       </div>
 
-      {showInsights ? (
-        <AIEmailInsightsSection insights={emailInsightsData} />
-      ) : (
-        <EmailThreadsTable
-          key={`${bdrFilter}-${intentFilter}-${timeFilter}`}
-          conversations={conversationsData ?? initialConversations}
-          bdrFilter={bdrFilter}
-          onBdrFilterChange={setBdrFilter}
-          timeFilter={timeFilter}
-          onTimeFilterChange={setTimeFilter}
-          intentFilter={intentFilter}
-          onIntentFilterChange={setIntentFilter}
-          isLoading={conversationsLoading}
-        />
-      )}
+      <EmailThreadsTable
+        key={`${bdrFilter}-${intentFilter}-${timeFilter}`}
+        conversations={conversationsData ?? initialConversations}
+        bdrFilter={bdrFilter}
+        onBdrFilterChange={setBdrFilter}
+        timeFilter={timeFilter}
+        onTimeFilterChange={setTimeFilter}
+        intentFilter={intentFilter}
+        onIntentFilterChange={setIntentFilter}
+        isLoading={conversationsLoading}
+      />
     </main>
   );
 }

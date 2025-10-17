@@ -44,6 +44,7 @@ import { DraftEmailDialog } from "../modals/draft-email-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 import { format, isToday as isTodayFn, isTomorrow as isTomorrowFn } from "date-fns";
+import { useRouter } from "next/navigation";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
@@ -152,6 +153,7 @@ const statusConfig = {
 };
 
 export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter, onBdrFilterChange }: UpcomingMeetingsSectionProps) {
+  const router = useRouter();
   
   // Fetch team members for BDR filter
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
@@ -235,6 +237,14 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
               Upcoming Meetings
             </h2>
             <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => router.push("/meetings/insights")}
+              >
+                <RiMagicLine className="mr-2 h-4 w-4" />
+                View Insights
+              </Button>
               <Select value={bdrFilter} onValueChange={(value) => {
                 onBdrFilterChange(value);
                 setCurrentPage(1); // Reset to first page when filter changes

@@ -10,7 +10,9 @@ interface InviteSignInPageProps {
   }>;
 }
 
-export default async function InviteSignInPage({ searchParams }: InviteSignInPageProps) {
+export default async function InviteSignInPage({
+  searchParams,
+}: InviteSignInPageProps) {
   const { inviteId, email, teamName } = await searchParams;
 
   // Validate required parameters
@@ -20,11 +22,7 @@ export default async function InviteSignInPage({ searchParams }: InviteSignInPag
 
   return (
     <HydrateClient>
-      <InviteSignInForm
-        inviteId={inviteId}
-        email={email}
-        teamName={teamName}
-      />
+      <InviteSignInForm inviteId={inviteId} email={email} teamName={teamName} />
     </HydrateClient>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { RiDownloadLine, RiMailLine } from "@remixicon/react";
+import { RiDownloadLine, RiMailLine, RiMagicLine } from "@remixicon/react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -80,6 +81,7 @@ export function EmailThreadsTable({
   onIntentFilterChange,
   isLoading = false,
 }: EmailThreadsTableProps) {
+  const router = useRouter();
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
@@ -147,6 +149,14 @@ export function EmailThreadsTable({
               Email Threads
             </h2>
             <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="default"
+                onClick={() => router.push("/emails/insights")}
+              >
+                <RiMagicLine className="mr-2 h-4 w-4" />
+                View Insights
+              </Button>
               <Select
                 value={bdrFilter ?? "all"}
                 onValueChange={handleBdrFilterChange}
