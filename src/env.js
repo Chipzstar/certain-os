@@ -16,6 +16,7 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string(),
     PYTHON_BACKEND_URL: z.string().url(),
     RESEND_API_KEY: z.string(),
+    GCP_SERVICE_ACCOUNT_KEY: z.string().transform((val) => JSON.parse(val)),
   },
 
   /**
@@ -40,6 +41,7 @@ export const env = createEnv({
     PYTHON_BACKEND_URL: process.env.PYTHON_BACKEND_URL,
     NEXT_PUBLIC_BETTER_AUTH_URL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
+    GCP_SERVICE_ACCOUNT_KEY: process.env.GCP_SERVICE_ACCOUNT_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
