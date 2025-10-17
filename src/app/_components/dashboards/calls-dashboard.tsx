@@ -1,27 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
-import {
-  RepPerformanceKPISection,
-  RepPerformanceTable,
-} from "../calls";
+import { CallsKPISection, CallsTable } from "../calls";
 
 type Call = RouterOutputs["calls"]["getCalls"][number];
 type CallStats = RouterOutputs["calls"]["getCallStats"];
 type CallInsights = RouterOutputs["calls"]["getCallInsights"]["insights"];
 
-interface RepPerformanceDashboardProps {
+interface CallsDashboardProps {
   calls: Call[];
   callStats: CallStats;
   callInsights: CallInsights;
 }
 
-export function RepPerformanceDashboard({
+export function CallsDashboard({
   calls: initialCalls,
   callStats: initialCallStats,
-}: RepPerformanceDashboardProps) {
+}: CallsDashboardProps) {
   const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<
     "last7" | "last30" | "last90" | "quarter"
@@ -67,7 +67,7 @@ export function RepPerformanceDashboard({
       },
       {
         initialData: initialCalls,
-      }
+      },
     );
 
   // Fetch call statistics with filters
@@ -88,13 +88,19 @@ export function RepPerformanceDashboard({
 
   return (
     <main className="relative min-h-screen w-full p-8">
-      <RepPerformanceKPISection callStats={callStats} />
+      <CallsKPISection callStats={callStats} />
 
       <div className="mb-8 flex items-center justify-end gap-3">
+        <Link href="/calls/reports">
+          <Button variant="outline">
+            <FileText className="mr-2 h-4 w-4" />
+            View Reports
+          </Button>
+        </Link>
         <GenerateReportDialog context="home" />
       </div>
 
-      <RepPerformanceTable
+      <CallsTable
         key={`${bdrFilter}-${timeFilter}`}
         calls={callsData ?? initialCalls}
         bdrFilter={bdrFilter}

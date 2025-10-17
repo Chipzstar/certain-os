@@ -509,3 +509,33 @@ export const agentRun = createTable("agent_run", {
   index("agent_run_scope_idx").on(t.scopeId),
   index("agent_run_started_idx").on(t.startedAt),
 ]);
+
+// Generated reports (PDFs stored in GCS)
+export const report = createTable("report", {
+  id: text("id").primaryKey(),
+  userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").references(() => team.id, { onDelete: "cascade" }),
+  
+  reportName: text("reportName").notNull(),
+  context: text("context", { 
+    enum: ["forecasts", "pipeline", "revenue", "home", "deals", "meetings", "calls", "emails"] 
+  }).notNull(),
+  
+  fileType: text("fileType", { enum: ["excel", "sheets", "pdf", "docs", "csv"] }).notNull(),
+  gcsPath: text("gcsPath").notNull(), // GCS bucket path
+  fileSize: integer("fileSize"), // bytes
+  
+  status: text("status", { enum: ["generating", "completed", "failed", "archived"] }).notNull().default("generating"),
+  errorMessage: text("errorMessage"),
+  
+  promptUsed: text("promptUsed"), // The generation prompt
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("report_user_idx").on(t.userId),
+  index("report_team_idx").on(t.teamId),
+  index("report_context_idx").on(t.context),
+  index("report_status_idx").on(t.status),
+  index("report_created_idx").on(t.createdAt),
+]);

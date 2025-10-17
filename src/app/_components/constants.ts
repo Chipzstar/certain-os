@@ -1,5 +1,6 @@
 import type { Agent } from "./types";
 import type { ChartDataPoint } from "~/lib/chartTypes";
+import currency from "currency.js";
 
 export const pipelineData: ChartDataPoint[] = [
   { week: "W1", "Pipeline Value": 120000, "Forecast": 115000 },
@@ -24,7 +25,7 @@ export const forecastData: ChartDataPoint[] = [
 ];
 
 export const formatCurrency = (value: number) =>
-  `£${(value / 1000).toFixed(0)}K`;
+  currency(value, { symbol: "£", precision: 0 }).format() + (value >= 1000 ? "K" : "");
 
 export const agents: Agent[] = [
   {

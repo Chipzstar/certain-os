@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 import {
   MeetingsKPISection,
   UpcomingMeetingsSection,
 } from "../meetings";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
 import { type RouterOutputs } from "~/trpc/react";
 
@@ -37,6 +40,12 @@ export function MeetingsDashboard({ initialMeetings, meetingStats }: MeetingsDas
       <MeetingsKPISection meetingStats={meetingStats} />
       
       <div className="mb-8 flex items-center justify-end gap-3">
+        <Link href="/meetings/reports">
+          <Button variant="outline">
+            <FileText className="mr-2 h-4 w-4" />
+            View Reports
+          </Button>
+        </Link>
         <GenerateReportDialog context="home" />
       </div>
       

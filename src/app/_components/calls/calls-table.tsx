@@ -182,7 +182,7 @@ function aggregateCallsByBdr(calls: Call[]): RepPerformance[] {
   return repPerformances;
 }
 
-export function RepPerformanceTable({
+export function CallsTable({
   calls,
   bdrFilter,
   onBdrFilterChange,

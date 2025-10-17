@@ -21,7 +21,7 @@ interface KPIData {
   };
 }
 
-interface RepPerformanceKPISectionProps {
+interface CallsKPISectionProps {
   callStats: {
     totalCalls: number;
     inbound: number;
@@ -40,7 +40,7 @@ interface RepPerformanceKPISectionProps {
   };
 }
 
-export function RepPerformanceKPISection({ callStats }: RepPerformanceKPISectionProps) {
+export function CallsKPISection({ callStats }: CallsKPISectionProps) {
   // Calculate call-to-meeting rate
   const meetingsBooked = callStats.byOutcome["meeting-scheduled"] ?? 0;
   const callToMeetingRate = callStats.connected > 0 

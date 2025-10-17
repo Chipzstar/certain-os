@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
   EmailsKPISection,
@@ -89,6 +92,12 @@ export function EmailsDashboard({
       <EmailsKPISection emailStats={emailStats} />
 
       <div className="mb-8 flex items-center justify-end gap-3">
+        <Link href="/emails/reports">
+          <Button variant="outline">
+            <FileText className="mr-2 h-4 w-4" />
+            View Reports
+          </Button>
+        </Link>
         <GenerateReportDialog context="home" />
       </div>
 

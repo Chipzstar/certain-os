@@ -2,7 +2,7 @@ export { MainDashboard } from "./dashboards/home-dashboard";
 export { ForecastsDashboard } from "./dashboards/forecasts-dashboard";
 export { PipelineHealthDashboard } from "./dashboards/pipeline-health-dashboard";
 export { MeetingsDashboard } from "./dashboards/meetings-dashboard";
-export { RepPerformanceDashboard } from "./dashboards/calls-dashboard";
+export { CallsDashboard } from "./dashboards/calls-dashboard";
 export { EmailsDashboard } from "./dashboards/emails-dashboard";
 export { AnalyticsDashboard } from "./dashboards/analytics-dashboard";
 export { RecoveryAlertsDashboard } from "./dashboards/recovery-alerts-dashboard";
