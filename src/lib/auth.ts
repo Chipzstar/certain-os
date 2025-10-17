@@ -5,6 +5,11 @@ import { db } from "~/server/db";
 import { user, session, account, verification } from "~/server/db/schema";
 import { env } from "~/env";
 import bcrypt from "bcrypt";
+import { Resend } from "resend";
+import { PasswordResetEmail } from "~/app/_components/emails/password-reset-email";
+import { logger } from "./logger";
+
+const resend = new Resend(env.RESEND_API_KEY);
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -35,6 +40,26 @@ export const auth = betterAuth({
       verify: async ({ hash, password }) => {
         return await bcrypt.compare(password, hash);
       }
+    },
+    sendResetPassword: async ({ user, url }) => {
+      try {
+        await resend.emails.send({
+          from: 'CertainAI <no-reply@withcertain.ai>',
+          to: user.email,
+          subject: 'Reset your password',
+          react: PasswordResetEmail({
+            username: user.name,
+            resetLink: url,
+            companyName: 'CertainAI',
+          }),
+        });
+      } catch (error) {
+        console.error('Failed to send password reset email:', error);
+        throw error;
+      }
+    },
+    onPasswordReset: async ({ user }) => {
+      logger.info("Password reset email sent to user:", user.email);
     },
   },
   socialProviders: {},

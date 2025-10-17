@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/com
 import { toast } from "sonner";
 import { RiLockLine, RiMailLine } from "@remixicon/react";
 import { api } from "~/trpc/react";
+import Link from "next/link";
 
 interface InviteSignInFormProps {
   inviteId: string;
@@ -97,7 +98,15 @@ export function InviteSignInForm({ inviteId, email, teamName }: InviteSignInForm
 
             {/* Password */}
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <RiLockLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input

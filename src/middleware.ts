@@ -15,30 +15,39 @@ const adminOnlyRoutes = [
   '/revenue',
 ];
 
+const publicInvitePaths = [
+  "/invite/invalid",
+  "/invite/expired",
+  "/invite/already-processed"
+];
+
+const authPages = [
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+];
+
 export async function middleware(request: NextRequest) {
   const session = await auth.api.getSession({
     headers: await headers()
   });
 
-  const isSignInPage = request.nextUrl.pathname === "/sign-in";
+  const isAuthPage = authPages.includes(request.nextUrl.pathname);
   const isAccessDeniedPage = request.nextUrl.pathname === "/access-denied";
   const isInvitePage = request.nextUrl.pathname.startsWith("/invite/");
-  const publicInvitePaths = [
-    "/invite/invalid",
-    "/invite/expired",
-    "/invite/already-processed"
-  ];
+  
   const isInviteSignupPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/signup");
   const isInviteSignInPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/sign-in");
   const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage || isInviteSignInPage;
 
   // If no session and not on sign-in page or public invite pages, redirect to sign-in
-  if (!session && !isSignInPage && !isPublicInvitePage) {
+  if (!session && !isAuthPage && !isPublicInvitePage) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
 
   // If has session and on sign-in page, redirect to home
-  if (session && isSignInPage) {
+  if (session && isAuthPage) {
     const userRole = session.user?.role;
     // Redirect based on role
     if (userRole === "admin") {
