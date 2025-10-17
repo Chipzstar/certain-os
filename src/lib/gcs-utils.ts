@@ -30,23 +30,19 @@ let storage: Storage | null = null;
 function getStorageClient(): Storage {
   if (!storage) {
     // Check if we have GCP credentials configured
-    if (env.GCP_SERVICE_ACCOUNT_KEY) {
-      // Parse service account key from environment variable
-      const credentials = env.GCP_SERVICE_ACCOUNT_KEY as ServiceAccountCredentials;
-      logger.debug("Using GCP service account credentials", credentials);
-      storage = new Storage({
-        credentials,
-        projectId: credentials.project_id,
-      });
-    } else {
-      // Use default credentials (e.g., from GOOGLE_APPLICATION_CREDENTIALS)
-      storage = new Storage();
-    }
+
+    // Parse service account key from environment variable
+    const credentials = env.GCP_SERVICE_ACCOUNT_KEY as ServiceAccountCredentials;
+    logger.debug("Using GCP service account credentials", credentials);
+    storage = new Storage({
+      credentials,
+      projectId: credentials.project_id,
+    });
   } else {
-    throw new Error(
-      "GCS credentials not configured. Set GOOGLE_APPLICATION_CREDENTIALS or GCP_SERVICE_ACCOUNT_KEY environment variable."
-    );
+    // Use default credentials (e.g., from GOOGLE_APPLICATION_CREDENTIALS)
+    storage = new Storage();
   }
+
   return storage;
 }
 
@@ -188,9 +184,9 @@ export async function getReportMetadata(gcsPath: string): Promise<{
 
     return {
       size: parseInt(metadata.size as string, 10),
-      contentType: metadata.contentType as string,
-      created: new Date(metadata.timeCreated as string),
-      updated: new Date(metadata.updated as string),
+      contentType: metadata.contentType!,
+      created: new Date(metadata.timeCreated!),
+      updated: new Date(metadata.updated!),
     };
   } catch (error) {
     console.error("Error getting file metadata:", error);
