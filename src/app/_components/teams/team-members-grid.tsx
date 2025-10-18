@@ -563,15 +563,6 @@ export function TeamMembersGrid({
                   <p className="text-sm text-gray-600">{memberData.role}</p>
                 </div>
               </div>
-
-              {memberData.alerts > 0 && (
-                <Badge
-                  variant="outline"
-                  className="cursor-pointer border-yellow-200 bg-yellow-50 text-yellow-700 hover:bg-yellow-100"
-                >
-                  {memberData.alerts} Alert{memberData.alerts > 1 ? "s" : ""}
-                </Badge>
-              )}
             </div>
 
             {/* Recent Work Section - matches first image exactly */}
