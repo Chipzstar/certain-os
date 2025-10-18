@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  RiBellLine,
-  RiCloseLine,
   RiDownloadLine,
   RiMagicLine
 } from "@remixicon/react";
@@ -12,13 +10,6 @@ import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from "~/components/ui/drawer";
 import {
   Pagination,
   PaginationContent,
@@ -35,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { labelize } from "~/lib/utils";
 import type { RouterOutputs } from "~/trpc/react";
 import { api } from "~/trpc/react";
 import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
@@ -43,6 +33,7 @@ import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { DraftEmailDialog } from "../modals/draft-email-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import { MeetingDetailDrawer } from "./meeting-detail-drawer";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
@@ -427,190 +418,12 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
       </section>
 
       {/* Meeting Details Drawer */}
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} direction="right">
-        <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
-          {selectedMeeting && (
-            <div className="flex h-full flex-col">
-              {/* Header */}
-              <DrawerHeader className="border-b border-gray-200 p-6">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <DrawerTitle className="text-xl font-semibold text-gray-900">
-                      {selectedMeeting.rep.name} • {selectedMeeting.account}
-                    </DrawerTitle>
-                    <p className="mt-1 text-sm text-gray-500">
-                      {selectedMeeting.time} • {selectedMeeting.meetingType}
-                    </p>
-                  </div>
-                  <DrawerClose asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <RiCloseLine className="h-5 w-5 text-gray-400" />
-                    </Button>
-                  </DrawerClose>
-                </div>
-              </DrawerHeader>
-
-              {/* Content */}
-              <div className="flex-1 overflow-y-auto p-6">
-                <div className="space-y-6">
-                  {/* Meeting Details */}
-                  <div>
-                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                      Meeting Details
-                    </h3>
-                    <div className="space-y-4 rounded-lg bg-gray-50 p-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                            Status
-                          </p>
-                          <Badge
-                            variant={statusConfig[selectedMeeting.status].variant}
-                          >
-                            {statusConfig[selectedMeeting.status].label}
-                          </Badge>
-                        </div>
-                        <div>
-                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                            Show Probability
-                          </p>
-                          <p className="text-lg font-semibold text-gray-900">
-                            {selectedMeeting.showProbability}
-                          </p>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                          Participants
-                        </p>
-                        <p className="text-sm text-gray-900">
-                          {selectedMeeting.participants}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                          Location
-                        </p>
-                        <p className="text-sm text-gray-900">
-                          {selectedMeeting.location}
-                        </p>
-                      </div>
-                      {selectedMeeting.booked && (
-                        <div>
-                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                            Booked
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            {selectedMeeting.booked.toLocaleString()}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Alerts */}
-                  {selectedMeeting.alerts.length > 0 && (
-                    <div>
-                      <div className="mb-4 flex items-center gap-2">
-                        <RiBellLine className="h-5 w-5 text-red-600" />
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Alerts
-                        </h3>
-                      </div>
-                      <div className="space-y-3">
-                        {selectedMeeting.alerts.map((alert, idx) => (
-                          <div
-                            key={idx}
-                            className={`flex items-start gap-3 rounded-lg p-4 ${
-                              alert.severity === "critical" 
-                                ? "bg-red-50 border border-red-200" 
-                                : alert.severity === "warning"
-                                ? "bg-yellow-50 border border-yellow-200"
-                                : "bg-blue-50 border border-blue-200"
-                            }`}
-                          >
-                            <div className={`h-2 w-2 rounded-full mt-2 flex-shrink-0 ${
-                              alert.severity === "critical" 
-                                ? "bg-red-500" 
-                                : alert.severity === "warning"
-                                ? "bg-yellow-500"
-                                : "bg-blue-500"
-                            }`}></div>
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">
-                                {labelize(alert.type)}
-                              </p>
-                              <p className="text-sm text-gray-700 mt-1">
-                                {alert.message}
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                {new Date(alert.createdAt).toLocaleString()}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Suggested Actions */}
-                  {selectedMeeting.suggestedActions.length > 0 && (
-                    <div>
-                      <div className="mb-4 flex items-center gap-2">
-                        <RiMagicLine className="h-5 w-5 text-purple-600" />
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Suggested Actions
-                        </h3>
-                      </div>
-                      <div className="space-y-3">
-                        {selectedMeeting.suggestedActions.map((action, idx) => (
-                          <div
-                            key={idx}
-                            className={`flex items-start gap-3 rounded-lg p-4 ${
-                              action.priority === "high" 
-                                ? "bg-purple-50 border border-purple-200" 
-                                : action.priority === "medium"
-                                ? "bg-indigo-50 border border-indigo-200"
-                                : "bg-gray-50 border border-gray-200"
-                            }`}
-                          >
-                            <div className={`h-2 w-2 rounded-full mt-2 flex-shrink-0 ${
-                              action.priority === "high" 
-                                ? "bg-purple-500" 
-                                : action.priority === "medium"
-                                ? "bg-indigo-500"
-                                : "bg-gray-500"
-                            }`}></div>
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">
-                                {action.action}
-                              </p>
-                              {action.dueDate && (
-                                <p className="text-xs text-gray-500 mt-1">
-                                  Due: {new Date(action.dueDate).toLocaleString()}
-                                </p>
-                              )}
-                            </div>
-                            <Button
-                              size="sm"
-                              className="bg-indigo-600 hover:bg-indigo-700"
-                              onClick={() => setWorkflowDialogOpen(true)}
-                            >
-                              <RiMagicLine className="mr-1 h-3 w-3" />
-                              Execute
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-            </div>
-          )}
-        </DrawerContent>
-      </Drawer>
+      <MeetingDetailDrawer
+        meeting={selectedMeeting}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onExecuteWorkflow={() => setWorkflowDialogOpen(true)}
+      />
     </>
   );
 }

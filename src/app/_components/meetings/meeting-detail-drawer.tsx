@@ -1,0 +1,336 @@
+"use client";
+
+import {
+  RiBellLine,
+  RiCloseLine,
+  RiInformationLine,
+  RiMagicLine,
+} from "@remixicon/react";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "~/components/ui/drawer";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "~/components/ui/tooltip";
+import { labelize } from "~/lib/utils";
+
+interface Meeting {
+  rep: {
+    name: string;
+    avatar: string;
+  };
+  account: string | undefined;
+  time: string;
+  status: "accepted" | "pending" | "declined";
+  meetingType: string;
+  showProbability: string;
+  participants: string;
+  location: string;
+  aiRecommendations: string[];
+  booked: Date | null;
+  alerts: Array<{
+    type: string;
+    severity: "info" | "warning" | "critical";
+    message: string;
+    createdAt: Date;
+  }>;
+  probability: number | null;
+  suggestedActions: Array<{
+    action: string;
+    priority: "low" | "medium" | "high";
+    dueDate?: Date;
+  }>;
+}
+
+interface MeetingDetailDrawerProps {
+  meeting: Meeting | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onExecuteWorkflow: () => void;
+}
+
+const statusConfig = {
+  accepted: { label: "Accepted", variant: "success" as const },
+  pending: { label: "Pending", variant: "warning" as const },
+  declined: { label: "Declined", variant: "error" as const },
+};
+
+function getProbabilityExplanation(meeting: Meeting): string {
+  const probability = meeting.probability ?? 0;
+  const status = meeting.status;
+  
+  // Build explanation based on various factors
+  const factors: string[] = [];
+  
+  // Status factor
+  if (status === "accepted") {
+    factors.push("✓ Meeting confirmed by attendee");
+  } else if (status === "pending") {
+    factors.push("⚠ Awaiting attendee confirmation");
+  } else if (status === "declined") {
+    factors.push("✗ Meeting declined");
+  }
+  
+  // Alert factors
+  if (meeting.alerts.length > 0) {
+    const criticalAlerts = meeting.alerts.filter(a => a.severity === "critical").length;
+    const warningAlerts = meeting.alerts.filter(a => a.severity === "warning").length;
+    
+    if (criticalAlerts > 0) {
+      factors.push(`⚠ ${criticalAlerts} critical alert${criticalAlerts > 1 ? "s" : ""} detected`);
+    }
+    if (warningAlerts > 0) {
+      factors.push(`⚠ ${warningAlerts} warning${warningAlerts > 1 ? "s" : ""} present`);
+    }
+  }
+  
+  // Probability range explanation
+  if (probability >= 80) {
+    factors.push("✓ High historical show rate");
+  } else if (probability >= 60) {
+    factors.push("• Moderate historical show rate");
+  } else if (probability >= 40) {
+    factors.push("⚠ Below average show rate");
+  } else if (probability > 0) {
+    factors.push("⚠ Low historical show rate");
+  }
+  
+  // Booking timing (if available)
+  if (meeting.booked) {
+    const daysSinceBooked = Math.floor(
+      (new Date().getTime() - meeting.booked.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    if (daysSinceBooked < 2) {
+      factors.push("✓ Recently booked (higher likelihood)");
+    } else if (daysSinceBooked > 14) {
+      factors.push("⚠ Booked over 2 weeks ago");
+    }
+  }
+  
+  return factors.length > 0 
+    ? factors.join("\n") 
+    : "Based on historical attendance patterns and meeting characteristics.";
+}
+
+export function MeetingDetailDrawer({
+  meeting,
+  open,
+  onOpenChange,
+  onExecuteWorkflow,
+}: MeetingDetailDrawerProps) {
+  if (!meeting) return null;
+
+  const probabilityExplanation = getProbabilityExplanation(meeting);
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange} direction="right">
+      <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
+        <div className="flex h-full flex-col">
+          {/* Header */}
+          <DrawerHeader className="border-b border-gray-200 p-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <DrawerTitle className="text-xl font-semibold text-gray-900">
+                  {meeting.rep.name} • {meeting.account}
+                </DrawerTitle>
+                <p className="mt-1 text-sm text-gray-500">
+                  {meeting.time} • {meeting.meetingType}
+                </p>
+              </div>
+              <DrawerClose asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <RiCloseLine className="h-5 w-5 text-gray-400" />
+                </Button>
+              </DrawerClose>
+            </div>
+          </DrawerHeader>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="space-y-6">
+              {/* Meeting Details */}
+              <div>
+                <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                  Meeting Details
+                </h3>
+                <div className="space-y-4 rounded-lg bg-white p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Status
+                      </p>
+                      <Badge variant={statusConfig[meeting.status].variant}>
+                        {statusConfig[meeting.status].label}
+                      </Badge>
+                    </div>
+                    <div>
+                      <div className="mb-1 flex items-center gap-1">
+                        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+                          Show Probability
+                        </p>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button className="inline-flex items-center">
+                                <RiInformationLine className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent 
+                              side="top" 
+                              className="max-w-xs whitespace-pre-line text-xs"
+                            >
+                              <p className="font-semibold mb-1">Probability Factors:</p>
+                              <p>{probabilityExplanation}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                      <p className="text-lg font-semibold text-gray-900">
+                        {meeting.showProbability}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                      Participants
+                    </p>
+                    <p className="text-sm text-gray-900">
+                      {meeting.participants}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                      Location
+                    </p>
+                    <p className="text-sm text-gray-900">{meeting.location}</p>
+                  </div>
+                  {meeting.booked && (
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Booked
+                      </p>
+                      <p className="text-sm text-gray-900">
+                        {meeting.booked.toLocaleString()}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Alerts */}
+              {meeting.alerts.length > 0 && (
+                <div>
+                  <div className="mb-4 flex items-center gap-2">
+                    <RiBellLine className="h-5 w-5 text-red-600" />
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Alerts
+                    </h3>
+                  </div>
+                  <div className="space-y-3">
+                    {meeting.alerts.map((alert, idx) => (
+                      <div
+                        key={idx}
+                        className={`flex items-start gap-3 rounded-lg border p-4 ${
+                          alert.severity === "critical"
+                            ? "border-red-200 bg-red-50"
+                            : alert.severity === "warning"
+                              ? "border-yellow-200 bg-yellow-50"
+                              : "border-blue-200 bg-blue-50"
+                        }`}
+                      >
+                        <div
+                          className={`mt-2 h-2 w-2 flex-shrink-0 rounded-full ${
+                            alert.severity === "critical"
+                              ? "bg-red-500"
+                              : alert.severity === "warning"
+                                ? "bg-yellow-500"
+                                : "bg-blue-500"
+                          }`}
+                        ></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">
+                            {labelize(alert.type)}
+                          </p>
+                          <p className="mt-1 text-sm text-gray-700">
+                            {alert.message}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            {new Date(alert.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Suggested Actions */}
+              {meeting.suggestedActions.length > 0 && (
+                <div>
+                  <div className="mb-4 flex items-center gap-2">
+                    <RiMagicLine className="h-5 w-5 text-purple-600" />
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Suggested Actions
+                    </h3>
+                  </div>
+                  <div className="space-y-3">
+                    {meeting.suggestedActions.map((action, idx) => (
+                      <div
+                        key={idx}
+                        className={`flex items-start gap-3 rounded-lg border p-4 ${
+                          action.priority === "high"
+                            ? "border-purple-200 bg-purple-50"
+                            : action.priority === "medium"
+                              ? "border-indigo-200 bg-indigo-50"
+                              : "border-gray-200 bg-gray-50"
+                        }`}
+                      >
+                        <div
+                          className={`mt-2 h-2 w-2 flex-shrink-0 rounded-full ${
+                            action.priority === "high"
+                              ? "bg-purple-500"
+                              : action.priority === "medium"
+                                ? "bg-indigo-500"
+                                : "bg-gray-500"
+                          }`}
+                        ></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">
+                            {action.action}
+                          </p>
+                          {action.dueDate && (
+                            <p className="mt-1 text-xs text-gray-500">
+                              Due: {new Date(action.dueDate).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          size="sm"
+                          className="bg-indigo-600 hover:bg-indigo-700"
+                          onClick={onExecuteWorkflow}
+                        >
+                          <RiMagicLine className="mr-1 h-3 w-3" />
+                          Execute
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
