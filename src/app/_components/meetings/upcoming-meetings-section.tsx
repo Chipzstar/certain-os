@@ -4,10 +4,10 @@ import {
   RiBellLine,
   RiCloseLine,
   RiDownloadLine,
-  RiMagicLine,
-  RiMailLine,
-  RiUserAddLine
+  RiMagicLine
 } from "@remixicon/react";
+import { format, isToday as isTodayFn, isTomorrow as isTomorrowFn } from "date-fns";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
@@ -43,8 +43,6 @@ import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { DraftEmailDialog } from "../modals/draft-email-dialog";
 import { ExportDataDialog } from "../modals/export-data-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
-import { format, isToday as isTodayFn, isTomorrow as isTomorrowFn } from "date-fns";
-import { useRouter } from "next/navigation";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 

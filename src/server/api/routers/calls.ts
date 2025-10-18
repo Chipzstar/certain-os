@@ -124,20 +124,30 @@ export const callsRouter = createTRPCRouter({
   getCallById: managerProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      const callRecord = await ctx.db
-        .select()
+      const [callRecord] = await ctx.db
+        .select({
+          call: call,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
         .from(call)
+        .leftJoin(user, eq(call.bdrId, user.id))
         .where(eq(call.id, input.id))
         .limit(1);
 
-      if (callRecord.length === 0) {
+      if (!callRecord) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Call not found",
         });
       }
 
-      const c = callRecord[0]!;
+      const c = callRecord.call;
+      const bdr = callRecord.bdr;
 
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
@@ -149,8 +159,16 @@ export const callsRouter = createTRPCRouter({
         });
       }
 
+      if (!bdr) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "BDR not found",
+        });
+      }
+
       return {
         ...c,
+        bdr,
         keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [],
         salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
       };

@@ -15,6 +15,5 @@ export { AICopilot } from "./ai-copilot";
 export { AIWorkflowDialog } from "./modals/ai-workflow-dialog";
 export type { WorkflowContext } from "./modals/ai-workflow-dialog";
 export { agents, pipelineData, forecastData, formatCurrency, aiSuggestions } from "./constants";
-export type { Agent } from "./types";
 export type { AISuggestion, CRMIssue } from "./constants";
 

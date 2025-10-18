@@ -12,6 +12,9 @@ import {
 } from "~/components/ui/drawer";
 import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
+import type { RouterOutputs } from "~/trpc/react";
+
+type CallDetail = RouterOutputs["calls"]["getCallById"];
 
 interface CallDetailDrawerProps {
   callId: string | null;
@@ -37,7 +40,7 @@ function formatDuration(seconds: number | null): string {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
-function getSentimentBadgeVariant(sentiment?: string): "default" | "success" | "warning" | "error" {
+function getSentimentBadgeVariant(sentiment?: CallDetail["sentiment"]): "default" | "success" | "warning" | "error" {
   switch (sentiment) {
     case "positive":
       return "success";
@@ -50,7 +53,7 @@ function getSentimentBadgeVariant(sentiment?: string): "default" | "success" | "
   }
 }
 
-function getOutcomeBadgeVariant(outcome?: string): "default" | "success" | "warning" | "error" {
+function getOutcomeBadgeVariant(outcome?: CallDetail["callOutcome"]): "default" | "success" | "warning" | "error" {
   switch (outcome) {
     case "meeting-scheduled":
       return "success";
@@ -65,7 +68,7 @@ function getOutcomeBadgeVariant(outcome?: string): "default" | "success" | "warn
   }
 }
 
-function getDispositionBadgeVariant(disposition?: string): "default" | "success" | "warning" | "error" {
+function getDispositionBadgeVariant(disposition?: CallDetail["disposition"]): "default" | "success" | "warning" | "error" {
   switch (disposition) {
     case "connected":
       return "success";
