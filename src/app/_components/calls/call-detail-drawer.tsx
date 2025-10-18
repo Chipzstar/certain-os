@@ -227,6 +227,22 @@ export function CallDetailDrawer({
                       </>
                     )}
                   </div>
+                  
+                  {/* Key Topics */}
+                  {call.keyTopics && call.keyTopics.length > 0 && (
+                    <div className="mt-4">
+                      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Key Topics Discussed
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {call.keyTopics.map((topic, index) => (
+                          <Badge key={index} variant="outline" className="text-xs">
+                            {topic}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Call Summary */}
@@ -242,21 +258,6 @@ export function CallDetailDrawer({
                   </div>
                 )}
 
-                {/* Key Topics */}
-                {call.keyTopics && call.keyTopics.length > 0 && (
-                  <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
-                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                      Key Topics Discussed
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {call.keyTopics.map((topic, index) => (
-                        <Badge key={index} variant="outline" className="text-xs">
-                          {topic}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 {/* Call Transcript */}
                 {call.transcription && (
