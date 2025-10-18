@@ -40,8 +40,11 @@ export const hasErrorInput = [
 ];
 
 export function labelize(str: string) {
-  return str.charAt(0).toUpperCase() + str.slice(1).replace(/_/g, ' ');
+  const formatted = str
+    .replace(/[_-]/g, ' ');
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
+
 // Helper function to format time ago
 export function formatTimeAgo(date: Date): string {
   const now = new Date();

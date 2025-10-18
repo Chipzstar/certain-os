@@ -1,0 +1,387 @@
+"use client";
+
+import { RiCloseLine, RiPhoneLine, RiTimeLine, RiUserLine, RiPlayLine, RiDownloadLine, RiMagicLine } from "@remixicon/react";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "~/components/ui/drawer";
+import { labelize } from "~/lib/utils";
+import { api } from "~/trpc/react";
+
+interface CallDetailDrawerProps {
+  callId: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function formatDateTime(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+}
+
+function formatDuration(seconds: number | null): string {
+  if (!seconds) return "0:00";
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+function getSentimentBadgeVariant(sentiment?: string): "default" | "success" | "warning" | "error" {
+  switch (sentiment) {
+    case "positive":
+      return "success";
+    case "neutral":
+      return "warning";
+    case "negative":
+      return "error";
+    default:
+      return "default";
+  }
+}
+
+function getOutcomeBadgeVariant(outcome?: string): "default" | "success" | "warning" | "error" {
+  switch (outcome) {
+    case "meeting-scheduled":
+      return "success";
+    case "qualified":
+      return "success";
+    case "follow-up-needed":
+      return "warning";
+    case "not-interested":
+      return "error";
+    default:
+      return "default";
+  }
+}
+
+function getDispositionBadgeVariant(disposition?: string): "default" | "success" | "warning" | "error" {
+  switch (disposition) {
+    case "connected":
+      return "success";
+    case "voicemail":
+      return "warning";
+    case "no-answer":
+      return "error";
+    case "busy":
+      return "warning";
+    case "wrong-number":
+      return "error";
+    default:
+      return "default";
+  }
+}
+
+export function CallDetailDrawer({
+  callId,
+  open,
+  onOpenChange,
+}: CallDetailDrawerProps) {
+  // Fetch call details
+  const { data: call, isLoading } = api.calls.getCallById.useQuery(
+    { id: callId ?? "" },
+    { enabled: !!callId && open },
+  );
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange} direction="right">
+      <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
+        {isLoading ? (
+          <div className="flex h-full items-center justify-center">
+            <div className="text-center">
+              <RiPhoneLine className="mx-auto mb-3 h-12 w-12 animate-pulse text-gray-400" />
+              <p className="text-sm text-gray-500">Loading call details...</p>
+            </div>
+          </div>
+        ) : !call ? (
+          <div className="flex h-full items-center justify-center">
+            <div className="text-center">
+              <RiPhoneLine className="mx-auto mb-3 h-12 w-12 text-gray-400" />
+              <p className="text-sm text-gray-500">Call not found</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex h-full flex-col">
+            {/* Header */}
+            <DrawerHeader className="border-b border-gray-200 p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <DrawerTitle className="text-xl font-semibold text-gray-900 mb-2">
+                    Call with {call.contactName ?? "Unknown Contact"}
+                  </DrawerTitle>
+                  <div className="flex items-center gap-4 text-sm text-gray-500">
+                    <div className="flex items-center gap-2">
+                      <RiUserLine className="h-4 w-4" />
+                      <span>{call.bdr?.name ?? "Unknown BDR"}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RiTimeLine className="h-4 w-4" />
+                      <span>{formatDateTime(call.startTime)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RiPhoneLine className="h-4 w-4" />
+                      <span>{formatDuration(call.duration)}</span>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Badge variant={getDispositionBadgeVariant(call.disposition)} className="capitalize">
+                      {labelize(call.disposition ?? "unknown")}
+                    </Badge>
+                    <Badge variant={getOutcomeBadgeVariant(call.callOutcome)} className="capitalize">
+                      {labelize(call.callOutcome ?? "unknown")}
+                    </Badge>
+                    <Badge variant={getSentimentBadgeVariant(call.sentiment)} className="capitalize">
+                      {labelize(call.sentiment ?? "unknown")}
+                    </Badge>
+                    {call.callPurpose && (
+                      <Badge variant="outline" className="capitalize">
+                        {labelize(call.callPurpose)}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                <DrawerClose asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <RiCloseLine className="h-5 w-5 text-gray-400" />
+                  </Button>
+                </DrawerClose>
+              </div>
+            </DrawerHeader>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="space-y-6">
+                {/* Call Overview */}
+                <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                  <h3 className="mb-4 text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    <RiPhoneLine className="h-5 w-5" />
+                    Call Overview
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Contact
+                      </p>
+                      <p className="text-sm font-medium text-gray-900">
+                        {call.contactName ?? "Unknown"}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {call.contactEmail ?? "No email"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Company
+                      </p>
+                      <p className="text-sm font-medium text-gray-900">
+                        {call.accountName ?? "Unknown Company"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Duration
+                      </p>
+                      <p className="text-sm font-medium text-gray-900">
+                        {formatDuration(call.duration)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Direction
+                      </p>
+                      <p className="text-sm font-medium text-gray-900 capitalize">
+                        {call.direction}
+                      </p>
+                    </div>
+                    {call.talkTime && call.listenTime && (
+                      <>
+                        <div>
+                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Talk Time
+                          </p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {formatDuration(call.talkTime)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Listen Time
+                          </p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {formatDuration(call.listenTime)}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Call Summary */}
+                {call.aiSummary && (
+                  <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900 flex items-center gap-2">
+                      <RiMagicLine className="h-5 w-5" />
+                      AI Summary
+                    </h3>
+                    <div className="prose prose-sm max-w-none text-gray-700">
+                      <p className="whitespace-pre-wrap">{call.aiSummary}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Key Topics */}
+                {call.keyTopics && call.keyTopics.length > 0 && (
+                  <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Key Topics Discussed
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {call.keyTopics.map((topic, index) => (
+                        <Badge key={index} variant="outline" className="text-xs">
+                          {topic}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Call Transcript */}
+                {call.transcription && (
+                  <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                        <RiPlayLine className="h-5 w-5" />
+                        Call Transcript
+                      </h3>
+                      {call.recordingUrl && (
+                        <Button variant="outline" size="sm" asChild>
+                          <a href={call.recordingUrl} target="_blank" rel="noopener noreferrer">
+                            <RiDownloadLine className="mr-2 h-4 w-4" />
+                            Download Recording
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                    <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
+                      <pre className="whitespace-pre-wrap text-sm text-gray-700 font-mono">
+                        {call.transcription}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                {/* Call Notes */}
+                {call.description && (
+                  <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Call Notes
+                    </h3>
+                    <div className="prose prose-sm max-w-none text-gray-700">
+                      <p className="whitespace-pre-wrap">{call.description}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* AI Actions/Suggestions */}
+                <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+                  <h3 className="mb-4 text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    <RiMagicLine className="h-5 w-5" />
+                    AI Actions & Suggestions
+                  </h3>
+                  <div className="space-y-3">
+                    {/* Next Steps based on outcome */}
+                    {call.callOutcome === "meeting-scheduled" && (
+                      <div className="rounded-lg bg-green-50 p-3 border border-green-200">
+                        <h4 className="font-medium text-green-900 mb-2">✅ Meeting Scheduled</h4>
+                        <ul className="text-sm text-green-800 space-y-1">
+                          <li>• Send calendar invite with meeting details</li>
+                          <li>• Prepare demo materials based on discussion</li>
+                          <li>• Follow up with agenda 24 hours before meeting</li>
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {call.callOutcome === "follow-up-needed" && (
+                      <div className="rounded-lg bg-yellow-50 p-3 border border-yellow-200">
+                        <h4 className="font-medium text-yellow-900 mb-2">⏰ Follow-up Required</h4>
+                        <ul className="text-sm text-yellow-800 space-y-1">
+                          <li>• Schedule follow-up call within 3-5 business days</li>
+                          <li>• Send relevant resources mentioned during call</li>
+                          <li>• Add to CRM with next steps and timeline</li>
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {call.callOutcome === "qualified" && (
+                      <div className="rounded-lg bg-blue-50 p-3 border border-blue-200">
+                        <h4 className="font-medium text-blue-900 mb-2">🎯 Qualified Lead</h4>
+                        <ul className="text-sm text-blue-800 space-y-1">
+                          <li>• Move to next stage in sales process</li>
+                          <li>• Schedule demo or technical discussion</li>
+                          <li>• Involve sales engineer if needed</li>
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {call.callOutcome === "not-interested" && (
+                      <div className="rounded-lg bg-red-50 p-3 border border-red-200">
+                        <h4 className="font-medium text-red-900 mb-2">❌ Not Interested</h4>
+                        <ul className="text-sm text-red-800 space-y-1">
+                          <li>• Add to nurture campaign for future follow-up</li>
+                          <li>• Update CRM with reason for rejection</li>
+                          <li>• Consider re-engaging in 6-12 months</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Sentiment-based suggestions */}
+                    {call.sentiment === "negative" && (
+                      <div className="rounded-lg bg-orange-50 p-3 border border-orange-200">
+                        <h4 className="font-medium text-orange-900 mb-2">⚠️ Negative Sentiment Detected</h4>
+                        <ul className="text-sm text-orange-800 space-y-1">
+                          <li>• Review objection handling techniques</li>
+                          <li>• Consider different approach for future calls</li>
+                          <li>• Escalate to manager for coaching</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Talk/Listen ratio insights */}
+                    {call.talkTime && call.listenTime && (
+                      (() => {
+                        const talkRatio = call.talkTime / (call.talkTime + call.listenTime);
+                        if (talkRatio > 0.7) {
+                          return (
+                            <div className="rounded-lg bg-purple-50 p-3 border border-purple-200">
+                              <h4 className="font-medium text-purple-900 mb-2">💬 High Talk Ratio</h4>
+                              <ul className="text-sm text-purple-800 space-y-1">
+                                <li>• Focus on asking more discovery questions</li>
+                                <li>• Practice active listening techniques</li>
+                                <li>• Let the prospect speak more in future calls</li>
+                              </ul>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </DrawerContent>
+    </Drawer>
+  );
+}
