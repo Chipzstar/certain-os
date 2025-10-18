@@ -70,6 +70,8 @@ function getOutcomeColor(outcome: string | null) {
       return "bg-yellow-50 text-yellow-700 border-yellow-100";
     case "not-interested":
       return "bg-red-50 text-red-700 border-red-100";
+    case "objection":
+      return "bg-violet-50 text-violet-700 border-violet-100";
     default:
       return "bg-gray-50 text-gray-700 border-gray-100";
   }

@@ -241,7 +241,7 @@ export const call = createTable("call", {
   transcription: text("transcription"),
   
   // Outcomes and classification
-  callOutcome: text("callOutcome", { enum: ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified"] }),
+  callOutcome: text("callOutcome", { enum: ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified", "objection"] }),
   callPurpose: text("callPurpose", { enum: ["cold-call", "follow-up", "demo", "discovery"] }),
   
   // AI analysis

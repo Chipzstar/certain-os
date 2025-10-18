@@ -24,7 +24,7 @@ export const callsRouter = createTRPCRouter({
         bdrId: z.string().optional(), // Filter by specific BDR
         direction: z.enum(["inbound", "outbound"]).optional(),
         disposition: z.enum(["connected", "voicemail", "no-answer", "busy", "wrong-number"]).optional(),
-        callOutcome: z.enum(["meeting-scheduled", "follow-up-needed", "not-interested", "qualified"]).optional(),
+        callOutcome: z.enum(["meeting-scheduled", "follow-up-needed", "not-interested", "qualified", "objection"]).optional(),
         callPurpose: z.enum(["cold-call", "follow-up", "demo", "discovery"]).optional(),
         startDate: z.date().optional(), // Filter by start time range
         endDate: z.date().optional(),

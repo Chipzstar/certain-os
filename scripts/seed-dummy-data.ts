@@ -324,7 +324,7 @@ async function seedData() {
 
         const directions = ["inbound", "outbound"] as const;
         const dispositions = ["connected", "voicemail", "no-answer", "busy", "wrong-number"] as const;
-        const callOutcomes = ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified"] as const;
+        const callOutcomes = ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified", "objection"] as const;
         const callPurposes = ["cold-call", "follow-up", "demo", "discovery"] as const;
         const sentiments = ["positive", "neutral", "negative"] as const;
 

@@ -318,7 +318,11 @@ export function EmailThreadsTable({
                                   ? "error"
                                   : conversation.latestIntent === "question"
                                     ? "warning"
-                                    : "default"
+                                    : conversation.latestIntent === "reschedule"
+                                      ? "neutral"
+                                      : conversation.latestIntent === "out-of-office"
+                                        ? "lavender"
+                                    : "gray"
                             }
                           >
                             {conversation.latestIntent ?? "Unknown"}
@@ -331,7 +335,7 @@ export function EmailThreadsTable({
                                 ? "success"
                                 : conversation.latestSentiment === "negative"
                                   ? "error"
-                                  : "default"
+                                  : "gray"
                             }
                           >
                             {conversation.latestSentiment ?? "Unknown"}
