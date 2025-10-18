@@ -267,13 +267,14 @@ export function CallsTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedCalls.map((call) => {
-                  const intent = getCallIntent(call);
-                  return (
-                    <TableRow
-                      key={call.id}
-                      className="border-b border-gray-200 hover:bg-gray-50"
-                    >
+                  paginatedCalls.map((call) => {
+                    const intent = getCallIntent(call);
+                    return (
+                      <TableRow
+                        key={call.id}
+                        className="cursor-pointer border-b border-gray-200 hover:bg-gray-50"
+                        onClick={() => handleViewCall(call.id)}
+                      >
                       <TableCell className="px-6 py-4">
                         <div className="flex flex-col">
                           <div className="font-medium text-gray-900">
@@ -341,7 +342,10 @@ export function CallsTable({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleViewCall(call.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewCall(call.id);
+                          }}
                           className="text-gray-600 hover:text-gray-900"
                         >
                           <RiEyeLine className="mr-1 h-4 w-4" />
