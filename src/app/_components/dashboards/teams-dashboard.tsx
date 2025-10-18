@@ -55,17 +55,13 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
 
   return (
     <main className="relative min-h-screen w-full p-8">
-      <TeamsHeaderSection
-        totalMembers={members.length}
-        activeMembers={activeMembers}
-        pendingInvites={pendingInvites}
-      />
-
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Team Members</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          View and manage all your team members and pending invitations
-        </p>
+      <div className="flex items-center justify-between">
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold text-gray-900">Team Members</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            View and manage all your team members and pending invitations
+          </p>
+        </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={handleExport} className="gap-2">
             <RiDownloadLine className="h-4 w-4" />
