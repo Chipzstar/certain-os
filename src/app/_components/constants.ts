@@ -1,4 +1,4 @@
-import type { Agent } from "./types";
+import type { Agent } from "~/lib/types";
 import type { ChartDataPoint } from "~/lib/chartTypes";
 import currency from "currency.js";
 

@@ -593,6 +593,14 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
                                 </p>
                               )}
                             </div>
+                            <Button
+                              size="sm"
+                              className="bg-indigo-600 hover:bg-indigo-700"
+                              onClick={() => setWorkflowDialogOpen(true)}
+                            >
+                              <RiMagicLine className="mr-1 h-3 w-3" />
+                              Execute
+                            </Button>
                           </div>
                         ))}
                       </div>
@@ -601,59 +609,6 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
                 </div>
               </div>
 
-              {/* Footer Actions */}
-              <div className="border-t border-gray-200 p-6">
-                <div className="space-y-3">
-                  <Button
-                    className="w-full bg-indigo-600 hover:bg-indigo-700"
-                    onClick={() => setWorkflowDialogOpen(true)}
-                  >
-                    <RiMagicLine className="mr-2 h-4 w-4" />
-                    Execute AI Action
-                  </Button>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => setAssignDialogOpen(true)}
-                    >
-                      <RiUserAddLine className="mr-2 h-4 w-4" />
-                      Assign to Rep
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => setNotifyDialogOpen(true)}
-                    >
-                      <RiBellLine className="mr-2 h-4 w-4" />
-                      Notify Team
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => setExportDialogOpen(true)}
-                    >
-                      <RiDownloadLine className="mr-2 h-4 w-4" />
-                      Export
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => setDraftEmailDialogOpen(true)}
-                    >
-                      <RiMailLine className="mr-2 h-4 w-4" />
-                      AI-Draft Email
-                    </Button>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    className="w-full"
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    Dismiss
-                  </Button>
-                </div>
-              </div>
             </div>
           )}
         </DrawerContent>

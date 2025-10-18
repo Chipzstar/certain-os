@@ -321,7 +321,7 @@ export function CallsTable({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900">
-              Rep Performance
+              Cold Calls
             </h2>
             <div className="flex items-center gap-3">
               <Button 
