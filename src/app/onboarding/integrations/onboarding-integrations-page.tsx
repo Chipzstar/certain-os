@@ -44,7 +44,14 @@ const requiredIntegrations: Integration[] = [
     description: "Sync contacts and opportunities from your CRM",
     required: true,
   },
-
+  {
+    id: "slack",
+    name: "Slack",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg",
+    iconBg: "bg-purple-50",
+    description: "Sync your Slack conversations and track engagement",
+    required: true,
+  }
 ];
 
 export function OnboardingIntegrationsPage() {

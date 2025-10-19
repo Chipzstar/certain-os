@@ -30,7 +30,7 @@ export const onboardingRouter = createTRPCRouter({
     const connectedProviders = connectedIntegrations.map(cred => cred.provider);
     
     // Required integrations for BDRs
-    const requiredIntegrations = ["gmail", "calendar", "salesforce"] as const;
+    const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack"] as const;
     const connectedCount = requiredIntegrations.filter(provider => 
       connectedProviders.includes(provider)
     ).length;
