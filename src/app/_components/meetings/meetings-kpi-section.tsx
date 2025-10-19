@@ -38,9 +38,10 @@ interface MeetingsKPISectionProps {
       showRate: { value: number; isPositive: boolean };
     };
   };
+  isLoading?: boolean;
 }
 
-export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
+export function MeetingsKPISection({ meetingStats, isLoading = false }: MeetingsKPISectionProps) {
   // Use show rate from API
   const showRate = Math.round(meetingStats.showRate);
 
@@ -144,17 +145,25 @@ export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
               </HoverCard>
             </div>
             <div className="mb-1 flex items-end justify-between">
-              <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              <div className={`flex items-center text-sm font-semibold ${
-                kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-              }`}>
-                {kpi.changeType === "positive" ? (
-                  <RiArrowUpLine className="mr-1 h-3 w-3" />
-                ) : (
-                  <RiArrowDownLine className="mr-1 h-3 w-3" />
-                )}
-                <span>{kpi.change.replace(/^[+-]/, "")}</span>
-              </div>
+              {isLoading ? (
+                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
+              )}
+              {isLoading ? (
+                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <div className={`flex items-center text-sm font-semibold ${
+                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                }`}>
+                  {kpi.changeType === "positive" ? (
+                    <RiArrowUpLine className="mr-1 h-3 w-3" />
+                  ) : (
+                    <RiArrowDownLine className="mr-1 h-3 w-3" />
+                  )}
+                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                </div>
+              )}
             </div>
             <div className="text-xs text-gray-400">{kpi.subtitle}</div>
           </CustomCard>

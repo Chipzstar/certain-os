@@ -53,7 +53,7 @@ export default async function MeetingsPage() {
       <HydrateClient>
         <MeetingsDashboard 
           initialMeetings={meetingsData}
-          meetingStats={meetingStats}
+          initialMeetingStats={meetingStats}
         />
       </HydrateClient>
       <AICopilot />

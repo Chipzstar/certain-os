@@ -1,13 +1,13 @@
 "use client";
 
-import { TeamMembersGrid, TeamsHeaderSection } from "../teams";
-import { InviteMemberDialog } from "../teams/invite-member-dialog";
-import { api, type RouterOutputs } from "~/trpc/react";
+import { RiDownloadLine, RiUserLine } from "@remixicon/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 import { Button } from "~/components/ui/button";
-import { RiDownloadLine, RiUserLine } from "@remixicon/react";
+import { api, type RouterOutputs } from "~/trpc/react";
+import { TeamMembersGrid } from "../teams";
+import { InviteMemberDialog } from "../teams/invite-member-dialog";
 
 interface TeamsDashboardProps {
   members: RouterOutputs["teams"]["getTeamMembers"];
@@ -18,10 +18,6 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const router = useRouter();
   const utils = api.useUtils();
-  const activeMembers = members.length; // All returned members are active
-  const pendingInvites = invites.filter(
-    (invite) => invite.status === "pending" && !invite.isExpired,
-  ).length;
 
   const { mutate: removeMember } = api.teams.removeMember.useMutation({
     onSuccess: () => {
