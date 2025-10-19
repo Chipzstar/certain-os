@@ -5,6 +5,8 @@ import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
 import type { EmailParticipant } from "~/server/types";
+import { calculatePercentageChange } from "~/lib/utils";
+import { getManagedTeamMemberIds } from "../helpers/team-context";
 
 /**
  * Emails tRPC Router
@@ -38,7 +40,6 @@ export const emailsRouter = createTRPCRouter({
       // Filter by BDR in managed teams
       if (bdrId) {
         // Verify BDR is in manager's team
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (!managedBdrIds.includes(bdrId)) {
@@ -51,7 +52,6 @@ export const emailsRouter = createTRPCRouter({
         conditions.push(eq(emailConversation.bdrId, bdrId));
       } else {
         // Show all conversations from managed teams
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
@@ -127,7 +127,6 @@ export const emailsRouter = createTRPCRouter({
       const conversation = conversationRecord[0]!;
 
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(conversation.bdrId)) {
@@ -190,7 +189,6 @@ export const emailsRouter = createTRPCRouter({
       const conversation = conversationRecord[0]!;
 
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(conversation.bdrId)) {
@@ -253,7 +251,6 @@ export const emailsRouter = createTRPCRouter({
 
       // Filter by BDR in managed teams
       if (bdrId) {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (!managedBdrIds.includes(bdrId)) {
@@ -265,7 +262,6 @@ export const emailsRouter = createTRPCRouter({
 
         conditions.push(eq(emailInsight.bdrId, bdrId));
       } else {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
         const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
         if (managedBdrIds.length === 0) {
@@ -332,153 +328,196 @@ export const emailsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { bdrId, startDate, endDate } = input;
 
-      // Build where conditions for conversations
-      const conversationConditions = [];
-      const messageConditions = [];
+      // Helper function to calculate stats for a given date range
+      const calculateStats = async (start?: Date, end?: Date) => {
+        const conversationConditions = [];
+        const messageConditions = [];
 
-      // Filter by BDR in managed teams
-      if (bdrId) {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+        // Filter by BDR in managed teams
+        if (bdrId) {
+          
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
-        if (!managedBdrIds.includes(bdrId)) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "You can only view statistics for BDRs in your team",
-          });
+          if (!managedBdrIds.includes(bdrId)) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You can only view statistics for BDRs in your team",
+            });
+          }
+
+          conversationConditions.push(eq(emailConversation.bdrId, bdrId));
+        } else {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+          if (managedBdrIds.length === 0) {
+            return {
+              totalConversations: 0,
+              activeConversations: 0,
+              totalMessages: 0,
+              sentMessages: 0,
+              receivedMessages: 0,
+              unreadMessages: 0,
+              avgResponseTime: 0,
+              byIntent: {},
+              bySentiment: {},
+              byUrgency: {},
+              responseRate: 0,
+              sentimentScore: 0,
+            };
+          }
+
+          conversationConditions.push(inArray(emailConversation.bdrId, managedBdrIds));
         }
 
-        conversationConditions.push(eq(emailConversation.bdrId, bdrId));
-      } else {
-        const { getManagedTeamMemberIds } = await import("../helpers/team-context");
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-
-        if (managedBdrIds.length === 0) {
-          return {
-            totalConversations: 0,
-            activeConversations: 0,
-            totalMessages: 0,
-            sentMessages: 0,
-            receivedMessages: 0,
-            unreadMessages: 0,
-            avgResponseTime: 0,
-            byIntent: {},
-            bySentiment: {},
-            byUrgency: {},
-          };
+        // Filter by date range
+        if (start) {
+          conversationConditions.push(gte(emailConversation.lastMessageAt, start));
+        }
+        if (end) {
+          conversationConditions.push(lte(emailConversation.lastMessageAt, end));
         }
 
-        conversationConditions.push(inArray(emailConversation.bdrId, managedBdrIds));
-      }
-
-      // Filter by date range
-      if (startDate) {
-        conversationConditions.push(gte(emailConversation.lastMessageAt, startDate));
-      }
-      if (endDate) {
-        conversationConditions.push(lte(emailConversation.lastMessageAt, endDate));
-      }
-
-      // Get all conversations matching criteria
-      const conversations = await ctx.db
-        .select()
-        .from(emailConversation)
-        .where(and(...conversationConditions));
-
-      // Get conversation IDs for message queries
-      const conversationIds = conversations.map((c) => c.id);
-
-      let messages: typeof emailMessage.$inferSelect[] = [];
-      if (conversationIds.length > 0) {
-        messageConditions.push(inArray(emailMessage.conversationId, conversationIds));
-
-        // Filter messages by date if specified
-        if (startDate) {
-          messageConditions.push(gte(emailMessage.receivedAt, startDate));
-        }
-        if (endDate) {
-          messageConditions.push(lte(emailMessage.receivedAt, endDate));
-        }
-
-        messages = await ctx.db
+        // Get all conversations matching criteria
+        const conversations = await ctx.db
           .select()
-          .from(emailMessage)
-          .where(and(...messageConditions));
-      }
+          .from(emailConversation)
+          .where(and(...conversationConditions));
 
-      // Calculate statistics
-      const sentMessages = messages.filter((m) => m.direction === "sent");
-      const receivedMessages = messages.filter((m) => m.direction === "received");
-      const unreadMessages = messages.filter((m) => !m.isRead);
+        // Get conversation IDs for message queries
+        const conversationIds = conversations.map((c) => c.id);
 
-      // Calculate average response time (simplified - time between received and next sent)
-      let totalResponseTime = 0;
-      let responseCount = 0;
+        let messages: typeof emailMessage.$inferSelect[] = [];
+        if (conversationIds.length > 0) {
+          messageConditions.push(inArray(emailMessage.conversationId, conversationIds));
 
-      // Group messages by conversation for response time calculation
-      const messagesByConv = new Map<string, typeof emailMessage.$inferSelect[]>();
-      for (const msg of messages) {
-        if (!messagesByConv.has(msg.conversationId)) {
-          messagesByConv.set(msg.conversationId, []);
+          // Filter messages by date if specified
+          if (start) {
+            messageConditions.push(gte(emailMessage.receivedAt, start));
+          }
+          if (end) {
+            messageConditions.push(lte(emailMessage.receivedAt, end));
+          }
+
+          messages = await ctx.db
+            .select()
+            .from(emailMessage)
+            .where(and(...messageConditions));
         }
-        messagesByConv.get(msg.conversationId)!.push(msg);
-      }
 
-      // Calculate response times
-      for (const [, convMessages] of messagesByConv) {
-        const sortedMessages = [...convMessages].sort((a, b) =>
-          new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime()
-        );
+        // Calculate statistics
+        const sentMessages = messages.filter((m) => m.direction === "sent");
+        const receivedMessages = messages.filter((m) => m.direction === "received");
+        const unreadMessages = messages.filter((m) => !m.isRead);
 
-        for (let i = 0; i < sortedMessages.length - 1; i++) {
-          const current = sortedMessages[i]!;
-          const next = sortedMessages[i + 1]!;
+        // Calculate average response time (simplified - time between received and next sent)
+        let totalResponseTime = 0;
+        let responseCount = 0;
 
-          if (current.direction === "received" && next.direction === "sent") {
-            const responseTime = new Date(next.receivedAt).getTime() - new Date(current.receivedAt).getTime();
-            totalResponseTime += responseTime;
-            responseCount++;
+        // Group messages by conversation for response time calculation
+        const messagesByConv = new Map<string, typeof emailMessage.$inferSelect[]>();
+        for (const msg of messages) {
+          if (!messagesByConv.has(msg.conversationId)) {
+            messagesByConv.set(msg.conversationId, []);
+          }
+          messagesByConv.get(msg.conversationId)!.push(msg);
+        }
+
+        // Calculate response times
+        for (const [, convMessages] of messagesByConv) {
+          const sortedMessages = [...convMessages].sort((a, b) =>
+            new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime()
+          );
+
+          for (let i = 0; i < sortedMessages.length - 1; i++) {
+            const current = sortedMessages[i]!;
+            const next = sortedMessages[i + 1]!;
+
+            if (current.direction === "received" && next.direction === "sent") {
+              const responseTime = new Date(next.receivedAt).getTime() - new Date(current.receivedAt).getTime();
+              totalResponseTime += responseTime;
+              responseCount++;
+            }
           }
         }
-      }
 
-      const avgResponseTime = responseCount > 0 ? Math.round(totalResponseTime / responseCount / (1000 * 60 * 60)) : 0; // Convert to hours
+        const avgResponseTime = responseCount > 0 ? Math.round(totalResponseTime / responseCount / (1000 * 60 * 60)) : 0; // Convert to hours
 
-      const stats = {
-        totalConversations: conversations.length,
-        activeConversations: conversations.filter((c) => c.status === "active").length,
-        totalMessages: messages.length,
-        sentMessages: sentMessages.length,
-        receivedMessages: receivedMessages.length,
-        unreadMessages: unreadMessages.length,
-        avgResponseTime, // in hours
-        byIntent: {} as Record<string, number>,
-        bySentiment: {} as Record<string, number>,
-        byUrgency: {} as Record<string, number>,
+        const byIntent: Record<string, number> = {};
+        const bySentiment: Record<string, number> = {};
+        const byUrgency: Record<string, number> = {};
+
+        // Count by intent
+        for (const m of messages) {
+          if (m.intent) {
+            byIntent[m.intent] = (byIntent[m.intent] ?? 0) + 1;
+          }
+        }
+
+        // Count by sentiment
+        for (const m of messages) {
+          if (m.sentiment) {
+            bySentiment[m.sentiment] = (bySentiment[m.sentiment] ?? 0) + 1;
+          }
+        }
+
+        // Count by urgency
+        for (const m of messages) {
+          if (m.urgency) {
+            byUrgency[m.urgency] = (byUrgency[m.urgency] ?? 0) + 1;
+          }
+        }
+
+        // Calculate derived metrics (similar to EmailsKPISection)
+        const responseRate = receivedMessages.length > 0
+          ? (sentMessages.length / receivedMessages.length) * 100
+          : 0;
+
+        const positiveSentiment = bySentiment.positive ?? 0;
+        const sentimentScore = messages.length > 0
+          ? (positiveSentiment / messages.length) * 100
+          : 0;
+
+        return {
+          totalConversations: conversations.length,
+          activeConversations: conversations.filter((c) => c.status === "active").length,
+          totalMessages: messages.length,
+          sentMessages: sentMessages.length,
+          receivedMessages: receivedMessages.length,
+          unreadMessages: unreadMessages.length,
+          avgResponseTime,
+          byIntent,
+          bySentiment,
+          byUrgency,
+          responseRate: Math.round(responseRate * 100) / 100,
+          sentimentScore: Math.round(sentimentScore * 100) / 100,
+        };
       };
 
-      // Count by intent
-      for (const m of messages) {
-        if (m.intent) {
-          stats.byIntent[m.intent] = (stats.byIntent[m.intent] ?? 0) + 1;
-        }
+      // Calculate current period stats
+      const currentStats = await calculateStats(startDate, endDate);
+
+      // Calculate previous period stats if date range is provided
+      let changes = undefined;
+      if (startDate && endDate) {
+        const periodDuration = endDate.getTime() - startDate.getTime();
+        const prevStartDate = new Date(startDate.getTime() - periodDuration);
+        const prevEndDate = new Date(startDate.getTime());
+        
+        const previousStats = await calculateStats(prevStartDate, prevEndDate);
+
+        // Calculate percentage changes for all metrics
+        changes = {
+          responseRate: calculatePercentageChange(previousStats.responseRate, currentStats.responseRate),
+          avgResponseTime: calculatePercentageChange(previousStats.avgResponseTime, currentStats.avgResponseTime),
+          activeConversations: calculatePercentageChange(previousStats.activeConversations, currentStats.activeConversations),
+          sentimentScore: calculatePercentageChange(previousStats.sentimentScore, currentStats.sentimentScore),
+        };
       }
 
-      // Count by sentiment
-      for (const m of messages) {
-        if (m.sentiment) {
-          stats.bySentiment[m.sentiment] = (stats.bySentiment[m.sentiment] ?? 0) + 1;
-        }
-      }
-
-      // Count by urgency
-      for (const m of messages) {
-        if (m.urgency) {
-          stats.byUrgency[m.urgency] = (stats.byUrgency[m.urgency] ?? 0) + 1;
-        }
-      }
-
-      return stats;
+      return {
+        ...currentStats,
+        changes,
+      };
     }),
 
   /**
@@ -504,7 +543,6 @@ export const emailsRouter = createTRPCRouter({
       const insight = insightRecord[0]!;
 
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(insight.bdrId)) {
@@ -533,7 +571,6 @@ export const emailsRouter = createTRPCRouter({
     .input(z.object({ bdrId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       // Verify BDR is in manager's team
-      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
       if (!managedBdrIds.includes(input.bdrId)) {

@@ -33,28 +33,44 @@ interface EmailsKPISectionProps {
     byIntent: Record<string, number>;
     bySentiment: Record<string, number>;
     byUrgency: Record<string, number>;
+    responseRate: number;
+    sentimentScore: number;
+    changes?: {
+      responseRate: { value: number; isPositive: boolean };
+      avgResponseTime: { value: number; isPositive: boolean };
+      activeConversations: { value: number; isPositive: boolean };
+      sentimentScore: { value: number; isPositive: boolean };
+    };
   };
+  isLoading?: boolean;
 }
 
-export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
-  // Calculate response rate
-  const responseRate = emailStats.receivedMessages > 0
-    ? Math.round((emailStats.sentMessages / emailStats.receivedMessages) * 100)
-    : 0;
+export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISectionProps) {
+  // Use metrics from API (already calculated in the router)
+  const responseRate = Math.round(emailStats.responseRate);
+  const sentimentScore = Math.round(emailStats.sentimentScore);
 
-  // Calculate sentiment score (percentage of positive sentiment)
-  const positiveSentiment = emailStats.bySentiment.positive ?? 0;
-  const sentimentScore = emailStats.totalMessages > 0
-    ? Math.round((positiveSentiment / emailStats.totalMessages) * 100)
-    : 0;
+  // Helper to format change percentage
+  const formatChange = (change?: { value: number; isPositive: boolean }) => {
+    if (!change) return null;
+    return {
+      value: `${change.value.toFixed(1)}%`,
+      type: change.isPositive ? "positive" as const : "negative" as const,
+    };
+  };
 
-  // For now, we'll use mock change percentages since we don't have historical data
+  // Get changes from API or use defaults
+  const responseRateChange = formatChange(emailStats.changes?.responseRate);
+  const avgResponseTimeChange = formatChange(emailStats.changes?.avgResponseTime);
+  const activeConversationsChange = formatChange(emailStats.changes?.activeConversations);
+  const sentimentScoreChange = formatChange(emailStats.changes?.sentimentScore);
+
   const kpiData: KPIData[] = [
     {
       title: "Response Rate",
       value: `${responseRate}%`,
-      change: "5%", // Mock - would need historical comparison
-      changeType: responseRate >= 80 ? "positive" : "negative",
+      change: responseRateChange?.value ?? "0.0%",
+      changeType: responseRateChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Percentage of received emails that get a reply from the BDR.",
@@ -65,8 +81,9 @@ export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
     {
       title: "Avg Response Time",
       value: `${emailStats.avgResponseTime}h`,
-      change: "2h", // Mock - would need historical comparison
-      changeType: emailStats.avgResponseTime <= 24 ? "positive" : "negative",
+      change: avgResponseTimeChange?.value ?? "0.0%",
+      // For response time, decrease is positive (faster response is better)
+      changeType: avgResponseTimeChange?.type === "positive" ? "negative" : "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Average time in hours between receiving a prospect email and sending a reply.",
@@ -77,8 +94,8 @@ export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
     {
       title: "Total Threads",
       value: emailStats.activeConversations.toString(),
-      change: "8%", // Mock - would need historical comparison
-      changeType: "positive",
+      change: activeConversationsChange?.value ?? "0.0%",
+      changeType: activeConversationsChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Number of active email conversation threads with prospects.",
@@ -89,8 +106,8 @@ export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
     {
       title: "Sentiment Score",
       value: `${sentimentScore}%`,
-      change: "3%", // Mock - would need historical comparison
-      changeType: sentimentScore >= 60 ? "positive" : "negative",
+      change: sentimentScoreChange?.value ?? "0.0%",
+      changeType: sentimentScoreChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "AI-powered score measuring the overall positivity of prospect email responses.",
@@ -134,17 +151,25 @@ export function EmailsKPISection({ emailStats }: EmailsKPISectionProps) {
               </HoverCard>
             </div>
             <div className="mb-1 flex items-end justify-between">
-              <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              <div className={`flex items-center text-sm font-semibold ${
-                kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-              }`}>
-                {kpi.changeType === "positive" ? (
-                  <RiArrowUpLine className="mr-1 h-3 w-3" />
-                ) : (
-                  <RiArrowDownLine className="mr-1 h-3 w-3" />
-                )}
-                <span>{kpi.change.replace(/^[+-]/, "")}</span>
-              </div>
+              {isLoading ? (
+                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
+              )}
+              {isLoading ? (
+                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <div className={`flex items-center text-sm font-semibold ${
+                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                }`}>
+                  {kpi.changeType === "positive" ? (
+                    <RiArrowUpLine className="mr-1 h-3 w-3" />
+                  ) : (
+                    <RiArrowDownLine className="mr-1 h-3 w-3" />
+                  )}
+                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                </div>
+              )}
             </div>
             <div className="text-xs text-gray-400">{kpi.subtitle}</div>
           </CustomCard>

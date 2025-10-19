@@ -1,10 +1,11 @@
 "use client";
 
+import { RiDownloadLine, RiMagicLine } from "@remixicon/react";
 import {
-  RiDownloadLine,
-  RiMagicLine
-} from "@remixicon/react";
-import { format, isToday as isTodayFn, isTomorrow as isTomorrowFn } from "date-fns";
+  format,
+  isToday as isTodayFn,
+  isTomorrow as isTomorrowFn,
+} from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
@@ -28,11 +29,10 @@ import {
 } from "~/components/ui/select";
 import type { RouterOutputs } from "~/trpc/react";
 import { api } from "~/trpc/react";
-import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
-import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
-import { DraftEmailDialog } from "../modals/draft-email-dialog";
-import { ExportDataDialog } from "../modals/export-data-dialog";
-import { NotifyTeamDialog } from "../modals/notify-team-dialog";
+import {
+  AIWorkflowDialog,
+  type WorkflowContext,
+} from "../modals/ai-workflow-dialog";
 import { MeetingDetailDrawer } from "./meeting-detail-drawer";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
@@ -51,9 +51,18 @@ interface Meeting {
   location: string;
   aiRecommendations: string[];
   booked: Date | null;
-  alerts: Array<{ type: string; severity: "info" | "warning" | "critical"; message: string; createdAt: Date }>;
+  alerts: Array<{
+    type: string;
+    severity: "info" | "warning" | "critical";
+    message: string;
+    createdAt: Date;
+  }>;
   probability: number | null;
-  suggestedActions: Array<{ action: string; priority: "low" | "medium" | "high"; dueDate?: Date }>;
+  suggestedActions: Array<{
+    action: string;
+    priority: "low" | "medium" | "high";
+    dueDate?: Date;
+  }>;
 }
 
 interface UpcomingMeetingsSectionProps {
@@ -66,7 +75,7 @@ interface UpcomingMeetingsSectionProps {
 // Helper function to transform database meeting to UI meeting format
 function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
   const meetingTime = new Date(dbMeeting.startTime);
-  
+
   // Format time display
 
   let timeDisplay = format(meetingTime, "P"); // fallback display
@@ -87,7 +96,9 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
   let uiStatus: "accepted" | "pending" | "declined";
   if (dbMeeting.status === "scheduled") {
     // Check attendee response status to determine if accepted/pending
-    const acceptedAttendees = dbMeeting.attendees.filter(a => a.responseStatus === "accepted");
+    const acceptedAttendees = dbMeeting.attendees.filter(
+      (a) => a.responseStatus === "accepted",
+    );
     uiStatus = acceptedAttendees.length > 0 ? "accepted" : "pending";
   } else if (dbMeeting.status === "cancelled") {
     uiStatus = "declined";
@@ -103,30 +114,35 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
 
   // Generate participants string
   const participants = dbMeeting.attendees
-    .map(a => `${a.name} (${a.email.split('@')[1]})`)
+    .map((a) => `${a.name} (${a.email.split("@")[1]})`)
     .join(", ");
 
   // Use AI action items as recommendations, or generate default ones
-  const aiRecommendations = dbMeeting.aiActionItems.length > 0 
-    ? dbMeeting.aiActionItems 
-    : [
-        "Send confirmation reminder 2 hours before meeting",
-        "Prepare meeting agenda and materials",
-        "Review prospect's background and company information"
-      ];
+  const aiRecommendations =
+    dbMeeting.aiActionItems.length > 0
+      ? dbMeeting.aiActionItems
+      : [
+          "Send confirmation reminder 2 hours before meeting",
+          "Prepare meeting agenda and materials",
+          "Review prospect's background and company information",
+        ];
 
   return {
     rep: {
       name: dbMeeting.bdr?.name ?? "Unknown Rep",
-      avatar: dbMeeting.bdr?.image ?? 'https://ui-avatars.com/api/?name=' + dbMeeting.bdr?.name,
+      avatar:
+        dbMeeting.bdr?.image ??
+        "https://ui-avatars.com/api/?name=" + dbMeeting.bdr?.name,
     },
     account,
     time: timeDisplay,
     status: uiStatus,
-    meetingType: dbMeeting.meetingType ? `${dbMeeting.meetingType.charAt(0).toUpperCase() + dbMeeting.meetingType.slice(1)} Call` : "Meeting",
+    meetingType: dbMeeting.meetingType
+      ? `${dbMeeting.meetingType.charAt(0).toUpperCase() + dbMeeting.meetingType.slice(1)} Call`
+      : "Meeting",
     showProbability,
     participants,
-    location: (dbMeeting.location ?? dbMeeting.meetingLink) ?? "Virtual Meeting",
+    location: dbMeeting.location ?? dbMeeting.meetingLink ?? "Virtual Meeting",
     aiRecommendations,
     booked: dbMeeting.booked,
     alerts: dbMeeting.alerts,
@@ -141,23 +157,26 @@ const statusConfig = {
   declined: { label: "Declined", variant: "error" as const },
 };
 
-export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter, onBdrFilterChange }: UpcomingMeetingsSectionProps) {
+export function UpcomingMeetingsSection({
+  meetings,
+  isLoading = false,
+  bdrFilter,
+  onBdrFilterChange,
+}: UpcomingMeetingsSectionProps) {
   const router = useRouter();
-  
+
   // Fetch team members for BDR filter
   const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
   // Transform database meetings to UI format and filter for upcoming/scheduled meetings
   const allUpcomingMeetings = meetings
-    .filter(m => m.status === "scheduled" && new Date(m.startTime) > new Date())
+    .filter(
+      (m) => m.status === "scheduled" && new Date(m.startTime) > new Date(),
+    )
     .map(transformMeeting);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [notifyDialogOpen, setNotifyDialogOpen] = useState(false);
-  const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  const [draftEmailDialogOpen, setDraftEmailDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   const ITEMS_PER_PAGE = 10;
@@ -172,52 +191,56 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
   };
 
   // Build context for the AI workflow dialog based on selected meeting
-  const workflowContext: WorkflowContext | undefined = selectedMeeting ? {
-    currentState: `Upcoming Meeting - ${selectedMeeting.rep.name} with ${selectedMeeting.account}. ${selectedMeeting.meetingType} scheduled for ${selectedMeeting.time}. Status: ${statusConfig[selectedMeeting.status].label}. Show probability: ${selectedMeeting.showProbability}.`,
-    historicalPerformance: [
-      { metric: "Show Probability:", value: selectedMeeting.showProbability },
-      { metric: "Status:", value: statusConfig[selectedMeeting.status].label },
-      { metric: "Meeting Type:", value: selectedMeeting.meetingType },
-      { metric: "Suggested Actions:", value: String(selectedMeeting.suggestedActions.length) }
-    ],
-    executionSteps: selectedMeeting.aiRecommendations.slice(0, 3).concat(
-      selectedMeeting.aiRecommendations.length > 3 
-        ? ["Monitor meeting attendance and follow-up"] 
-        : ["Ensure meeting preparation is complete"]
-    ),
-    workflowSummary: selectedMeeting.status === "declined" 
-      ? "Execute re-engagement and rescheduling workflow to recover this meeting opportunity."
-      : selectedMeeting.status === "pending"
-      ? "Send confirmation reminder and prepare meeting materials to maximize show probability."
-      : `Prepare for ${selectedMeeting.meetingType.toLowerCase()} with focus on AI-recommended actions.`
-  } : undefined;
+  const workflowContext: WorkflowContext | undefined = selectedMeeting
+    ? {
+        currentState: `Upcoming Meeting - ${selectedMeeting.rep.name} with ${selectedMeeting.account}. ${selectedMeeting.meetingType} scheduled for ${selectedMeeting.time}. Status: ${statusConfig[selectedMeeting.status].label}. Show probability: ${selectedMeeting.showProbability}.`,
+        historicalPerformance: [
+          {
+            metric: "Show Probability:",
+            value: selectedMeeting.showProbability,
+          },
+          {
+            metric: "Status:",
+            value: statusConfig[selectedMeeting.status].label,
+          },
+          { metric: "Meeting Type:", value: selectedMeeting.meetingType },
+          {
+            metric: "Suggested Actions:",
+            value: String(selectedMeeting.suggestedActions.length),
+          },
+        ],
+        executionSteps: selectedMeeting.aiRecommendations
+          .slice(0, 3)
+          .concat(
+            selectedMeeting.aiRecommendations.length > 3
+              ? ["Monitor meeting attendance and follow-up"]
+              : ["Ensure meeting preparation is complete"],
+          ),
+        workflowSummary:
+          selectedMeeting.status === "declined"
+            ? "Execute re-engagement and rescheduling workflow to recover this meeting opportunity."
+            : selectedMeeting.status === "pending"
+              ? "Send confirmation reminder and prepare meeting materials to maximize show probability."
+              : `Prepare for ${selectedMeeting.meetingType.toLowerCase()} with focus on AI-recommended actions.`,
+      }
+    : undefined;
 
   return (
     <>
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
-        workflowTitle={selectedMeeting ? `Meeting Prep: ${selectedMeeting.account}` : "Meeting Preparation"}
-        workflowDescription={selectedMeeting ? `${selectedMeeting.meetingType} - ${selectedMeeting.time}` : "AI-powered meeting preparation"}
+        workflowTitle={
+          selectedMeeting
+            ? `Meeting Prep: ${selectedMeeting.account}`
+            : "Meeting Preparation"
+        }
+        workflowDescription={
+          selectedMeeting
+            ? `${selectedMeeting.meetingType} - ${selectedMeeting.time}`
+            : "AI-powered meeting preparation"
+        }
         context={workflowContext}
-      />
-      <AssignToRepDialog
-        open={assignDialogOpen}
-        onOpenChange={setAssignDialogOpen}
-      />
-      <NotifyTeamDialog
-        open={notifyDialogOpen}
-        onOpenChange={setNotifyDialogOpen}
-      />
-      <ExportDataDialog
-        open={exportDialogOpen}
-        onOpenChange={setExportDialogOpen}
-        title="Export Meeting Data"
-        dataType="meetings"
-      />
-      <DraftEmailDialog
-        open={draftEmailDialogOpen}
-        onOpenChange={setDraftEmailDialogOpen}
       />
       <section className="mb-8">
         <CustomCard>
@@ -226,18 +249,21 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
               Upcoming Meetings
             </h2>
             <div className="flex items-center gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={() => router.push("/meetings/insights")}
               >
                 <RiMagicLine className="mr-2 h-4 w-4" />
                 View Insights
               </Button>
-              <Select value={bdrFilter} onValueChange={(value) => {
-                onBdrFilterChange(value);
-                setCurrentPage(1); // Reset to first page when filter changes
-              }}>
+              <Select
+                value={bdrFilter}
+                onValueChange={(value) => {
+                  onBdrFilterChange(value);
+                  setCurrentPage(1); // Reset to first page when filter changes
+                }}
+              >
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="All Reps" />
                 </SelectTrigger>
@@ -261,25 +287,25 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Rep
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Account
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Meeting Type
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Time
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Status
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Show Probability
                   </th>
-                  <th className="pb-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Alerts
                   </th>
                 </tr>
@@ -317,24 +343,31 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
                         </div>
                       </td>
                       <td className="py-4 text-gray-700">{meeting.account}</td>
-                      <td className="py-4 text-gray-700">{meeting.meetingType}</td>
+                      <td className="py-4 text-gray-700">
+                        {meeting.meetingType}
+                      </td>
                       <td className="py-4 text-gray-700">{meeting.time}</td>
                       <td className="py-4">
                         <Badge variant={statusConfig[meeting.status].variant}>
                           {statusConfig[meeting.status].label}
                         </Badge>
                       </td>
-                      <td className="py-4 text-gray-700">{meeting.showProbability}</td>
+                      <td className="py-4 text-gray-700">
+                        {meeting.showProbability}
+                      </td>
                       <td className="py-4">
                         {meeting.alerts.length > 0 ? (
                           <div className="flex items-center gap-1">
                             <div className="h-2 w-2 rounded-full bg-red-500"></div>
-                            <span className="text-xs text-red-600 font-medium">
-                              {meeting.alerts.length} alert{meeting.alerts.length > 1 ? 's' : ''}
+                            <span className="text-xs font-medium text-red-600">
+                              {meeting.alerts.length} alert
+                              {meeting.alerts.length > 1 ? "s" : ""}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-400">No alerts</span>
+                          <span className="text-xs text-gray-400">
+                            No alerts
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -349,14 +382,14 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
               </tbody>
             </table>
           </div>
-          
+
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex justify-center p-4">
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
-                    <PaginationPrevious 
+                    <PaginationPrevious
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -364,42 +397,49 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
                           setCurrentPage(currentPage - 1);
                         }
                       }}
-                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage <= 1 ? "pointer-events-none opacity-50" : ""
+                      }
                     />
                   </PaginationItem>
-                  
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                    if (
-                      page === 1 ||
-                      page === totalPages ||
-                      (page >= currentPage - 1 && page <= currentPage + 1)
-                    ) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setCurrentPage(page);
-                            }}
-                            isActive={currentPage === page}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    } else if (page === currentPage - 2 || page === currentPage + 2) {
-                      return (
-                        <PaginationItem key={page}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
-                      );
-                    }
-                    return null;
-                  })}
-                  
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (page) => {
+                      if (
+                        page === 1 ||
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1)
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              href="#"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setCurrentPage(page);
+                              }}
+                              isActive={currentPage === page}
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      } else if (
+                        page === currentPage - 2 ||
+                        page === currentPage + 2
+                      ) {
+                        return (
+                          <PaginationItem key={page}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        );
+                      }
+                      return null;
+                    },
+                  )}
+
                   <PaginationItem>
-                    <PaginationNext 
+                    <PaginationNext
                       href="#"
                       onClick={(e) => {
                         e.preventDefault();
@@ -407,7 +447,11 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
                           setCurrentPage(currentPage + 1);
                         }
                       }}
-                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                      className={
+                        currentPage >= totalPages
+                          ? "pointer-events-none opacity-50"
+                          : ""
+                      }
                     />
                   </PaginationItem>
                 </PaginationContent>
@@ -427,4 +471,3 @@ export function UpcomingMeetingsSection({ meetings, isLoading = false, bdrFilter
     </>
   );
 }
-

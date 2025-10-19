@@ -39,6 +39,8 @@ export default async function CallsPage() {
   // Fetch calls data on the server
   const [callsData, callStats, callInsights, teamMembers] = await Promise.all([
     api.calls.getCalls({
+      startDate,
+      endDate,
       limit: 50,
       offset: 0,
     }),

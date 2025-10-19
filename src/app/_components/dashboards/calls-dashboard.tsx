@@ -2,7 +2,7 @@
 
 import { FileText } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import { Button } from "~/components/ui/button";
 import { type TimeRange } from "~/lib/types";
@@ -34,8 +34,11 @@ export function CallsDashboard({
   const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
 
-  // Get date range from time filter
-  const { startDate, endDate } = getDateRangeFromFilter(timeFilter);
+  // Get date range from time filter - memoize to prevent recreating Date objects
+  const { startDate, endDate } = useMemo(
+    () => getDateRangeFromFilter(timeFilter),
+    [timeFilter]
+  );
 
   // Fetch calls data with filters and caching
   const { data: callsData, isLoading: callsLoading } =
@@ -48,7 +51,7 @@ export function CallsDashboard({
         offset: 0,
       },
       {
-        initialData: initialCalls,
+        // initialData: initialCalls,
         staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
       },
     );
@@ -96,7 +99,7 @@ export function CallsDashboard({
       </div>
 
       <CallsTable
-        key={`${bdrFilter}-${timeFilter}`}
+        key={bdrFilter}
         teamMembers={teamMembers}
         calls={callsData ?? initialCalls}
         bdrFilter={bdrFilter}

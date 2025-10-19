@@ -29,19 +29,17 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { api, type RouterOutputs } from "~/trpc/react";
+import { type RouterOutputs } from "~/trpc/react";
 import { ThreadDetailDrawer } from "./thread-detail-drawer";
 
-type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
 
+type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
+type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 interface EmailThreadsTableProps {
   conversations: EmailConversation[];
+  teamMembers: TeamMember[];
   bdrFilter?: string;
   onBdrFilterChange: (bdrId: string | undefined) => void;
-  timeFilter: "last7" | "last30" | "last90" | "quarter";
-  onTimeFilterChange: (
-    filter: "last7" | "last30" | "last90" | "quarter",
-  ) => void;
   intentFilter?: string;
   onIntentFilterChange: (
     intent:
@@ -73,16 +71,14 @@ function formatTimeAgo(date: Date): string {
 
 export function EmailThreadsTable({
   conversations,
+  teamMembers,
   bdrFilter,
   onBdrFilterChange,
-  timeFilter,
-  onTimeFilterChange,
   intentFilter,
   onIntentFilterChange,
   isLoading = false,
 }: EmailThreadsTableProps) {
   const router = useRouter();
-  const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -102,12 +98,6 @@ export function EmailThreadsTable({
     } else {
       onBdrFilterChange(value);
     }
-  }
-
-  // Handle time filter change
-  function handleTimeFilterChange(value: string) {
-    setCurrentPage(1); // Reset to first page when filter changes
-    onTimeFilterChange(value as "last7" | "last30" | "last90" | "quarter");
   }
 
   // Handle intent filter change
@@ -162,10 +152,10 @@ export function EmailThreadsTable({
                 onValueChange={handleBdrFilterChange}
               >
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="All BDRs" />
+                  <SelectValue placeholder="All Reps" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="all">All BDRs</SelectItem>
+                <SelectContent>
+                  <SelectItem value="all">All Reps</SelectItem>
                   {teamMembers.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
                       {member.name}
@@ -187,17 +177,6 @@ export function EmailThreadsTable({
                   <SelectItem value="reschedule">Reschedule</SelectItem>
                   <SelectItem value="not-interested">Not Interested</SelectItem>
                   <SelectItem value="out-of-office">Out of Office</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={timeFilter} onValueChange={handleTimeFilterChange}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Last 30 Days" />
-                </SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="last7">Last 7 Days</SelectItem>
-                  <SelectItem value="last30">Last 30 Days</SelectItem>
-                  <SelectItem value="last90">Last 90 Days</SelectItem>
-                  <SelectItem value="quarter">This Quarter</SelectItem>
                 </SelectContent>
               </Select>
               <Button variant="outline" size="default">
