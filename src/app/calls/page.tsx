@@ -6,6 +6,7 @@ import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
 import { team } from "~/server/db/schema";
 import { eq } from "drizzle-orm";
+import { DAY_IN_MS } from "../../lib/constants";
 
 export default async function CallsPage() {
   // Check if user is a BDM (manager)
@@ -31,17 +32,25 @@ export default async function CallsPage() {
     redirect("/integrations");
   }
 
+  // Set default date range: last 30 days
+  const endDate = new Date();
+  const startDate = new Date(endDate.getTime() - 30 * DAY_IN_MS);
+
   // Fetch calls data on the server
-  const [callsData, callStats, callInsights] = await Promise.all([
+  const [callsData, callStats, callInsights, teamMembers] = await Promise.all([
     api.calls.getCalls({
       limit: 50,
       offset: 0,
     }),
-    api.calls.getCallStats({}),
+    api.calls.getCallStats({
+      startDate,
+      endDate,
+    }),
     api.calls.getCallInsights({
       limit: 10,
       offset: 0,
     }),
+    api.teams.getTeamMembers(),
   ]);
 
   return (
@@ -49,7 +58,8 @@ export default async function CallsPage() {
       <HydrateClient>
         <CallsDashboard
           calls={callsData}
-          callStats={callStats}
+          teamMembers={teamMembers}
+          initialCallStats={callStats}
           callInsights={callInsights.insights}
         />
       </HydrateClient>

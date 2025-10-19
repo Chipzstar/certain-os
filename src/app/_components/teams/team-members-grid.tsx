@@ -33,7 +33,6 @@ interface TeamMembersGridProps {
   members: TeamMember[];
   invites?: TeamInvite[];
   onRemoveMember?: (memberId: string) => void;
-  onResendInvite?: (memberId: string) => void;
 }
 
 // Mock data for recent work and alerts - in real app this would come from API

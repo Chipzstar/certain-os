@@ -29,20 +29,18 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { api, type RouterOutputs } from "~/trpc/react";
+import { type RouterOutputs } from "~/trpc/react";
 import { labelize } from "~/lib/utils";
 import { CallDetailDrawer } from "./call-detail-drawer";
 
 type Call = RouterOutputs["calls"]["getCalls"][number];
+type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 
 interface CallsTableProps {
   calls: Call[];
+  teamMembers: TeamMember[];
   bdrFilter?: string;
   onBdrFilterChange: (bdrId: string | undefined) => void;
-  timeFilter: "last7" | "last30" | "last90" | "quarter";
-  onTimeFilterChange: (
-    filter: "last7" | "last30" | "last90" | "quarter",
-  ) => void;
   isLoading?: boolean;
 }
 
@@ -116,16 +114,12 @@ function getCallIntent(call: Call): string {
 
 export function CallsTable({
   calls,
+  teamMembers,
   bdrFilter,
   onBdrFilterChange,
-  timeFilter,
-  onTimeFilterChange,
   isLoading = false,
 }: CallsTableProps) {
   const router = useRouter();
-  // Fetch team members for the filter dropdown
-  const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
-
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -144,12 +138,6 @@ export function CallsTable({
     } else {
       onBdrFilterChange(value);
     }
-  }
-
-  // Handle time filter change
-  function handleTimeFilterChange(value: string) {
-    setCurrentPage(1); // Reset to first page when filter changes
-    onTimeFilterChange(value as "last7" | "last30" | "last90" | "quarter");
   }
 
   // Handle view call details
@@ -186,26 +174,15 @@ export function CallsTable({
               onValueChange={handleBdrFilterChange}
             >
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="All BDRs" />
+                <SelectValue placeholder="All Reps" />
               </SelectTrigger>
-              <SelectContent className="bg-white">
-                <SelectItem value="all">All BDRs</SelectItem>
+              <SelectContent>
+                <SelectItem value="all">All Reps</SelectItem>
                 {teamMembers.map((member) => (
                   <SelectItem key={member.id} value={member.id}>
                     {member.name}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
-            <Select value={timeFilter} onValueChange={handleTimeFilterChange}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Last 30 Days" />
-              </SelectTrigger>
-              <SelectContent className="bg-white">
-                <SelectItem value="last7">Last 7 Days</SelectItem>
-                <SelectItem value="last30">Last 30 Days</SelectItem>
-                <SelectItem value="last90">Last 90 Days</SelectItem>
-                <SelectItem value="quarter">This Quarter</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" size="default">

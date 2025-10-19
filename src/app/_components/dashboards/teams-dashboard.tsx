@@ -43,12 +43,6 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
     removeMember({ memberId });
   }
 
-  async function handleResendInvite(memberId: string) {
-    // TODO: Implement actual resend API call
-    console.log("Resending invite:", memberId);
-    alert("Resend functionality will be implemented soon!");
-  }
-
   return (
     <main className="relative min-h-screen w-full p-8">
       <div className="flex items-center justify-between">
@@ -77,7 +71,6 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
         members={members}
         invites={invites}
         onRemoveMember={handleRemoveMember}
-        onResendInvite={handleResendInvite}
       />
 
       <InviteMemberDialog

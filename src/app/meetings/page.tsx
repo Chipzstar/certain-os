@@ -6,7 +6,7 @@ import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
 import { team } from "~/server/db/schema";
 import { eq } from "drizzle-orm";
-import { DAY_IN_MS } from "../_components/constants";
+import { DAY_IN_MS } from "../../lib/constants";
 
 export default async function MeetingsPage() {
   // Check if user is a BDM (manager)

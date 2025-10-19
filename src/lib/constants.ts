@@ -1,6 +1,8 @@
-import type { Agent } from "~/lib/types";
 import type { ChartDataPoint } from "~/lib/chartTypes";
 import currency from "currency.js";
+import type { TimeFilterOption, Agent } from "./types";
+
+export const ONE_MINUTE_IN_MS = 60 * 1000;
 
 export const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -149,4 +151,12 @@ export interface RepPerformance {
   followUpScore: number;
   aiNotes: string;
 }
+
+export const TIME_FILTER_OPTIONS: TimeFilterOption[] = [
+  { value: "7d", label: "Last 7 days", days: 7 },
+  { value: "30d", label: "Last 30 days", days: 30 },
+  { value: "90d", label: "Last 90 days", days: 90 },
+  { value: "6m", label: "Last 6 months", days: 180 },
+  { value: "1y", label: "Last year", days: 365 },
+];
 

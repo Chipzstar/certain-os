@@ -7,6 +7,7 @@ import { syncCalls } from "~/lib/python-client";
 import type { SalesforceData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { logger } from "~/lib/logger";
+import { calculatePercentageChange } from "~/lib/utils";
 
 /**
  * Calls tRPC Router
@@ -188,116 +189,169 @@ export const callsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { bdrId, startDate, endDate } = input;
 
-      // Build where conditions
-      const conditions = [];
+      // Helper function to calculate stats for a given date range
+      const calculateStats = async (start?: Date, end?: Date) => {
+        const conditions = [];
 
-      // Filter by BDR in managed teams
-      if (bdrId) {
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+        // Filter by BDR in managed teams
+        if (bdrId) {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
-        if (!managedBdrIds.includes(bdrId)) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "You can only view statistics for BDRs in your team",
-          });
+          if (!managedBdrIds.includes(bdrId)) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You can only view statistics for BDRs in your team",
+            });
+          }
+
+          conditions.push(eq(call.bdrId, bdrId));
+        } else {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+          if (managedBdrIds.length === 0) {
+            return {
+              totalCalls: 0,
+              inbound: 0,
+              outbound: 0,
+              connected: 0,
+              voicemail: 0,
+              noAnswer: 0,
+              avgDuration: 0,
+              connectRate: 0,
+              byOutcome: {},
+              byPurpose: {},
+              bySentiment: {},
+              avgTalkTime: 0,
+              avgListenTime: 0,
+              talkToListenRatio: 0,
+              callToMeetingRate: 0,
+              qualityScore: 0,
+              followUpEffectiveness: 0,
+            };
+          }
+
+          conditions.push(inArray(call.bdrId, managedBdrIds));
         }
 
-        conditions.push(eq(call.bdrId, bdrId));
-      } else {
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-
-        if (managedBdrIds.length === 0) {
-          return {
-            totalCalls: 0,
-            inbound: 0,
-            outbound: 0,
-            connected: 0,
-            voicemail: 0,
-            noAnswer: 0,
-            avgDuration: 0,
-            connectRate: 0,
-            byOutcome: {},
-            byPurpose: {},
-            bySentiment: {},
-            avgTalkTime: 0,
-            avgListenTime: 0,
-            talkToListenRatio: 0,
-          };
+        // Filter by date range
+        if (start) {
+          conditions.push(gte(call.startTime, start));
+        }
+        if (end) {
+          conditions.push(lte(call.startTime, end));
         }
 
-        conditions.push(inArray(call.bdrId, managedBdrIds));
-      }
+        // Get all calls matching criteria
+        const calls = await ctx.db
+          .select()
+          .from(call)
+          .where(and(...conditions));
 
-      // Filter by date range
-      if (startDate) {
-        conditions.push(gte(call.startTime, startDate));
-      }
-      if (endDate) {
-        conditions.push(lte(call.startTime, endDate));
-      }
+        // Calculate statistics
+        const totalCalls = calls.length;
+        const inboundCalls = calls.filter((c) => c.direction === "inbound");
+        const outboundCalls = calls.filter((c) => c.direction === "outbound");
+        const connectedCalls = calls.filter((c) => c.disposition === "connected");
 
-      // Get all calls matching criteria
-      const calls = await ctx.db
-        .select()
-        .from(call)
-        .where(and(...conditions));
+        const totalDuration = calls.reduce((sum, c) => sum + (c.duration ?? 0), 0);
+        const avgDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+        const connectRate = totalCalls > 0 ? (connectedCalls.length / totalCalls) * 100 : 0;
 
-      // Calculate statistics
-      const totalCalls = calls.length;
-      const inboundCalls = calls.filter((c) => c.direction === "inbound");
-      const outboundCalls = calls.filter((c) => c.direction === "outbound");
-      const connectedCalls = calls.filter((c) => c.disposition === "connected");
+        // Calculate talk/listen metrics
+        const totalTalkTime = calls.reduce((sum, c) => sum + (c.talkTime ?? 0), 0);
+        const totalListenTime = calls.reduce((sum, c) => sum + (c.listenTime ?? 0), 0);
+        const avgTalkTime = totalCalls > 0 ? Math.round(totalTalkTime / totalCalls) : 0;
+        const avgListenTime = totalCalls > 0 ? Math.round(totalListenTime / totalCalls) : 0;
+        const talkToListenRatio = totalListenTime > 0 ? totalTalkTime / totalListenTime : 0;
 
-      const totalDuration = calls.reduce((sum, c) => sum + (c.duration ?? 0), 0);
-      const avgDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
-      const connectRate = totalCalls > 0 ? (connectedCalls.length / totalCalls) * 100 : 0;
+        const byOutcome: Record<string, number> = {};
+        const byPurpose: Record<string, number> = {};
+        const bySentiment: Record<string, number> = {};
 
-      // Calculate talk/listen metrics
-      const totalTalkTime = calls.reduce((sum, c) => sum + (c.talkTime ?? 0), 0);
-      const totalListenTime = calls.reduce((sum, c) => sum + (c.listenTime ?? 0), 0);
-      const avgTalkTime = totalCalls > 0 ? Math.round(totalTalkTime / totalCalls) : 0;
-      const avgListenTime = totalCalls > 0 ? Math.round(totalListenTime / totalCalls) : 0;
-      const talkToListenRatio = totalListenTime > 0 ? totalTalkTime / totalListenTime : 0;
+        // Count by call outcome
+        for (const c of calls) {
+          if (c.callOutcome) {
+            byOutcome[c.callOutcome] = (byOutcome[c.callOutcome] ?? 0) + 1;
+          }
+        }
 
-      const stats = {
-        totalCalls,
-        inbound: inboundCalls.length,
-        outbound: outboundCalls.length,
-        connected: connectedCalls.length,
-        voicemail: calls.filter((c) => c.disposition === "voicemail").length,
-        noAnswer: calls.filter((c) => c.disposition === "no-answer").length,
-        avgDuration,
-        connectRate: Math.round(connectRate * 100) / 100, // Round to 2 decimal places
-        byOutcome: {} as Record<string, number>,
-        byPurpose: {} as Record<string, number>,
-        bySentiment: {} as Record<string, number>,
-        avgTalkTime,
-        avgListenTime,
-        talkToListenRatio: Math.round(talkToListenRatio * 100) / 100,
+        // Count by call purpose
+        for (const c of calls) {
+          if (c.callPurpose) {
+            byPurpose[c.callPurpose] = (byPurpose[c.callPurpose] ?? 0) + 1;
+          }
+        }
+
+        // Count by sentiment
+        for (const c of calls) {
+          if (c.sentiment) {
+            bySentiment[c.sentiment] = (bySentiment[c.sentiment] ?? 0) + 1;
+          }
+        }
+
+        // Calculate derived metrics (similar to CallsKPISection)
+        const meetingsBooked = byOutcome["meeting-scheduled"] ?? 0;
+        const callToMeetingRate = connectedCalls.length > 0 
+          ? (meetingsBooked / connectedCalls.length) * 100
+          : 0;
+
+        const qualifiedCalls = byOutcome.qualified ?? 0;
+        const qualityScore = totalCalls > 0
+          ? (qualifiedCalls / totalCalls) * 100
+          : 0;
+
+        const followUpCalls = byPurpose["follow-up"] ?? 0;
+        const followUpSuccess = byOutcome["meeting-scheduled"] ?? 0;
+        const followUpEffectiveness = followUpCalls > 0
+          ? (followUpSuccess / followUpCalls) * 100
+          : 0;
+
+        return {
+          totalCalls,
+          inbound: inboundCalls.length,
+          outbound: outboundCalls.length,
+          connected: connectedCalls.length,
+          voicemail: calls.filter((c) => c.disposition === "voicemail").length,
+          noAnswer: calls.filter((c) => c.disposition === "no-answer").length,
+          avgDuration,
+          connectRate: Math.round(connectRate * 100) / 100,
+          byOutcome,
+          byPurpose,
+          bySentiment,
+          avgTalkTime,
+          avgListenTime,
+          talkToListenRatio: Math.round(talkToListenRatio * 100) / 100,
+          callToMeetingRate: Math.round(callToMeetingRate * 100) / 100,
+          qualityScore: Math.round(qualityScore * 100) / 100,
+          followUpEffectiveness: Math.round(followUpEffectiveness * 100) / 100,
+        };
       };
 
-      // Count by call outcome
-      for (const c of calls) {
-        if (c.callOutcome) {
-          stats.byOutcome[c.callOutcome] = (stats.byOutcome[c.callOutcome] ?? 0) + 1;
-        }
+      // Calculate current period stats
+      const currentStats = await calculateStats(startDate, endDate);
+
+      // Calculate previous period stats if date range is provided
+      let changes = undefined;
+      if (startDate && endDate) {
+        const periodDuration = endDate.getTime() - startDate.getTime();
+        const prevStartDate = new Date(startDate.getTime() - periodDuration);
+        const prevEndDate = new Date(startDate.getTime());
+        
+        const previousStats = await calculateStats(prevStartDate, prevEndDate);
+
+        // Calculate percentage changes for all metrics
+        changes = {
+          connectRate: calculatePercentageChange(previousStats.connectRate, currentStats.connectRate),
+          callToMeetingRate: calculatePercentageChange(previousStats.callToMeetingRate, currentStats.callToMeetingRate),
+          qualityScore: calculatePercentageChange(previousStats.qualityScore, currentStats.qualityScore),
+          followUpEffectiveness: calculatePercentageChange(previousStats.followUpEffectiveness, currentStats.followUpEffectiveness),
+        };
       }
 
-      // Count by call purpose
-      for (const c of calls) {
-        if (c.callPurpose) {
-          stats.byPurpose[c.callPurpose] = (stats.byPurpose[c.callPurpose] ?? 0) + 1;
-        }
-      }
-
-      // Count by sentiment
-      for (const c of calls) {
-        if (c.sentiment) {
-          stats.bySentiment[c.sentiment] = (stats.bySentiment[c.sentiment] ?? 0) + 1;
-        }
-      }
-
-      return stats;
+      return {
+        ...currentStats,
+        changes,
+      };
     }),
 
   /**

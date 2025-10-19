@@ -7,12 +7,13 @@ import { MeetingsKPISection, UpcomingMeetingsSection } from "../meetings";
 import {
   TimeFilterSelect,
   getDateRangeFromFilter,
-  type TimeRange,
-} from "../meetings/time-filter-select";
+} from "../../../components/time-filter-select";
+import { type TimeRange } from "~/lib/types";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
 import { type RouterOutputs } from "~/trpc/react";
+import { ONE_MINUTE_IN_MS } from "../../../lib/constants";
 
 type Meetings = RouterOutputs["meetings"]["getMeetings"];
 type MeetingStats = RouterOutputs["meetings"]["getMeetingStats"];
@@ -57,7 +58,7 @@ export function MeetingsDashboard({
       },
       {
         initialData: initialMeetings,
-        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
       },
     );
 

@@ -37,37 +37,46 @@ interface CallsKPISectionProps {
     avgTalkTime: number;
     avgListenTime: number;
     talkToListenRatio: number;
+    callToMeetingRate: number;
+    qualityScore: number;
+    followUpEffectiveness: number;
+    changes?: {
+      connectRate: { value: number; isPositive: boolean };
+      callToMeetingRate: { value: number; isPositive: boolean };
+      qualityScore: { value: number; isPositive: boolean };
+      followUpEffectiveness: { value: number; isPositive: boolean };
+    };
   };
+  isLoading?: boolean;
 }
 
-export function CallsKPISection({ callStats }: CallsKPISectionProps) {
-  // Calculate call-to-meeting rate
-  const meetingsBooked = callStats.byOutcome["meeting-scheduled"] ?? 0;
-  const callToMeetingRate = callStats.connected > 0 
-    ? Math.round((meetingsBooked / callStats.connected) * 100)
-    : 0;
+export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectionProps) {
+  // Use metrics from API (already calculated in the router)
+  const callToMeetingRate = Math.round(callStats.callToMeetingRate);
+  const qualityScore = Math.round(callStats.qualityScore);
+  const followUpEffectiveness = Math.round(callStats.followUpEffectiveness);
 
-  // Calculate quality score based on outcomes (simplified version)
-  // In a real implementation, this would be an AI-powered score
-  const qualifiedCalls = callStats.byOutcome.qualified ?? 0;
-  const qualityScore = callStats.totalCalls > 0
-    ? Math.round((qualifiedCalls / callStats.totalCalls) * 100)
-    : 0;
+  // Helper to format change percentage
+  const formatChange = (change?: { value: number; isPositive: boolean }) => {
+    if (!change) return null;
+    return {
+      value: `${change.value.toFixed(1)}%`,
+      type: change.isPositive ? "positive" as const : "negative" as const,
+    };
+  };
 
-  // Calculate follow-up effectiveness (using follow-up purpose calls)
-  const followUpCalls = callStats.byPurpose["follow-up"] ?? 0;
-  const followUpSuccess = callStats.byOutcome["meeting-scheduled"] ?? 0;
-  const followUpEffectiveness = followUpCalls > 0
-    ? Math.round((followUpSuccess / followUpCalls) * 100)
-    : 0;
+  // Get changes from API or use defaults
+  const connectRateChange = formatChange(callStats.changes?.connectRate);
+  const callToMeetingRateChange = formatChange(callStats.changes?.callToMeetingRate);
+  const qualityScoreChange = formatChange(callStats.changes?.qualityScore);
+  const followUpEffectivenessChange = formatChange(callStats.changes?.followUpEffectiveness);
 
-  // For now, we'll use mock change percentages since we don't have historical data
   const kpiData: KPIData[] = [
     {
       title: "Call-to-Connection Rate",
       value: `${callStats.connectRate}%`,
-      change: "3%", // Mock - would need historical comparison
-      changeType: callStats.connectRate >= 25 ? "positive" : "negative",
+      change: connectRateChange?.value ?? "0.0%",
+      changeType: connectRateChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
@@ -78,8 +87,8 @@ export function CallsKPISection({ callStats }: CallsKPISectionProps) {
     {
       title: "Call-to-Meeting Rate",
       value: `${callToMeetingRate}%`,
-      change: "7%", // Mock - would need historical comparison
-      changeType: callToMeetingRate >= 15 ? "positive" : "negative",
+      change: callToMeetingRateChange?.value ?? "0.0%",
+      changeType: callToMeetingRateChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
@@ -90,8 +99,8 @@ export function CallsKPISection({ callStats }: CallsKPISectionProps) {
     {
       title: "Cold Call Quality",
       value: `${qualityScore}%`,
-      change: "3%", // Mock - would need historical comparison
-      changeType: qualityScore >= 60 ? "positive" : "negative",
+      change: qualityScoreChange?.value ?? "0.0%",
+      changeType: qualityScoreChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
@@ -102,8 +111,8 @@ export function CallsKPISection({ callStats }: CallsKPISectionProps) {
     {
       title: "Follow-up Effectiveness",
       value: `${followUpEffectiveness}%`,
-      change: "8%", // Mock - would need historical comparison
-      changeType: followUpEffectiveness >= 70 ? "positive" : "negative",
+      change: followUpEffectivenessChange?.value ?? "0.0%",
+      changeType: followUpEffectivenessChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
@@ -147,17 +156,25 @@ export function CallsKPISection({ callStats }: CallsKPISectionProps) {
               </HoverCard>
             </div>
             <div className="mb-1 flex items-end justify-between">
-              <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              <div className={`flex items-center text-sm font-semibold ${
-                kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-              }`}>
-                {kpi.changeType === "positive" ? (
-                  <RiArrowUpLine className="mr-1 h-3 w-3" />
-                ) : (
-                  <RiArrowDownLine className="mr-1 h-3 w-3" />
-                )}
-                <span>{kpi.change.replace(/^[+-]/, "")}</span>
-              </div>
+              {isLoading ? (
+                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
+              )}
+              {isLoading ? (
+                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <div className={`flex items-center text-sm font-semibold ${
+                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                }`}>
+                  {kpi.changeType === "positive" ? (
+                    <RiArrowUpLine className="mr-1 h-3 w-3" />
+                  ) : (
+                    <RiArrowDownLine className="mr-1 h-3 w-3" />
+                  )}
+                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                </div>
+              )}
             </div>
             <div className="text-xs text-gray-400">{kpi.subtitle}</div>
           </CustomCard>
