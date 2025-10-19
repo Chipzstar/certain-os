@@ -4,6 +4,7 @@ import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { logger } from "~/lib/logger";
 
 /**
  * Teams tRPC Router
@@ -41,7 +42,7 @@ export const teamsRouter = createTRPCRouter({
     }));
   }),
   removeMember: managerProcedure.input(z.object({ memberId: z.string() })).mutation(async ({ ctx, input }) => {
-    console.log("Removing member:", input.memberId);
+    logger.debug("Removing member:", input.memberId);
     const deleted = await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId));
     if (deleted.length === 0) {
       throw new TRPCError({

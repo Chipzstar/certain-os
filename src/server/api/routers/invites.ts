@@ -293,7 +293,7 @@ export const invitesRouter = createTRPCRouter({
 
       // Send email
       try {
-        const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${token}`;
+        const inviteLink = `${env.BETTER_AUTH_URL}/invite/${token}`;
         
         await resend.emails.send({
           from: "CertainAI <invites@withcertain.ai>",
@@ -365,7 +365,7 @@ export const invitesRouter = createTRPCRouter({
         });
       }
 
-      const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${invite.token}`;
+      const inviteLink = `${env.BETTER_AUTH_URL}/invite/${invite.token}`;
       
       return {
         inviteLink,

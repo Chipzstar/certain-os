@@ -26,7 +26,7 @@ interface TeamInviteEmailProps {
   companyName?: string;
 }
 
-const baseUrl = env.NEXT_PUBLIC_BETTER_AUTH_URL;
+const baseUrl = env.NEXT_PUBLIC_BETTER_AUTH_URL ?? env.BETTER_AUTH_URL;
 
 export const TeamInviteEmail = ({
   username = 'Olivia',
