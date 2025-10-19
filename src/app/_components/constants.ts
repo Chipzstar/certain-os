@@ -2,6 +2,8 @@ import type { Agent } from "~/lib/types";
 import type { ChartDataPoint } from "~/lib/chartTypes";
 import currency from "currency.js";
 
+export const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
 export const pipelineData: ChartDataPoint[] = [
   { week: "W1", "Pipeline Value": 120000, "Forecast": 115000 },
   { week: "W2", "Pipeline Value": 135000, "Forecast": 128000 },
@@ -135,37 +137,6 @@ export interface AISuggestion {
   action: string;
 }
 
-export const aiSuggestions: AISuggestion[] = [
-  {
-    id: "1",
-    title: "Reschedule meeting with Acme Corp",
-    description: "Conflict detected with board meeting",
-    confidence: 85,
-    action: "Send",
-  },
-  {
-    id: "2",
-    title: "Follow up on TechFlow proposal",
-    description: "7 days since last contact",
-    confidence: 72,
-    action: "Approve",
-  },
-  {
-    id: "3",
-    title: "Update CRM data for 3 contacts",
-    description: "Missing phone numbers detected",
-    confidence: 45,
-    action: "Trigger",
-  },
-  {
-    id: "4",
-    title: "Schedule coaching session with Mike",
-    description: "Performance review due",
-    confidence: 90,
-    action: "Send",
-  },
-];
-
 export interface RepPerformance {
   id: string;
   name: string;
@@ -178,43 +149,4 @@ export interface RepPerformance {
   followUpScore: number;
   aiNotes: string;
 }
-
-export const repPerformanceData: RepPerformance[] = [
-  {
-    id: "1",
-    name: "Sarah Johnson",
-    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg",
-    coldCalls: 47,
-    connected: 11,
-    conversionPercent: 23,
-    meetings: 23,
-    discoveryQuality: 58,
-    followUpScore: 92,
-    aiNotes: "Low question count",
-  },
-  {
-    id: "2",
-    name: "Mike Chen",
-    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg",
-    coldCalls: 52,
-    connected: 8,
-    conversionPercent: 15,
-    meetings: 31,
-    discoveryQuality: 89,
-    followUpScore: 61,
-    aiNotes: "Missing follow-ups",
-  },
-  {
-    id: "3",
-    name: "Alex Rivera",
-    avatar: "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg",
-    coldCalls: 38,
-    connected: 14,
-    conversionPercent: 37,
-    meetings: 19,
-    discoveryQuality: 76,
-    followUpScore: 88,
-    aiNotes: "Consistent performer",
-  },
-];
 

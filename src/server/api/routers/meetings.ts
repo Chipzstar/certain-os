@@ -6,6 +6,7 @@ import { meeting, user } from "~/server/db/schema";
 import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
+import { calculatePercentageChange } from "~/lib/utils";
 
 /**
  * Meetings tRPC Router
@@ -159,81 +160,115 @@ export const meetingsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { bdrId, startDate, endDate } = input;
 
-      // Build where conditions
-      const conditions = [];
+      // Helper function to calculate stats for a given date range
+      const calculateStats = async (start?: Date, end?: Date) => {
+        const conditions = [];
 
-      // Filter by BDR in managed teams
-      if (bdrId) {
+        // Filter by BDR in managed teams
+        if (bdrId) {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+          if (!managedBdrIds.includes(bdrId)) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You can only view statistics for BDRs in your team",
+            });
+          }
 
-        if (!managedBdrIds.includes(bdrId)) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "You can only view statistics for BDRs in your team",
-          });
+          conditions.push(eq(meeting.bdrId, bdrId));
+        } else {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+          if (managedBdrIds.length === 0) {
+            return {
+              totalMeetings: 0,
+              scheduled: 0,
+              completed: 0,
+              cancelled: 0,
+              noShows: 0,
+              byType: {},
+              bySentiment: {},
+              showRate: 0,
+            };
+          }
+
+          conditions.push(inArray(meeting.bdrId, managedBdrIds));
         }
 
-        conditions.push(eq(meeting.bdrId, bdrId));
-      } else {
-
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-
-        if (managedBdrIds.length === 0) {
-          return {
-            totalMeetings: 0,
-            scheduled: 0,
-            completed: 0,
-            cancelled: 0,
-            noShows: 0,
-            byType: {},
-            bySentiment: {},
-          };
+        // Filter by date range
+        if (start) {
+          conditions.push(gte(meeting.startTime, start));
+        }
+        if (end) {
+          conditions.push(lte(meeting.startTime, end));
         }
 
-        conditions.push(inArray(meeting.bdrId, managedBdrIds));
-      }
+        // Get all meetings matching criteria
+        const meetings = await ctx.db
+          .select()
+          .from(meeting)
+          .where(and(...conditions));
 
-      // Filter by date range
-      if (startDate) {
-        conditions.push(gte(meeting.startTime, startDate));
-      }
-      if (endDate) {
-        conditions.push(lte(meeting.startTime, endDate));
-      }
+        // Calculate statistics
+        const completed = meetings.filter((m) => m.status === "completed").length;
+        const noShows = meetings.filter((m) => m.status === "no-show").length;
+        const showRate = completed + noShows > 0 
+          ? (completed / (completed + noShows)) * 100
+          : 0;
 
-      // Get all meetings matching criteria
-      const meetings = await ctx.db
-        .select()
-        .from(meeting)
-        .where(and(...conditions));
+        const stats = {
+          totalMeetings: meetings.length,
+          scheduled: meetings.filter((m) => m.status === "scheduled").length,
+          completed,
+          cancelled: meetings.filter((m) => m.status === "cancelled").length,
+          noShows,
+          byType: {} as Record<string, number>,
+          bySentiment: {} as Record<string, number>,
+          showRate,
+        };
 
-      // Calculate statistics
-      const stats = {
-        totalMeetings: meetings.length,
-        scheduled: meetings.filter((m) => m.status === "scheduled").length,
-        completed: meetings.filter((m) => m.status === "completed").length,
-        cancelled: meetings.filter((m) => m.status === "cancelled").length,
-        noShows: meetings.filter((m) => m.status === "no-show").length,
-        byType: {} as Record<string, number>,
-        bySentiment: {} as Record<string, number>,
+        // Count by meeting type
+        for (const m of meetings) {
+          if (m.meetingType) {
+            stats.byType[m.meetingType] = (stats.byType[m.meetingType] ?? 0) + 1;
+          }
+        }
+
+        // Count by sentiment
+        for (const m of meetings) {
+          if (m.sentiment) {
+            stats.bySentiment[m.sentiment] = (stats.bySentiment[m.sentiment] ?? 0) + 1;
+          }
+        }
+
+        return stats;
       };
 
-      // Count by meeting type
-      for (const m of meetings) {
-        if (m.meetingType) {
-          stats.byType[m.meetingType] = (stats.byType[m.meetingType] ?? 0) + 1;
-        }
+      // Calculate current period stats
+      const currentStats = await calculateStats(startDate, endDate);
+
+      // Calculate previous period stats if date range is provided
+      let changes = undefined;
+      if (startDate && endDate) {
+        const periodDuration = endDate.getTime() - startDate.getTime();
+        const prevStartDate = new Date(startDate.getTime() - periodDuration);
+        const prevEndDate = new Date(startDate.getTime());
+        
+        const previousStats = await calculateStats(prevStartDate, prevEndDate);
+
+        // Calculate percentage changes for all metrics
+        changes = {
+          totalMeetings: calculatePercentageChange(previousStats.totalMeetings, currentStats.totalMeetings),
+          completed: calculatePercentageChange(previousStats.completed, currentStats.completed),
+          scheduled: calculatePercentageChange(previousStats.scheduled, currentStats.scheduled),
+          showRate: calculatePercentageChange(previousStats.showRate, currentStats.showRate),
+        };
       }
 
-      // Count by sentiment
-      for (const m of meetings) {
-        if (m.sentiment) {
-          stats.bySentiment[m.sentiment] = (stats.bySentiment[m.sentiment] ?? 0) + 1;
-        }
-      }
-
-      return stats;
+      return {
+        ...currentStats,
+        changes,
+      };
     }),
 
   /**

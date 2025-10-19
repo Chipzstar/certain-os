@@ -30,23 +30,41 @@ interface MeetingsKPISectionProps {
     noShows: number;
     byType: Record<string, number>;
     bySentiment: Record<string, number>;
+    showRate: number;
+    changes?: {
+      totalMeetings: { value: number; isPositive: boolean };
+      completed: { value: number; isPositive: boolean };
+      scheduled: { value: number; isPositive: boolean };
+      showRate: { value: number; isPositive: boolean };
+    };
   };
 }
 
 export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
-  // Calculate show rate (completed / (completed + no-shows))
-  const showRate = meetingStats.completed + meetingStats.noShows > 0 
-    ? Math.round((meetingStats.completed / (meetingStats.completed + meetingStats.noShows)) * 100)
-    : 0;
+  // Use show rate from API
+  const showRate = Math.round(meetingStats.showRate);
 
-  // For now, we'll use mock change percentages since we don't have historical data
-  // In a real implementation, you'd calculate these based on previous periods
+  // Helper to format change percentage
+  const formatChange = (change?: { value: number; isPositive: boolean }) => {
+    if (!change) return null;
+    return {
+      value: `${change.value.toFixed(1)}%`,
+      type: change.isPositive ? "positive" as const : "negative" as const,
+    };
+  };
+
+  // Get changes from API or use defaults
+  const totalMeetingsChange = formatChange(meetingStats.changes?.totalMeetings);
+  const completedChange = formatChange(meetingStats.changes?.completed);
+  const scheduledChange = formatChange(meetingStats.changes?.scheduled);
+  const showRateChange = formatChange(meetingStats.changes?.showRate);
+
   const kpiData: MeetingKPI[] = [
     {
       title: "Total Meetings",
       value: meetingStats.totalMeetings.toString(),
-      change: "8.2%", // Mock data - would need historical comparison
-      changeType: "positive",
+      change: totalMeetingsChange?.value ?? "0.0%",
+      changeType: totalMeetingsChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Total number of meetings across all statuses (scheduled, completed, cancelled, no-shows).",
@@ -57,8 +75,8 @@ export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
     {
       title: "Completed",
       value: meetingStats.completed.toString(),
-      change: "12.1%", // Mock data - would need historical comparison
-      changeType: "positive",
+      change: completedChange?.value ?? "0.0%",
+      changeType: completedChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Number of meetings that were successfully completed with the prospect.",
@@ -69,8 +87,8 @@ export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
     {
       title: "Scheduled",
       value: meetingStats.scheduled.toString(),
-      change: "3.1%", // Mock data - would need historical comparison
-      changeType: "negative",
+      change: scheduledChange?.value ?? "0.0%",
+      changeType: scheduledChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Number of meetings currently scheduled for future dates.",
@@ -81,8 +99,8 @@ export function MeetingsKPISection({ meetingStats }: MeetingsKPISectionProps) {
     {
       title: "Show Rate",
       value: `${showRate}%`,
-      change: "5.2%", // Mock data - would need historical comparison
-      changeType: "positive",
+      change: showRateChange?.value ?? "0.0%",
+      changeType: showRateChange?.type ?? "positive",
       subtitle: "vs last 30 days",
       calculation: {
         definition: "Percentage of scheduled meetings where prospects actually showed up.",
