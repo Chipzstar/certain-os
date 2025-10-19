@@ -68,7 +68,7 @@ export async function middleware(request: NextRequest) {
     const isAdminRoute = adminOnlyRoutes.includes(request.nextUrl.pathname);
     const isAdmin = session.user?.role === "admin";
     const onboardingCompleted = session.user?.onboardingCompleted;
-    const isOnboardingRoute = request.nextUrl.pathname.startsWith("/onboarding/");
+    const isOnboardingRoute = request.nextUrl.pathname.startsWith("/onboarding/") || request.nextUrl.pathname.startsWith("/api/oauth/");
 
     // Redirect non-admin users who haven't completed onboarding away from protected routes
     if (!isAdmin && !onboardingCompleted && !isOnboardingRoute && !isAuthPage) {

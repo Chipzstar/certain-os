@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
+import { logger } from "~/lib/logger";
 
 const handler = async (
   request: NextRequest,
@@ -49,7 +50,7 @@ const handler = async (
     };
 
     // Store the integration credential
-    await db.insert(integrationCredential).values({
+    const [newCredential] = await db.insert(integrationCredential).values({
       id: `${session.user.id}_${provider}_${Date.now()}`,
       userId: session.user.id,
       provider: provider as "gmail" | "calendar" | "hubspot" | "salesforce" | "slack",
@@ -62,7 +63,9 @@ const handler = async (
       lastSyncedAt: new Date(),
       createdAt: new Date(),
       updatedAt: new Date(),
-    });
+    }).returning();
+
+    logger.debug("newCredential", newCredential);
 
     // Redirect back to onboarding with success
     return NextResponse.redirect(
