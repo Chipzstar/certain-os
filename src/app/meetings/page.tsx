@@ -37,8 +37,10 @@ export default async function MeetingsPage() {
   const startDate = new Date(endDate.getTime() - 30 * DAY_IN_MS);
 
   // Fetch meetings data on the server
-  const [meetingsData, meetingStats] = await Promise.all([
+  const [meetingsData, meetingStats, teamMembers] = await Promise.all([
     api.meetings.getMeetings({
+      startDate,
+      endDate,
       limit: 50,
       offset: 0,
     }),
@@ -46,12 +48,14 @@ export default async function MeetingsPage() {
       startDate,
       endDate,
     }),
+    api.teams.getTeamMembers(),
   ]);
 
   return (
     <>
       <HydrateClient>
         <MeetingsDashboard 
+          teamMembers={teamMembers}
           initialMeetings={meetingsData}
           initialMeetingStats={meetingStats}
         />

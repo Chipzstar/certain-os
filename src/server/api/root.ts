@@ -6,6 +6,7 @@ import { teamsRouter } from "./routers/teams";
 import { invitesRouter } from "./routers/invites";
 import { adminRouter } from "./routers/admin";
 import { reportsRouter } from "./routers/reports";
+import { onboardingRouter } from "./routers/onboarding";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -25,6 +26,7 @@ export const appRouter = createTRPCRouter({
   invites: invitesRouter,
   admin: adminRouter,
   reports: reportsRouter,
+  onboarding: onboardingRouter,
 });
 
 // export type definition of API

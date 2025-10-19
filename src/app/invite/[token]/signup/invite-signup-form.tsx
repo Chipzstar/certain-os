@@ -81,7 +81,7 @@ export function InviteSignupForm({ inviteId, email, teamName }: InviteSignupForm
       }
 
       // Accept the invite and add user to team
-      router.push("/integrations");
+      router.push("/onboarding/integrations");
       acceptInviteMutation.mutate({ inviteId });
     } catch (error) {
       toast.error("An unexpected error occurred");

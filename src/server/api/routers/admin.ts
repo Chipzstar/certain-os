@@ -4,6 +4,8 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "crypto";
+import { auth } from "~/lib/auth";
+import { headers } from "next/headers";
 // import { nanoid } from "better-auth";
 
 /**
@@ -169,6 +171,58 @@ export const adminRouter = createTRPCRouter({
         teamId: input.teamId,
         userId: input.userId,
         role: "bdr",
+      };
+    }),
+
+  /**
+   * Remove a user from the system
+   */
+  removeUser: protectedProcedure
+    .input(
+      z.object({
+        userId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // Check if user is admin
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Admin privileges required",
+        });
+      }
+
+      // Prevent admin from deleting themselves
+      if (ctx.user.id === input.userId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Cannot delete your own account",
+        });
+      }
+
+      // Verify the user exists
+      const userToDelete = await ctx.db
+        .select({ id: user.id, email: user.email, name: user.name })
+        .from(user)
+        .where(eq(user.id, input.userId))
+        .limit(1);
+
+      if (userToDelete.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "User not found",
+        });
+      }
+
+      // Remove user from all teams first
+      await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.userId));
+
+      // Delete the user (this will cascade to sessions and accounts)
+      await auth.api.removeUser({ body: { userId: input.userId }, headers: await headers() });
+
+      return {
+        success: true,
+        deletedUser: userToDelete[0],
       };
     }),
 });

@@ -1,14 +1,14 @@
-import { z } from "zod";
-import { createTRPCRouter, managerProcedure, publicProcedure, protectedProcedure } from "../trpc";
-import { teamInvite, user, team, teamMember } from "~/server/db/schema";
-import { eq, and, desc, gte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { Resend } from "resend";
+import { z } from "zod";
 import { TeamInviteEmail } from "~/app/_components/emails/team-invite-email";
-import { getManagedTeamIds, getManagedTeamMemberIds } from "../helpers/team-context";
 import { env } from "~/env";
 import { logger } from "~/lib/logger";
+import { team, teamInvite, teamMember, user } from "~/server/db/schema";
+import { getManagedTeamIds } from "../helpers/team-context";
+import { createTRPCRouter, managerProcedure, protectedProcedure, publicProcedure } from "../trpc";
 
 const resend = new Resend(env.RESEND_API_KEY);
 
@@ -32,7 +32,6 @@ export const invitesRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const { email, teamId } = input;
-      logger.info("info", input);
       
       // Get the user's default team if not specified
       let targetTeamId = teamId;
@@ -47,7 +46,6 @@ export const invitesRouter = createTRPCRouter({
         }
         targetTeamId = managedTeams[0]!;
       }
-      logger.info("targetTeamId", targetTeamId);
 
       // Check if user already exists
       const [existingUser] = await ctx.db
@@ -68,7 +66,7 @@ export const invitesRouter = createTRPCRouter({
             )
           )
           .limit(1);
-        logger.info("existingMember", existingMember);
+        logger.debug("existingMember", existingMember);
 
         if (existingMember) {
           throw new TRPCError({
@@ -124,7 +122,7 @@ export const invitesRouter = createTRPCRouter({
         });
       }
 
-      logger.info("newInvite", newInvite);
+      logger.debug("newInvite", newInvite);
 
       // Get team name for email
       const [teamData] = await ctx.db
@@ -180,27 +178,15 @@ export const invitesRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { status, limit, offset } = input;
 
-      // Get user's managed team IDs
-      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
-      
-      if (managedBdrIds.length === 0) {
-        return [];
-      }
-
-      // Get team IDs where user is a member
-      const userTeams = await ctx.db
-        .select({ teamId: teamMember.teamId })
-        .from(teamMember)
-        .where(eq(teamMember.userId, ctx.user.id));
-
-      const teamIds = userTeams.map(t => t.teamId);
-
-      if (teamIds.length === 0) {
+      // Check if user is a manager
+      const managedTeamIds = await getManagedTeamIds(ctx.user.id);
+      const isManager = managedTeamIds.length > 0;
+      if (!isManager) {
         return [];
       }
 
       // Build query conditions
-      const conditions = [eq(teamInvite.teamId, teamIds[0]!)]; // Simplified for single team
+      const conditions = [inArray(teamInvite.teamId, managedTeamIds)];
       
       if (status === "expired") {
         conditions.push(eq(teamInvite.status, "pending"));

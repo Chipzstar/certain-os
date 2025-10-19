@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import { FileText } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import {
+  getDateRangeFromFilter,
+  TimeFilterSelect,
+} from "~/components/time-filter-select";
 import { Button } from "~/components/ui/button";
+import { ONE_MINUTE_IN_MS } from "~/lib/constants";
+import { type TimeRange } from "~/lib/types";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { EmailsKPISection, EmailThreadsTable } from "../emails";
-import {
-  TimeFilterSelect,
-  getDateRangeFromFilter,
-} from "~/components/time-filter-select";
-import { type TimeRange } from "~/lib/types";
-import { ONE_MINUTE_IN_MS } from "~/lib/constants";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 

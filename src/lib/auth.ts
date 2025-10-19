@@ -8,6 +8,7 @@ import bcrypt from "bcrypt";
 import { Resend } from "resend";
 import { PasswordResetEmail } from "~/app/_components/emails/password-reset-email";
 import { logger } from "./logger";
+import { nextCookies } from "better-auth/next-js";
 
 const resend = new Resend(env.RESEND_API_KEY);
 
@@ -23,6 +24,11 @@ export const auth = betterAuth({
   }),
   user: {
     additionalFields: {
+      onboardingCompleted: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+      },
       metadata: {
         type: "json",
         required: false,
@@ -71,6 +77,7 @@ export const auth = betterAuth({
       // Optional: Specify default admin user IDs
       // adminUserIds: ["admin-user-id-here"],
     }),
+    nextCookies()
   ],
 });
 

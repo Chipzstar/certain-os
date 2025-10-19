@@ -24,7 +24,8 @@ export const user = createTable("user", {
   banned: boolean("banned"),
   banReason: text("banReason"),
   banExpires: timestamp("banExpires"),
-  metadata: text("metadata"), // JSON: {salesforce_user_id, slack_user_id, onboarding_completed}
+  onboardingCompleted: boolean("onboardingCompleted").notNull().default(false),
+  metadata: text("metadata"), // JSON: {salesforce_user_id, slack_user_id}
 });
 
 export const session = createTable("session", {

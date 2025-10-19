@@ -1,5 +1,5 @@
-import { type NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "./lib/auth";
 
 // Routes that require admin role
@@ -49,11 +49,16 @@ export async function middleware(request: NextRequest) {
   // If has session and on sign-in page, redirect to home
   if (session && isAuthPage) {
     const userRole = session.user?.role;
-    // Redirect based on role
+    const onboardingCompleted = session.user?.onboardingCompleted;
+    
+    // Redirect based on role and onboarding status
     if (userRole === "admin") {
       return NextResponse.redirect(new URL("/", request.url));
+    } else if (!onboardingCompleted) {
+      // Redirect new users to onboarding
+      return NextResponse.redirect(new URL("/onboarding/integrations", request.url));
     } else {
-      // Redirect non-admin users to meetings page
+      // Redirect completed users to meetings page
       return NextResponse.redirect(new URL("/meetings", request.url));
     }
   }
@@ -62,6 +67,18 @@ export async function middleware(request: NextRequest) {
   if (session && !isAccessDeniedPage) {
     const isAdminRoute = adminOnlyRoutes.includes(request.nextUrl.pathname);
     const isAdmin = session.user?.role === "admin";
+    const onboardingCompleted = session.user?.onboardingCompleted;
+    const isOnboardingRoute = request.nextUrl.pathname.startsWith("/onboarding/");
+
+    // Redirect non-admin users who haven't completed onboarding away from protected routes
+    if (!isAdmin && !onboardingCompleted && !isOnboardingRoute && !isAuthPage) {
+      return NextResponse.redirect(new URL("/onboarding/integrations", request.url));
+    }
+
+    // Redirect users who have completed onboarding away from onboarding pages
+    if (onboardingCompleted && isOnboardingRoute) {
+      return NextResponse.redirect(new URL("/meetings", request.url));
+    }
 
     if (isAdminRoute && !isAdmin) {
       return NextResponse.redirect(new URL("/access-denied", request.url));

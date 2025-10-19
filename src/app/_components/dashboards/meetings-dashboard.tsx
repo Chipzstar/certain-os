@@ -15,15 +15,18 @@ import { api } from "~/trpc/react";
 import { type RouterOutputs } from "~/trpc/react";
 import { ONE_MINUTE_IN_MS } from "~/lib/constants";
 
+type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type Meetings = RouterOutputs["meetings"]["getMeetings"];
 type MeetingStats = RouterOutputs["meetings"]["getMeetingStats"];
 
 interface MeetingsDashboardProps {
   initialMeetings: Meetings;
   initialMeetingStats: MeetingStats;
+  teamMembers: TeamMember[];
 }
 
 export function MeetingsDashboard({
+  teamMembers,
   initialMeetings,
   initialMeetingStats,
 }: MeetingsDashboardProps) {
@@ -56,6 +59,8 @@ export function MeetingsDashboard({
     api.meetings.getMeetings.useQuery(
       {
         bdrId: bdrFilter,
+        startDate,
+        endDate,
         limit: 50,
         offset: 0,
       },
@@ -93,6 +98,7 @@ export function MeetingsDashboard({
       </div>
 
       <UpcomingMeetingsSection
+        teamMembers={teamMembers}
         meetings={meetingsData ?? initialMeetings}
         isLoading={meetingsLoading}
         bdrFilter={bdrFilter}

@@ -28,13 +28,13 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import type { RouterOutputs } from "~/trpc/react";
-import { api } from "~/trpc/react";
 import {
   AIWorkflowDialog,
   type WorkflowContext,
 } from "../modals/ai-workflow-dialog";
 import { MeetingDetailDrawer } from "./meeting-detail-drawer";
 
+type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
 interface Meeting {
@@ -67,9 +67,10 @@ interface Meeting {
 
 interface UpcomingMeetingsSectionProps {
   meetings: DatabaseMeeting[];
+  teamMembers: TeamMember[];
   isLoading?: boolean;
   bdrFilter?: string;
-  onBdrFilterChange: (bdrFilter: string) => void;
+  onBdrFilterChange: (bdrFilter: string | undefined) => void;
 }
 
 // Helper function to transform database meeting to UI meeting format
@@ -159,14 +160,12 @@ const statusConfig = {
 
 export function UpcomingMeetingsSection({
   meetings,
+  teamMembers,
   isLoading = false,
   bdrFilter,
   onBdrFilterChange,
 }: UpcomingMeetingsSectionProps) {
   const router = useRouter();
-
-  // Fetch team members for BDR filter
-  const { data: teamMembers = [] } = api.teams.getTeamMembers.useQuery();
 
   // Transform database meetings to UI format and filter for upcoming/scheduled meetings
   const allUpcomingMeetings = meetings
@@ -190,6 +189,15 @@ export function UpcomingMeetingsSection({
     setDrawerOpen(true);
   };
 
+  // Handle BDR filter change
+  function handleBdrFilterChange(value: string) {
+    setCurrentPage(1); // Reset to first page when filter changes
+    if (value === "all") {
+      onBdrFilterChange(undefined);
+    } else {
+      onBdrFilterChange(value);
+    }
+  }
   // Build context for the AI workflow dialog based on selected meeting
   const workflowContext: WorkflowContext | undefined = selectedMeeting
     ? {
@@ -258,11 +266,8 @@ export function UpcomingMeetingsSection({
                 View Insights
               </Button>
               <Select
-                value={bdrFilter}
-                onValueChange={(value) => {
-                  onBdrFilterChange(value);
-                  setCurrentPage(1); // Reset to first page when filter changes
-                }}
+                value={bdrFilter ?? "all"}
+                onValueChange={handleBdrFilterChange}
               >
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="All Reps" />

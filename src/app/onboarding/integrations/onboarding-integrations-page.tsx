@@ -1,0 +1,271 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { Progress } from "~/components/ui/progress";
+import { CheckCircle, ExternalLink, Loader2 } from "lucide-react";
+import { api } from "~/trpc/react";
+import { toast } from "sonner";
+import Image from "next/image";
+
+interface Integration {
+  id: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot";
+  name: string;
+  icon: string;
+  iconBg: string;
+  description: string;
+  required: boolean;
+}
+
+const requiredIntegrations: Integration[] = [
+  {
+    id: "gmail",
+    name: "Gmail",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg",
+    iconBg: "bg-red-50",
+    description: "Sync your email conversations and track engagement",
+    required: true,
+  },
+  {
+    id: "calendar",
+    name: "Google Calendar",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg",
+    iconBg: "bg-blue-50",
+    description: "Track your meetings and schedule management",
+    required: true,
+  },
+  {
+    id: "salesforce",
+    name: "Salesforce",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Salesforce.com_logo.svg",
+    iconBg: "bg-orange-50",
+    description: "Sync contacts and opportunities from your CRM",
+    required: true,
+  },
+
+];
+
+export function OnboardingIntegrationsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isCompleting, setIsCompleting] = useState(false);
+  
+  const { data: progress, refetch } = api.onboarding.getProgress.useQuery();
+  const completeOnboarding = api.onboarding.completeOnboarding.useMutation();
+  const connectIntegration = api.onboarding.connectIntegration.useMutation();
+  const disconnectIntegration = api.onboarding.disconnectIntegration.useMutation();
+
+  // Handle OAuth callback results
+  useEffect(() => {
+    const connected = searchParams.get("connected");
+    const error = searchParams.get("error");
+    
+    if (connected) {
+      toast.success(`Successfully connected to ${connected}`);
+      void refetch();
+      // Clean up URL
+      router.replace("/onboarding/integrations");
+    } else if (error) {
+      toast.error(`Failed to connect: ${error}`);
+      // Clean up URL
+      router.replace("/onboarding/integrations");
+    }
+  }, [searchParams, refetch, router]);
+
+  const handleConnect = async (integration: Integration) => {
+    try {
+      // In a real implementation, this would redirect to the OAuth provider
+      // For now, we'll simulate the OAuth flow by redirecting to our callback
+      toast.info(`Connecting to ${integration.name}...`);
+      
+      // Simulate OAuth redirect (in real implementation, this would be the actual OAuth URL)
+      const oauthUrl = `/api/oauth/${integration.id}/callback?code=mock_code&state=mock_state`;
+      window.location.href = oauthUrl;
+    } catch (error) {
+      toast.error(`Failed to connect to ${integration.name}`);
+      console.error("Connection error:", error);
+    }
+  };
+
+  const handleDisconnect = async (integration: Integration) => {
+    try {
+      await disconnectIntegration.mutateAsync({
+        provider: integration.id,
+      });
+      
+      toast.success(`Disconnected from ${integration.name}`);
+      void refetch();
+    } catch (error) {
+      toast.error(`Failed to disconnect from ${integration.name}`);
+      console.error("Disconnection error:", error);
+    }
+  };
+
+  const handleCompleteSetup = async () => {
+    if (!progress) return;
+    
+    if (progress.connectedCount < progress.totalRequired) {
+      toast.error(`Please connect all required integrations (${progress.connectedCount}/${progress.totalRequired})`);
+      return;
+    }
+
+    setIsCompleting(true);
+    try {
+      await completeOnboarding.mutateAsync();
+      toast.success("Onboarding completed! Welcome to CertainAI");
+      router.push("/meetings");
+    } catch (error) {
+      toast.error("Failed to complete onboarding");
+      console.error("Completion error:", error);
+    } finally {
+      setIsCompleting(false);
+    }
+  };
+
+  const handleSkipForNow = () => {
+    router.push("/meetings");
+  };
+
+  if (!progress) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Connect Your Tools
+          </h1>
+          <p className="text-lg text-gray-600 mb-6">
+            Connect your essential tools to get started with CertainAI
+          </p>
+          
+          {/* Progress */}
+          <div className="max-w-md mx-auto">
+            <div className="flex justify-between text-sm text-gray-600 mb-2">
+              <span>Progress</span>
+              <span>{progress.connectedCount} of {progress.totalRequired} connected</span>
+            </div>
+            <Progress value={progress.progress} className="h-2" />
+          </div>
+        </div>
+
+        {/* Integrations Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          {requiredIntegrations.map((integration) => {
+            const isConnected = progress.connectedIntegrations.includes(integration.id);
+            const isConnecting = connectIntegration.isPending;
+            
+            return (
+              <Card key={integration.id} className="relative">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}>
+                      <Image
+                        src={integration.icon}
+                        alt={integration.name}
+
+                        width={24}
+                        height={24}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <CardTitle className="text-lg">{integration.name}</CardTitle>
+                      {integration.required && (
+                        <span className="text-xs text-orange-600 font-medium">Required</span>
+                      )}
+                    </div>
+                    {isConnected && (
+                      <CheckCircle className="h-5 w-5 text-green-500" />
+                    )}
+                  </div>
+                  <CardDescription className="text-sm">
+                    {integration.description}
+                  </CardDescription>
+                </CardHeader>
+                
+                <CardContent className="pt-0">
+                  {isConnected ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-green-600">
+                        <CheckCircle className="h-4 w-4" />
+                        Connected
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDisconnect(integration)}
+                        disabled={disconnectIntegration.isPending}
+                        className="w-full"
+                      >
+                        {disconnectIntegration.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Disconnect"
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      onClick={() => handleConnect(integration)}
+                      disabled={isConnecting}
+                      className="w-full"
+                    >
+                      {isConnecting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Connect
+                          <ExternalLink className="h-4 w-4 ml-2" />
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Button
+            variant="outline"
+            onClick={handleSkipForNow}
+            className="sm:order-2"
+          >
+            Skip for now
+          </Button>
+          <Button
+            onClick={handleCompleteSetup}
+            disabled={progress.connectedCount < progress.totalRequired || isCompleting}
+            className="sm:order-1"
+          >
+            {isCompleting ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : null}
+            Complete Setup
+          </Button>
+        </div>
+
+        {/* Help Text */}
+        <div className="text-center mt-8">
+          <p className="text-sm text-gray-500">
+            Need help? Contact your manager or{" "}
+            <a href="mailto:support@withcertain.ai" className="text-blue-600 hover:underline">
+              support@withcertain.ai
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

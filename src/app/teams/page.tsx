@@ -7,6 +7,7 @@ import { db } from "~/server/db";
 import { headers } from "next/headers";
 import { auth } from "~/lib/auth";
 import { eq } from "drizzle-orm";
+import { logger } from "~/lib/logger";
 
 export default async function TeamsPage() {
   // Check if user manages any teams (is a BDM)
@@ -38,6 +39,9 @@ export default async function TeamsPage() {
     status: "pending",
     limit: 100,
   });
+
+  // logger.info("Members:", members);
+  logger.info("Invites:", invites);
 
 
   return (

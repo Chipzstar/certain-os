@@ -349,10 +349,6 @@ export function TeamMembersGrid({
           <ul className="space-y-1">
             <li className="flex items-center text-sm leading-loose text-gray-700">
               <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
-              Invited by {invite.invitedBy.name}
-            </li>
-            <li className="flex items-center text-sm leading-loose text-gray-700">
-              <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
               Sent {formatDistanceToNow(invite.createdAt, { addSuffix: true })}
             </li>
             <li className="flex items-center text-sm leading-loose text-gray-700">
