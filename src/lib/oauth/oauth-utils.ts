@@ -1,0 +1,203 @@
+/**
+ * OAuth utility functions for state management and URL generation.
+ */
+
+import crypto from "crypto";
+import { env } from "~/env";
+
+export interface OAuthState {
+  provider: string;
+  userId: string;
+  timestamp: number;
+  nonce: string;
+}
+
+/**
+ * Generate a secure OAuth state parameter.
+ * State is used for CSRF protection and to pass data through the OAuth flow.
+ * 
+ * @param userId - The current user's ID
+ * @param provider - The OAuth provider (e.g., 'google', 'salesforce')
+ * @returns Base64url encoded state string
+ */
+export function generateOAuthState(userId: string, provider: string): string {
+  const state: OAuthState = {
+    provider,
+    userId,
+    timestamp: Date.now(),
+    nonce: crypto.randomBytes(16).toString("hex"),
+  };
+
+  // Encode state as base64url JSON
+  return Buffer.from(JSON.stringify(state)).toString("base64url");
+}
+
+/**
+ * Verify and decode an OAuth state parameter.
+ * 
+ * @param stateParam - The state parameter from OAuth callback
+ * @returns Decoded state object or null if invalid
+ */
+export function verifyOAuthState(stateParam: string): OAuthState | null {
+  try {
+    const decoded = Buffer.from(stateParam, "base64url").toString("utf8");
+    const state = JSON.parse(decoded) as OAuthState;
+
+    // Verify required fields
+    if (!state.provider || !state.userId || !state.timestamp || !state.nonce) {
+      return null;
+    }
+
+    // Check if state is too old (15 minutes)
+    const maxAge = 15 * 60 * 1000;
+    if (Date.now() - state.timestamp > maxAge) {
+      console.warn("OAuth state expired");
+      return null;
+    }
+
+    return state;
+  } catch (error) {
+    console.error("Failed to verify OAuth state:", error);
+    return null;
+  }
+}
+
+interface GoogleOAuthConfig {
+  clientId: string;
+  redirectUri: string;
+  scopes: string[];
+  state: string;
+  accessType?: "online" | "offline";
+  prompt?: "none" | "consent" | "select_account";
+}
+
+/**
+ * Generate Google OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+export function generateGoogleOAuthUrl(config: GoogleOAuthConfig): string {
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    response_type: "code",
+    scope: config.scopes.join(" "),
+    state: config.state,
+    access_type: config.accessType ?? "offline",
+    prompt: config.prompt ?? "consent",
+  });
+
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
+interface GoogleTokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+  scope: string;
+  token_type: string;
+}
+
+/**
+ * Exchange Google OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeGoogleCode(
+  code: string,
+  redirectUri: string
+): Promise<GoogleTokenResponse> {
+  const params = new URLSearchParams({
+    code,
+    client_id: env.GOOGLE_OAUTH_CLIENT_ID,
+    client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Google token exchange failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  return data as GoogleTokenResponse;
+}
+
+/**
+ * Refresh a Google OAuth access token.
+ * 
+ * @param refreshToken - The refresh token
+ * @returns New token response
+ */
+export async function refreshGoogleToken(
+  refreshToken: string
+): Promise<GoogleTokenResponse> {
+  const params = new URLSearchParams({
+    refresh_token: refreshToken,
+    client_id: env.GOOGLE_OAUTH_CLIENT_ID,
+    client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Google token refresh failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  return data as GoogleTokenResponse;
+}
+
+/**
+ * Revoke a Google OAuth token.
+ * 
+ * @param token - The access token or refresh token to revoke
+ */
+export async function revokeGoogleToken(token: string): Promise<void> {
+  const params = new URLSearchParams({ token });
+
+  const response = await fetch("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Google token revocation failed: ${error}`);
+  }
+}
+
+/**
+ * Get the appropriate redirect URI for the current environment.
+ * 
+ * @param provider - The OAuth provider
+ * @returns The redirect URI
+ */
+export function getOAuthRedirectUri(provider: string): string {
+  const baseUrl = env.BETTER_AUTH_URL;
+  return `${baseUrl}/api/oauth/${provider}/callback`;
+}
+

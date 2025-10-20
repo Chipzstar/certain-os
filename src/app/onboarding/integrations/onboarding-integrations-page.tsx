@@ -42,16 +42,8 @@ const requiredIntegrations: Integration[] = [
     icon: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Salesforce.com_logo.svg",
     iconBg: "bg-orange-50",
     description: "Sync contacts and opportunities from your CRM",
-    required: true,
+    required: false,
   },
-  {
-    id: "slack",
-    name: "Slack",
-    icon: "https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg",
-    iconBg: "bg-purple-50",
-    description: "Sync your Slack conversations and track engagement",
-    required: true,
-  }
 ];
 
 export function OnboardingIntegrationsPage() {
@@ -83,12 +75,10 @@ export function OnboardingIntegrationsPage() {
 
   const handleConnect = async (integration: Integration) => {
     try {
-      // In a real implementation, this would redirect to the OAuth provider
-      // For now, we'll simulate the OAuth flow by redirecting to our callback
       toast.info(`Connecting to ${integration.name}...`);
       
-      // Simulate OAuth redirect (in real implementation, this would be the actual OAuth URL)
-      const oauthUrl = `/api/oauth/${integration.id}/callback?code=mock_code&state=mock_state`;
+      // Each integration has its own OAuth flow
+      const oauthUrl = `/api/oauth/${integration.id}`;
       window.location.href = oauthUrl;
     } catch (error) {
       toast.error(`Failed to connect to ${integration.name}`);
