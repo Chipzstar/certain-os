@@ -130,7 +130,7 @@ async function refreshCredential(
  * @param bufferMinutes - Refresh tokens expiring within this many minutes (default: 5)
  */
 export async function refreshExpiringTokens(
-  bufferMinutes: number = 5
+  bufferMinutes = 5
 ): Promise<void> {
   try {
     const expiryThreshold = new Date(Date.now() + bufferMinutes * 60 * 1000);
