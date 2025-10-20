@@ -71,11 +71,11 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       // Filter by date range
-      if (startDate) {
-        conditions.push(gte(meeting.startTime, startDate));
-      }
+      // if (startDate) {
+      //   conditions.push(gte(meeting.booked, startDate));
+      // }
       if (endDate) {
-        conditions.push(lte(meeting.startTime, endDate));
+        conditions.push(lte(meeting.booked, endDate));
       }
 
       // Query meetings
