@@ -4,11 +4,13 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
 import { Progress } from "~/components/ui/progress";
 import { CheckCircle, ExternalLink, Loader2 } from "lucide-react";
 import { api } from "~/trpc/react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { logger } from "~/lib/logger";
 
 interface Integration {
   id: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot";
@@ -58,11 +60,13 @@ export function OnboardingIntegrationsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isCompleting, setIsCompleting] = useState(false);
+  const [slackEmail, setSlackEmail] = useState("");
   
   const { data: progress, refetch } = api.onboarding.getProgress.useQuery();
   const completeOnboarding = api.onboarding.completeOnboarding.useMutation();
   const connectIntegration = api.onboarding.connectIntegration.useMutation();
   const disconnectIntegration = api.onboarding.disconnectIntegration.useMutation();
+  const linkSlackUser = api.onboarding.linkSlackUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -96,6 +100,19 @@ export function OnboardingIntegrationsPage() {
         }
       }
       
+      // Special handling for Slack - check if company-level integration already exists
+      if (integration.id === "slack") {
+        if (progress?.hasSlackAccess) {
+          toast.info("Slack is already connected for your company");
+          return;
+        }
+        
+        if (!progress?.isManager) {
+          toast.error("Only team managers can connect Slack for the company");
+          return;
+        }
+      }
+      
       toast.info(`Connecting to ${integration.name}...`);
       
       // Each integration has its own OAuth flow
@@ -104,6 +121,24 @@ export function OnboardingIntegrationsPage() {
     } catch (error) {
       toast.error(`Failed to connect to ${integration.name}`);
       console.error("Connection error:", error);
+    }
+  };
+
+  const handleLinkSlack = async () => {
+    if (!slackEmail?.includes("@")) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      const result = await linkSlackUser.mutateAsync({ email: slackEmail });
+      logger.info("Slack linking result:", result);
+      toast.success(`Successfully linked Slack account!`);
+      setSlackEmail("");
+      void refetch();
+    } catch (error) {
+      // Error is already shown by tRPC error handler
+      console.error("Slack linking error:", error);
     }
   };
 
@@ -188,6 +223,14 @@ export function OnboardingIntegrationsPage() {
             const salesforceAlreadyConnected = Boolean(isSalesforce && progress.hasSalesforceAccess);
             const salesforceNotManager = isSalesforce && !progress.isManager && !progress.hasSalesforceAccess;
             
+            // Special handling for Slack
+            const isSlack = integration.id === "slack";
+            const hasSlackWorkspace = Boolean(progress.hasSlackAccess);
+            const hasSlackUserId = Boolean(progress.hasSlackUserId);
+            const needsSlackLinking = isSlack && hasSlackWorkspace && !hasSlackUserId;
+            const canConnectSlackWorkspace = Boolean(progress.isManager && !hasSlackWorkspace);
+            const slackNotManager = isSlack && !progress.isManager && !hasSlackWorkspace;
+            
             return (
               <Card key={integration.id} className="relative">
                 <CardHeader className="pb-4">
@@ -205,7 +248,7 @@ export function OnboardingIntegrationsPage() {
                       {integration.required && (
                         <span className="text-xs text-orange-600 font-medium">Required</span>
                       )}
-                      {isSalesforce && (
+                      {(isSalesforce || isSlack) && (
                         <span className="text-xs text-blue-600 font-medium">Company-wide</span>
                       )}
                     </div>
@@ -218,6 +261,12 @@ export function OnboardingIntegrationsPage() {
                       ? "Connected by your team manager - ready to use"
                       : isSalesforce && salesforceNotManager
                       ? "Your team manager needs to connect this for the company"
+                      : isSlack && isConnected
+                      ? "Workspace connected - ready to use"
+                      : isSlack && needsSlackLinking
+                      ? "Link your Slack account using your email"
+                      : isSlack && slackNotManager
+                      ? "Your team manager needs to connect the workspace first"
                       : integration.description
                     }
                   </CardDescription>
@@ -228,9 +277,9 @@ export function OnboardingIntegrationsPage() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle className="h-4 w-4" />
-                        {isSalesforce ? "Connected (Company)" : "Connected"}
+                        {isSalesforce || isSlack ? "Connected (Company)" : "Connected"}
                       </div>
-                      {!isSalesforce && (
+                      {!isSalesforce && !isSlack && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -246,7 +295,32 @@ export function OnboardingIntegrationsPage() {
                         </Button>
                       )}
                     </div>
-                  ) : salesforceNotManager ? (
+                  ) : needsSlackLinking ? (
+                    <div className="space-y-2">
+                      <Input
+                        type="email"
+                        placeholder="your.email@company.com"
+                        value={slackEmail}
+                        onChange={(e) => setSlackEmail(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            void handleLinkSlack();
+                          }
+                        }}
+                      />
+                      <Button
+                        onClick={handleLinkSlack}
+                        disabled={linkSlackUser.isPending || !slackEmail}
+                        className="w-full"
+                      >
+                        {linkSlackUser.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Link Slack Account"
+                        )}
+                      </Button>
+                    </div>
+                  ) : salesforceNotManager || slackNotManager ? (
                     <div className="space-y-2">
                       <div className="text-sm text-gray-500 text-center">
                         Ask your team manager to connect
@@ -255,14 +329,14 @@ export function OnboardingIntegrationsPage() {
                   ) : (
                     <Button
                       onClick={() => handleConnect(integration)}
-                      disabled={isConnecting || (isSalesforce && !canConnectSalesforce)}
+                      disabled={isConnecting || (isSalesforce && !canConnectSalesforce) || (isSlack && !canConnectSlackWorkspace)}
                       className="w-full"
                     >
                       {isConnecting ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          {isSalesforce ? "Connect for Company" : "Connect"}
+                          {isSalesforce || isSlack ? "Connect for Company" : "Connect"}
                           <ExternalLink className="h-4 w-4 ml-2" />
                         </>
                       )}

@@ -5,6 +5,7 @@
 
 import { handleGmailCallback, handleCalendarCallback } from "./google";
 import { handleSalesforceCallback } from "./salesforce";
+import { handleSlackCallback } from "./slack";
 import type { OAuthCallbackParams, OAuthCallbackParamsWithPKCE, OAuthCallbackResult } from "../oauth-utils";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
 import { z } from "zod";
@@ -25,8 +26,8 @@ export const oauthProviders = {
   gmail: handleGmailCallback as OAuthProviderHandler<OAuthCallbackParams>,
   calendar: handleCalendarCallback as OAuthProviderHandler<OAuthCallbackParams>,
   salesforce: handleSalesforceCallback as OAuthProviderHandler<OAuthCallbackParamsWithPKCE>,
+  slack: handleSlackCallback as OAuthProviderHandler<OAuthCallbackParams>,
   // Add more providers here as they're implemented:
-  // slack: handleSlackCallback as OAuthProviderHandler<OAuthCallbackParams>,
   // hubspot: handleHubspotCallback as OAuthProviderHandler<OAuthCallbackParams>,
 } as const;
 

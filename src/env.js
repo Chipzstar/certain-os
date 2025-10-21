@@ -21,6 +21,8 @@ export const env = createEnv({
     GOOGLE_OAUTH_CLIENT_SECRET: z.string(),
     SALESFORCE_OAUTH_CLIENT_ID: z.string(),
     SALESFORCE_OAUTH_CLIENT_SECRET: z.string(),
+    SLACK_OAUTH_CLIENT_ID: z.string(),
+    SLACK_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
   },
 
@@ -51,6 +53,8 @@ export const env = createEnv({
     GOOGLE_OAUTH_CLIENT_SECRET: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
     SALESFORCE_OAUTH_CLIENT_ID: process.env.SALESFORCE_OAUTH_CLIENT_ID,
     SALESFORCE_OAUTH_CLIENT_SECRET: process.env.SALESFORCE_OAUTH_CLIENT_SECRET,
+    SLACK_OAUTH_CLIENT_ID: process.env.SLACK_OAUTH_CLIENT_ID,
+    SLACK_OAUTH_CLIENT_SECRET: process.env.SLACK_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
   },
   /**

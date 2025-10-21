@@ -339,6 +339,89 @@ export function generateSalesforceOAuthUrl(config: {
   return `https://login.salesforce.com/services/oauth2/authorize?${params.toString()}`;
 }
 
+interface SlackTokenResponse {
+  ok: boolean;
+  access_token: string;
+  token_type: string;
+  scope: string;
+  bot_user_id: string;
+  app_id: string;
+  team: {
+    id: string;
+    name: string;
+  };
+  authed_user?: {
+    id: string;
+  };
+}
+
+/**
+ * Generate Slack OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+export function generateSlackOAuthUrl(config: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+  scopes?: string[];
+}): string {
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    scope: config.scopes?.join(",") ?? "chat:write,users:read,users:read.email",
+    state: config.state,
+  });
+
+  return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
+}
+
+/**
+ * Exchange Slack OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeSlackCode(
+  code: string,
+  redirectUri: string
+): Promise<SlackTokenResponse> {
+  logger.info("Exchanging Slack code", { code, redirectUri });
+  
+  const params = new URLSearchParams({
+    code,
+    client_id: env.SLACK_OAUTH_CLIENT_ID,
+    client_secret: env.SLACK_OAUTH_CLIENT_SECRET,
+    redirect_uri: redirectUri,
+  });
+
+  const response = await fetch("https://slack.com/api/oauth.v2.access", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Slack token exchange failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  logger.info("Slack token exchange successful", { data });
+  
+  const tokenResponse = data as SlackTokenResponse;
+  
+  if (!tokenResponse.ok) {
+    throw new Error(`Slack API error: ${JSON.stringify(data)}`);
+  }
+  
+  return tokenResponse;
+}
+
 /**
  * Get the appropriate redirect URI for the current environment.
  * 

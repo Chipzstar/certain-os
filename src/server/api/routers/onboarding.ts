@@ -1,10 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
+import { hasSlackAccess, getTeamSlackIntegration, lookupSlackUserByEmail, hasSlackUserIdLinked } from "~/lib/oauth/providers/slack";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import { integrationCredential, user } from "~/server/db/schema";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
+import { decryptToken } from "~/server/crypto";
+import { TRPCError } from "@trpc/server";
 
 export const onboardingRouter = createTRPCRouter({
   // Get onboarding progress for the current user
@@ -38,6 +41,13 @@ export const onboardingRouter = createTRPCRouter({
       connectedProviders.push("salesforce");
     }
     
+    // Check for company-level Slack access AND if user has linked their Slack user ID
+    const hasSlack = await hasSlackAccess(teamId);
+    const hasSlackUserId = await hasSlackUserIdLinked(userId);
+    if (hasSlack && hasSlackUserId) {
+      connectedProviders.push("slack");
+    }
+    
     // Required integrations for BDRs
     const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack"] as const;
     const connectedCount = requiredIntegrations.filter(provider => 
@@ -53,6 +63,8 @@ export const onboardingRouter = createTRPCRouter({
       progress: Math.round((connectedCount / requiredIntegrations.length) * 100),
       isManager,
       hasSalesforceAccess: hasSalesforce,
+      hasSlackAccess: hasSlack,
+      hasSlackUserId,
     };
   }),
 
@@ -151,5 +163,74 @@ export const onboardingRouter = createTRPCRouter({
         );
 
       return { success: true };
+    }),
+
+  // Link Slack user ID by email lookup
+  linkSlackUser: protectedProcedure
+    .input(z.object({
+      email: z.string().email("Please enter a valid email address"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.user.id;
+      const { teamId } = ctx;
+      
+      if (!teamId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "You must be part of a team to link Slack",
+        });
+      }
+
+      // Get company-level Slack integration for the team
+      const slackIntegration = await getTeamSlackIntegration(teamId);
+      
+      if (!slackIntegration) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Your team hasn't connected Slack yet. Please ask your manager to connect Slack first.",
+        });
+      }
+
+      // Decrypt the bot token
+      const botToken = decryptToken(slackIntegration.encryptedAccessToken);
+
+      // Look up the user by email
+      const slackUserId = await lookupSlackUserByEmail(botToken, input.email);
+      
+      if (!slackUserId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: `No Slack user found with email ${input.email}. Make sure you're using the email associated with your Slack account in this workspace.`,
+        });
+      }
+
+      // Update user metadata with Slack user ID
+      const currentUserData = await db
+        .select({ metadata: user.metadata })
+        .from(user)
+        .where(eq(user.id, userId))
+        .limit(1);
+
+      const currentMetadata = currentUserData[0]?.metadata 
+        ? JSON.parse(currentUserData[0].metadata) as Record<string, unknown>
+        : {};
+
+      const updatedMetadata = {
+        ...currentMetadata,
+        slack_user_id: slackUserId,
+      };
+
+      await db
+        .update(user)
+        .set({
+          metadata: JSON.stringify(updatedMetadata),
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, userId));
+
+      return { 
+        success: true,
+        slackUserId,
+      };
     }),
 });
