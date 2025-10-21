@@ -44,6 +44,14 @@ const requiredIntegrations: Integration[] = [
     description: "Sync contacts and opportunities from your CRM",
     required: false,
   },
+  {
+    id: "slack",
+    name: "Slack",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg",
+    iconBg: "bg-purple-50",
+    description: "Sync your Slack messages and channels",
+    required: true,
+  }
 ];
 
 export function OnboardingIntegrationsPage() {
@@ -75,6 +83,19 @@ export function OnboardingIntegrationsPage() {
 
   const handleConnect = async (integration: Integration) => {
     try {
+      // Special handling for Salesforce - check if company-level integration already exists
+      if (integration.id === "salesforce") {
+        if (progress?.hasSalesforceAccess) {
+          toast.info("Salesforce is already connected for your company");
+          return;
+        }
+        
+        if (!progress?.isManager) {
+          toast.error("Only team managers can connect Salesforce for the company");
+          return;
+        }
+      }
+      
       toast.info(`Connecting to ${integration.name}...`);
       
       // Each integration has its own OAuth flow
@@ -156,10 +177,16 @@ export function OnboardingIntegrationsPage() {
         </div>
 
         {/* Integrations Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mb-8">
           {requiredIntegrations.map((integration) => {
             const isConnected = progress.connectedIntegrations.includes(integration.id);
             const isConnecting = connectIntegration.isPending;
+            
+            // Special handling for Salesforce
+            const isSalesforce = integration.id === "salesforce";
+            const canConnectSalesforce = Boolean(progress.isManager && !progress.hasSalesforceAccess);
+            const salesforceAlreadyConnected = Boolean(isSalesforce && progress.hasSalesforceAccess);
+            const salesforceNotManager = isSalesforce && !progress.isManager && !progress.hasSalesforceAccess;
             
             return (
               <Card key={integration.id} className="relative">
@@ -169,7 +196,6 @@ export function OnboardingIntegrationsPage() {
                       <Image
                         src={integration.icon}
                         alt={integration.name}
-
                         width={24}
                         height={24}
                       />
@@ -179,48 +205,64 @@ export function OnboardingIntegrationsPage() {
                       {integration.required && (
                         <span className="text-xs text-orange-600 font-medium">Required</span>
                       )}
+                      {isSalesforce && (
+                        <span className="text-xs text-blue-600 font-medium">Company-wide</span>
+                      )}
                     </div>
-                    {isConnected && (
+                    {(isConnected || salesforceAlreadyConnected) && (
                       <CheckCircle className="h-5 w-5 text-green-500" />
                     )}
                   </div>
                   <CardDescription className="text-sm">
-                    {integration.description}
+                    {isSalesforce && salesforceAlreadyConnected 
+                      ? "Connected by your team manager - ready to use"
+                      : isSalesforce && salesforceNotManager
+                      ? "Your team manager needs to connect this for the company"
+                      : integration.description
+                    }
                   </CardDescription>
                 </CardHeader>
                 
                 <CardContent className="pt-0">
-                  {isConnected ? (
+                  {isConnected || salesforceAlreadyConnected ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle className="h-4 w-4" />
-                        Connected
+                        {isSalesforce ? "Connected (Company)" : "Connected"}
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDisconnect(integration)}
-                        disabled={disconnectIntegration.isPending}
-                        className="w-full"
-                      >
-                        {disconnectIntegration.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          "Disconnect"
-                        )}
-                      </Button>
+                      {!isSalesforce && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDisconnect(integration)}
+                          disabled={disconnectIntegration.isPending}
+                          className="w-full"
+                        >
+                          {disconnectIntegration.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            "Disconnect"
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  ) : salesforceNotManager ? (
+                    <div className="space-y-2">
+                      <div className="text-sm text-gray-500 text-center">
+                        Ask your team manager to connect
+                      </div>
                     </div>
                   ) : (
                     <Button
                       onClick={() => handleConnect(integration)}
-                      disabled={isConnecting}
+                      disabled={isConnecting || (isSalesforce && !canConnectSalesforce)}
                       className="w-full"
                     >
                       {isConnecting ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          Connect
+                          {isSalesforce ? "Connect for Company" : "Connect"}
                           <ExternalLink className="h-4 w-4 ml-2" />
                         </>
                       )}

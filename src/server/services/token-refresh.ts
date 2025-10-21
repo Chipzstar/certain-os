@@ -6,7 +6,7 @@
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and, lt } from "drizzle-orm";
-import { refreshGoogleToken } from "~/lib/oauth/oauth-utils";
+import { refreshGoogleToken, refreshSalesforceToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
 
@@ -52,9 +52,15 @@ async function refreshCredential(
       }
 
       case "salesforce": {
-        // TODO: Implement Salesforce token refresh
-        logger.warn("Salesforce token refresh not yet implemented");
-        return false;
+        // Use Salesforce token refresh
+        const tokenResponse = await refreshSalesforceToken(refreshToken);
+        newAccessToken = tokenResponse.access_token;
+        // Salesforce may return a new refresh token
+        if (tokenResponse.refresh_token) {
+          newRefreshToken = tokenResponse.refresh_token;
+        }
+        expiresIn = tokenResponse.expires_in;
+        break;
       }
 
       case "slack": {

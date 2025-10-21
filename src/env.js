@@ -19,6 +19,8 @@ export const env = createEnv({
     GCP_SERVICE_ACCOUNT_KEY: z.string().transform((val) => JSON.parse(val)),
     GOOGLE_OAUTH_CLIENT_ID: z.string(),
     GOOGLE_OAUTH_CLIENT_SECRET: z.string(),
+    SALESFORCE_OAUTH_CLIENT_ID: z.string(),
+    SALESFORCE_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
   },
 
@@ -47,6 +49,8 @@ export const env = createEnv({
     GCP_SERVICE_ACCOUNT_KEY: process.env.GCP_SERVICE_ACCOUNT_KEY,
     GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID,
     GOOGLE_OAUTH_CLIENT_SECRET: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+    SALESFORCE_OAUTH_CLIENT_ID: process.env.SALESFORCE_OAUTH_CLIENT_ID,
+    SALESFORCE_OAUTH_CLIENT_SECRET: process.env.SALESFORCE_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
   },
   /**

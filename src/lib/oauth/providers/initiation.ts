@@ -3,7 +3,7 @@
  * Generates OAuth authorization URLs.
  */
 
-import { generateGoogleOAuthUrl } from "~/lib/oauth/oauth-utils";
+import { generateGoogleOAuthUrl, generateSalesforceOAuthUrl } from "~/lib/oauth/oauth-utils";
 import { env } from "~/env";
 
 export interface OAuthInitiationParams {
@@ -70,13 +70,29 @@ export function initiateCalendarOAuth(
 }
 
 /**
+ * Salesforce OAuth initiation handler.
+ */
+export function initiateSalesforceOAuth(
+  params: OAuthInitiationParams
+): OAuthInitiationResult {
+  const authUrl = generateSalesforceOAuthUrl({
+    clientId: env.SALESFORCE_OAUTH_CLIENT_ID,
+    redirectUri: params.redirectUri,
+    scopes: ["api", "refresh_token", "id"],
+    state: params.state,
+  });
+
+  return { authUrl };
+}
+
+/**
  * Registry of OAuth initiation handlers.
  */
 export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
   gmail: initiateGmailOAuth,
   calendar: initiateCalendarOAuth,
+  salesforce: initiateSalesforceOAuth,
   // Add more providers here as they're implemented:
-  // salesforce: initiateSalesforceOAuth,
   // slack: initiateSlackOAuth,
   // hubspot: initiateHubspotOAuth,
 };

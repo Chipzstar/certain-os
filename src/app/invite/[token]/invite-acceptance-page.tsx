@@ -5,6 +5,7 @@ import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
 
 interface InviteData {
   id: string;
@@ -112,7 +113,7 @@ export function InviteAcceptancePage({ invite }: InviteAcceptancePageProps) {
                 <div className="flex justify-between">
                   <span className="text-gray-600">Expires:</span>
                   <span className="font-medium text-gray-900">
-                    {invite.expiresAt.toLocaleDateString()}
+                    {format(invite.expiresAt, "MM/dd/yyyy")}
                   </span>
                 </div>
               </div>

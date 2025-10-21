@@ -190,6 +190,108 @@ export async function revokeGoogleToken(token: string): Promise<void> {
   }
 }
 
+interface SalesforceTokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+  scope: string;
+  token_type: string;
+  instance_url: string;
+  id: string;
+}
+
+/**
+ * Exchange Salesforce OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeSalesforceCode(
+  code: string,
+  redirectUri: string
+): Promise<SalesforceTokenResponse> {
+  const params = new URLSearchParams({
+    code,
+    client_id: env.SALESFORCE_OAUTH_CLIENT_ID,
+    client_secret: env.SALESFORCE_OAUTH_CLIENT_SECRET,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+
+  const response = await fetch("https://login.salesforce.com/services/oauth2/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesforce token exchange failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  return data as SalesforceTokenResponse;
+}
+
+/**
+ * Refresh a Salesforce OAuth access token.
+ * 
+ * @param refreshToken - The refresh token
+ * @returns New token response
+ */
+export async function refreshSalesforceToken(
+  refreshToken: string
+): Promise<SalesforceTokenResponse> {
+  const params = new URLSearchParams({
+    refresh_token: refreshToken,
+    client_id: env.SALESFORCE_OAUTH_CLIENT_ID,
+    client_secret: env.SALESFORCE_OAUTH_CLIENT_SECRET,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetch("https://login.salesforce.com/services/oauth2/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesforce token refresh failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  return data as SalesforceTokenResponse;
+}
+
+/**
+ * Generate Salesforce OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+export function generateSalesforceOAuthUrl(config: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+  scopes?: string[];
+}): string {
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    scope: config.scopes?.join(" ") ?? "api refresh_token id",
+    state: config.state,
+  });
+
+  return `https://login.salesforce.com/services/oauth2/authorize?${params.toString()}`;
+}
+
 /**
  * Get the appropriate redirect URI for the current environment.
  * 

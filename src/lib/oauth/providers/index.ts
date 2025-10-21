@@ -4,6 +4,7 @@
  */
 
 import { handleGmailCallback, handleCalendarCallback } from "./google";
+import { handleSalesforceCallback } from "./salesforce";
 import type { OAuthCallbackParams, OAuthCallbackResult } from "./google";
 
 export type { OAuthCallbackParams, OAuthCallbackResult };
@@ -21,8 +22,8 @@ export type OAuthProviderHandler = (
 export const oauthProviders: Record<string, OAuthProviderHandler> = {
   gmail: handleGmailCallback,
   calendar: handleCalendarCallback,
+  salesforce: handleSalesforceCallback,
   // Add more providers here as they're implemented:
-  // salesforce: handleSalesforceCallback,
   // slack: handleSlackCallback,
   // hubspot: handleHubspotCallback,
 };
