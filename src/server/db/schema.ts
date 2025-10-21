@@ -69,6 +69,18 @@ export const verification = createTable("verification", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
+// SSO Provider table for enterprise SSO
+export const ssoProvider = createTable("sso_provider", {
+  id: text("id").primaryKey(),
+  issuer: text("issuer").notNull(),
+  oidcConfig: text("oidcConfig"),
+  samlConfig: text("samlConfig"),
+  userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+  providerId: text("providerId").notNull().unique(),
+  organizationId: text("organizationId"),
+  domain: text("domain").notNull(),
+});
+
 // Teams table
 export const team = createTable("team", {
   id: text("id").primaryKey(),

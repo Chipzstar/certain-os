@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
+import { sso } from "@better-auth/sso";
 import { db } from "~/server/db";
-import { user, session, account, verification } from "~/server/db/schema";
+import { user, session, account, verification, ssoProvider } from "~/server/db/schema";
 import { env } from "~/env";
 import bcrypt from "bcrypt";
 import { Resend } from "resend";
@@ -20,6 +21,7 @@ export const auth = betterAuth({
       session,
       account,
       verification,
+      ssoProvider,
     },
   }),
   user: {
@@ -76,6 +78,23 @@ export const auth = betterAuth({
     admin({
       // Optional: Specify default admin user IDs
       // adminUserIds: ["admin-user-id-here"],
+    }),
+    sso({
+      // Enable user provisioning for SSO users
+      provisionUser: async ({ user, userInfo: _userInfo }) => {
+        logger.info("Provisioning SSO user:", user.email);
+        // Additional user provisioning logic can be added here
+        // For example, sync with external systems, set default roles, etc.
+      },
+      // Organization provisioning (if using organizations)
+      organizationProvisioning: {
+        disabled: false,
+        defaultRole: "member",
+      },
+      // Trust email verification from SSO providers
+      trustEmailVerified: true,
+      // Allow implicit sign up for new users from SSO
+      disableImplicitSignUp: false,
     }),
     nextCookies()
   ],

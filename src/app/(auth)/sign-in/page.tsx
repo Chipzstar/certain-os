@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { RiMailLine, RiLockLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
+import { RiMailLine, RiLockLine, RiEyeLine, RiEyeOffLine, RiGoogleFill } from "@remixicon/react";
 import { authClient } from "~/lib/auth-client";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -22,6 +22,7 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -52,6 +53,26 @@ export default function SignInPage() {
     }
   }
 
+  async function handleGoogleSSO() {
+    setIsGoogleLoading(true);
+    try {
+      // For now, we'll use a placeholder domain - this should be configured
+      // based on the user's email domain or organization
+      const userDomain = email.split('@')[1] ?? 'example.com';
+      
+      // Redirect to SSO provider - the SSO plugin will handle the OIDC flow
+      const ssoUrl = `/api/auth/sso/sign-in?providerId=google-workspace&domain=${encodeURIComponent(userDomain)}&callbackURL=${encodeURIComponent('/')}`;
+      
+      // Redirect to the SSO provider
+      window.location.href = ssoUrl;
+      
+    } catch (error) {
+      toast.error("An unexpected error occurred");
+      console.error(error);
+      setIsGoogleLoading(false);
+    }
+  }
+
   return (
     <Card className="w-full max-w-md border-0 bg-white/80 backdrop-blur-sm shadow-xl">
       <CardHeader className="space-y-2 text-center">
@@ -63,6 +84,29 @@ export default function SignInPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {/* Google Sign In Button */}
+        <div className="space-y-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGoogleSSO}
+            disabled={isGoogleLoading || isLoading}
+            className="w-full h-11 border-slate-200 hover:bg-slate-50 text-slate-700 font-medium transition-colors"
+          >
+            <RiGoogleFill className="mr-2 h-4 w-4 text-red-500" />
+            {isGoogleLoading ? "Signing in..." : "Continue with Google Workspace"}
+          </Button>
+          
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-slate-500">Or continue with email</span>
+            </div>
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="email" className="text-sm font-medium text-slate-700">

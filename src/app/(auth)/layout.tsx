@@ -46,7 +46,7 @@ export default function AuthLayout({
       <footer className="relative z-10 border-t border-white/20 bg-white/10 backdrop-blur-sm">
         <div className="px-6 py-4">
           <p className="text-center text-sm text-slate-600 dark:text-slate-400">
-            © 2024 CertainOS. All rights reserved.
+            © 2025 CertainOS. All rights reserved.
           </p>
         </div>
       </footer>
