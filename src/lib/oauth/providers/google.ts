@@ -6,22 +6,9 @@
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and } from "drizzle-orm";
-import { exchangeGoogleCode } from "~/lib/oauth/oauth-utils";
+import { exchangeGoogleCode, type OAuthCallbackParams, type OAuthCallbackResult } from "../oauth-utils";
 import { encryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
-
-export interface OAuthCallbackResult {
-  success: boolean;
-  redirectUrl: string;
-  error?: string;
-}
-
-export interface OAuthCallbackParams {
-  code: string;
-  provider: string;
-  userId: string;
-  redirectUri: string;
-}
 
 /**
  * Handle Gmail OAuth callback.
@@ -29,7 +16,7 @@ export interface OAuthCallbackParams {
 export async function handleGmailCallback(
   params: OAuthCallbackParams
 ): Promise<OAuthCallbackResult> {
-  const { code, userId, redirectUri } = params;
+  const { code, userId, redirectUri, redirectTo } = params;
 
   try {
     // Exchange code for tokens
@@ -101,13 +88,13 @@ export async function handleGmailCallback(
 
     return {
       success: true,
-      redirectUrl: "/onboarding/integrations?connected=gmail",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?connected=gmail`,
     };
   } catch (error) {
     logger.error("Gmail OAuth callback failed", { error, userId });
     return {
       success: false,
-      redirectUrl: "/onboarding/integrations?error=connection_failed",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=connection_failed`,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }
@@ -119,7 +106,7 @@ export async function handleGmailCallback(
 export async function handleCalendarCallback(
   params: OAuthCallbackParams
 ): Promise<OAuthCallbackResult> {
-  const { code, userId, redirectUri } = params;
+  const { code, userId, redirectUri, redirectTo } = params;
 
   try {
     // Exchange code for tokens
@@ -191,13 +178,13 @@ export async function handleCalendarCallback(
 
     return {
       success: true,
-      redirectUrl: "/onboarding/integrations?connected=calendar",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?connected=calendar`,
     };
   } catch (error) {
     logger.error("Calendar OAuth callback failed", { error, userId });
     return {
       success: false,
-      redirectUrl: "/onboarding/integrations?error=connection_failed",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=connection_failed`,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

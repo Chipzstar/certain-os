@@ -5,37 +5,30 @@
 
 import { handleGmailCallback, handleCalendarCallback } from "./google";
 import { handleSalesforceCallback } from "./salesforce";
-import type { OAuthCallbackParams, OAuthCallbackResult } from "./google";
+import type { OAuthCallbackParams, OAuthCallbackParamsWithPKCE, OAuthCallbackResult } from "../oauth-utils";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
 import { z } from "zod";
 
-export type { OAuthCallbackParams, OAuthCallbackResult };
-
 type IntegrationId = z.infer<typeof IntegrationIdSchema>;
 
-// Extend OAuthCallbackParams to include PKCE support
-export interface OAuthCallbackParamsWithPKCE extends OAuthCallbackParams {
-  codeVerifier?: string;
-}
-
 /**
- * OAuth provider handler function type.
+ * OAuth provider handler function type with generic support for different parameter types.
  */
-export type OAuthProviderHandler = (
-  params: OAuthCallbackParams
+export type OAuthProviderHandler<T extends OAuthCallbackParams = OAuthCallbackParams> = (
+  params: T
 ) => Promise<OAuthCallbackResult>;
 
 /**
- * Registry of OAuth provider handlers.
+ * Registry of OAuth provider handlers with their specific parameter types.
  */
-export const oauthProviders: Partial<Record<IntegrationId, OAuthProviderHandler>> = {
-  gmail: handleGmailCallback,
-  calendar: handleCalendarCallback,
-  salesforce: handleSalesforceCallback,
+export const oauthProviders = {
+  gmail: handleGmailCallback as OAuthProviderHandler<OAuthCallbackParams>,
+  calendar: handleCalendarCallback as OAuthProviderHandler<OAuthCallbackParams>,
+  salesforce: handleSalesforceCallback as OAuthProviderHandler<OAuthCallbackParamsWithPKCE>,
   // Add more providers here as they're implemented:
-  // slack: handleSlackCallback,
-  // hubspot: handleHubspotCallback,
-};
+  // slack: handleSlackCallback as OAuthProviderHandler<OAuthCallbackParams>,
+  // hubspot: handleHubspotCallback as OAuthProviderHandler<OAuthCallbackParams>,
+} as const;
 
 /**
  * Check if a provider is supported.
@@ -47,8 +40,8 @@ export function isProviderSupported(provider: IntegrationId): boolean {
 /**
  * Get the handler for a specific provider.
  */
-export function getProviderHandler(provider: 'gmail' | 'calendar' | 'salesforce'): OAuthProviderHandler | null {
-  return oauthProviders[provider] ?? null;
+export function getProviderHandler(provider: IntegrationId): OAuthProviderHandler<OAuthCallbackParams | OAuthCallbackParamsWithPKCE> | null {
+  return oauthProviders[provider as keyof typeof oauthProviders] ?? null;
 }
 
 /**

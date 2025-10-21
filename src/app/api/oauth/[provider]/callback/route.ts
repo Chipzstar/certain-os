@@ -108,23 +108,25 @@ const handler = async (
     // Get redirect URI
     const redirectUri = getOAuthRedirectUri(provider);
 
-    // Call the provider-specific handler
-    const result = await providerHandler({
+    // Call the provider-specific handler with appropriate parameters
+    const baseParams = {
       code,
       provider,
       userId: session.user.id,
       redirectUri,
-      codeVerifier: decodedState.codeVerifier, // Pass PKCE code verifier
-    });
+      redirectTo: redirectDestination, // Pass the redirect destination from state
+    };
 
-    // Use the redirect destination from state instead of hardcoded result
-    const finalRedirectUrl = result.redirectUrl.replace(
-      "/onboarding/integrations",
-      redirectDestination
-    );
+    // Add PKCE code verifier for providers that support it (like Salesforce)
+    const params = provider === 'salesforce' 
+      ? { ...baseParams, codeVerifier: decodedState.codeVerifier }
+      : baseParams;
 
-    // Redirect based on result
-    return NextResponse.redirect(new URL(finalRedirectUrl, request.url));
+    const result = await providerHandler(params);
+    logger.info("OAuth callback result", { result });
+
+    // Redirect based on result (providers now return the correct redirect URL)
+    return NextResponse.redirect(new URL(result.redirectUrl, request.url));
   } catch (error) {
     console.error("OAuth callback error:", error);
     logger.error("OAuth callback failed", { error, provider, userId: session.user.id });

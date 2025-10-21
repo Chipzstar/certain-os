@@ -4,13 +4,13 @@
  */
 
 import { and, eq } from "drizzle-orm";
+import { ONE_DAY_IN_MS } from "~/lib/constants";
 import { logger } from "~/lib/logger";
-import { exchangeSalesforceCode } from "~/lib/oauth/oauth-utils";
+import { exchangeSalesforceCode, type OAuthCallbackResult, type OAuthCallbackParamsWithPKCE } from "~/lib/oauth/oauth-utils";
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 import { encryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
-import type { OAuthCallbackParams, OAuthCallbackResult } from "./index";
-import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 
 /**
  * Check if company-level Salesforce integration already exists for the team.
@@ -37,9 +37,9 @@ async function hasCompanySalesforceIntegration(teamId: string): Promise<boolean>
  * Creates company-level integration that can be shared across the team.
  */
 export async function handleSalesforceCallback(
-  params: OAuthCallbackParams & { codeVerifier?: string }
+  params: OAuthCallbackParamsWithPKCE
 ): Promise<OAuthCallbackResult> {
-  const { code, userId, redirectUri, codeVerifier } = params;
+  const { code, userId, redirectUri, codeVerifier, redirectTo } = params;
 
   try {
     // Get user's team information
@@ -48,7 +48,7 @@ export async function handleSalesforceCallback(
       logger.error("User is not part of any team", { userId });
       return {
         success: false,
-        redirectUrl: "/onboarding/integrations?error=no_team",
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=no_team`,
         error: "User must be part of a team to connect Salesforce",
       };
     }
@@ -60,7 +60,7 @@ export async function handleSalesforceCallback(
       logger.error("Non-manager trying to connect Salesforce", { userId, teamId });
       return {
         success: false,
-        redirectUrl: "/onboarding/integrations?error=insufficient_permissions",
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=insufficient_permissions`,
         error: "Only team managers can connect Salesforce for the company",
       };
     }
@@ -71,7 +71,7 @@ export async function handleSalesforceCallback(
       logger.warn("Company Salesforce integration already exists", { teamId });
       return {
         success: false,
-        redirectUrl: "/onboarding/integrations?error=already_connected",
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=already_connected`,
         error: "Salesforce is already connected for your company",
       };
     }
@@ -81,10 +81,12 @@ export async function handleSalesforceCallback(
       logger.error("Missing code verifier for Salesforce PKCE", { userId });
       return {
         success: false,
-        redirectUrl: "/onboarding/integrations?error=missing_code_verifier",
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=missing_code_verifier`,
         error: "Missing PKCE code verifier",
       };
     }
+
+    logger.info("Validation for required parameters passed");
 
     // Exchange code for tokens
     const tokenResponse = await exchangeSalesforceCode(code, redirectUri, codeVerifier);
@@ -92,9 +94,6 @@ export async function handleSalesforceCallback(
     if (!tokenResponse.refresh_token) {
       logger.warn("No refresh token received from Salesforce", { userId, provider: "salesforce" });
     }
-
-    // Calculate token expiration
-    const expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
 
     // Encrypt tokens before storing
     const encryptedAccessToken = encryptToken(tokenResponse.access_token);
@@ -115,7 +114,7 @@ export async function handleSalesforceCallback(
       scope: "company",
       encryptedAccessToken,
       encryptedRefreshToken,
-      tokenExpiresAt: expiresAt,
+      tokenExpiresAt: new Date(Date.now() + ONE_DAY_IN_MS), // 24 hours
       scopes: JSON.stringify(grantedScopes),
       status: "active",
       metadata: JSON.stringify({
@@ -133,13 +132,13 @@ export async function handleSalesforceCallback(
 
     return {
       success: true,
-      redirectUrl: "/onboarding/integrations?connected=salesforce",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?connected=salesforce`,
     };
   } catch (error) {
     logger.error("Salesforce OAuth callback failed", { error, userId });
     return {
       success: false,
-      redirectUrl: "/onboarding/integrations?error=connection_failed",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=connection_failed`,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

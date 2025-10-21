@@ -3,6 +3,11 @@ import currency from "currency.js";
 import type { TimeFilterOption, Agent } from "./types";
 
 export const ONE_MINUTE_IN_MS = 60 * 1000;
+export const ONE_HOUR_IN_MS = 60 * 60 * 1000;
+export const ONE_DAY_IN_MS = 24 * 60 * 60 * 1000;
+export const ONE_WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
+export const ONE_MONTH_IN_MS = 30 * 24 * 60 * 60 * 1000;
+export const ONE_YEAR_IN_MS = 365 * 24 * 60 * 60 * 1000;
 
 export const DAY_IN_MS = 24 * 60 * 60 * 1000;
 

@@ -11,7 +11,6 @@ export const integrationsRouter = createTRPCRouter({
   // Get all integrations status for the current user
   getIntegrations: protectedProcedure.query(async ({ ctx }) => {
     const {user: {id: userId }, isManager, teamId} = ctx;
-    logger.debug("getIntegrations", { userId, isManager, teamId });
 
     // Get connected integrations for this user (personal)
     const connectedIntegrations = await db
@@ -52,7 +51,7 @@ export const integrationsRouter = createTRPCRouter({
 
     // Check for company-level Salesforce access
     const hasSalesforce = await hasSalesforceAccess(teamId);
-    logger.debug("hasSalesforce", hasSalesforce);
+    // logger.debug("hasSalesforce", hasSalesforce);
 
     // Combine personal and company integrations
     const allIntegrations = new Map();

@@ -4,6 +4,7 @@
 
 import crypto from "crypto";
 import { env } from "~/env";
+import { logger } from "../logger";
 
 export interface OAuthState {
   provider: string;
@@ -12,6 +13,25 @@ export interface OAuthState {
   nonce: string;
   redirectTo?: string; // Where to redirect after successful OAuth
   codeVerifier?: string; // PKCE code verifier for Salesforce
+}
+
+export interface OAuthCallbackResult {
+  success: boolean;
+  redirectUrl: string;
+  error?: string;
+}
+
+export interface OAuthCallbackParams {
+  code: string;
+  provider: string;
+  userId: string;
+  redirectUri: string;
+  redirectTo?: string; // Where to redirect after successful OAuth
+}
+
+// Extend OAuthCallbackParams to include PKCE support
+export interface OAuthCallbackParamsWithPKCE extends OAuthCallbackParams {
+  codeVerifier?: string;
 }
 
 /**
@@ -197,13 +217,13 @@ export async function revokeGoogleToken(token: string): Promise<void> {
 }
 
 interface SalesforceTokenResponse {
+  id: string;
   access_token: string;
   refresh_token?: string;
-  expires_in: number;
   scope: string;
   token_type: string;
   instance_url: string;
-  id: string;
+  signature?: string;
 }
 
 /**
@@ -219,6 +239,7 @@ export async function exchangeSalesforceCode(
   redirectUri: string,
   codeVerifier: string
 ): Promise<SalesforceTokenResponse> {
+  logger.info("Exchanging Salesforce code", { code, redirectUri, codeVerifier });
   const params = new URLSearchParams({
     code,
     client_id: env.SALESFORCE_OAUTH_CLIENT_ID,
@@ -242,6 +263,7 @@ export async function exchangeSalesforceCode(
   }
 
   const data: unknown = await response.json();
+  logger.info("Salesforce token exchange successful", { data });
   return data as SalesforceTokenResponse;
 }
 
