@@ -9,6 +9,7 @@ import { eq, and, lt } from "drizzle-orm";
 import { refreshGoogleToken, refreshSalesforceToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
+import { ONE_DAY_IN_MS } from "~/lib/constants";
 
 /**
  * Refresh a single credential if it's expiring soon.
@@ -59,7 +60,7 @@ async function refreshCredential(
         if (tokenResponse.refresh_token) {
           newRefreshToken = tokenResponse.refresh_token;
         }
-        expiresIn = tokenResponse.expires_in;
+        expiresIn = ONE_DAY_IN_MS;
         break;
       }
 
