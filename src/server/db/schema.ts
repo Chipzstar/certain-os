@@ -120,7 +120,7 @@ export const integrationCredential = createTable("integration_credential", {
   companyId: text("companyId"),
   
   // Integration details
-  provider: text("provider", { enum: ["gmail", "calendar", "salesforce", "slack", "hubspot"] }).notNull(),
+  provider: text("provider", { enum: ["gmail", "calendar", "salesforce", "slack", "hubspot", "zoom", "tableau", "salesloft", "linkedin"] }).notNull(),
   scope: text("scope", { enum: ["user", "team", "company"] }).notNull(),
   
   // Encrypted tokens

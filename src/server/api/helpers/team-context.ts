@@ -48,6 +48,20 @@ export async function getManagedTeamMemberIds(managerId: string): Promise<string
 }
 
 /**
+ * Check if the current user is a manager
+ * 
+ * @param userId - The ID of the user to check
+ * @returns True if the user is a manager, false otherwise
+ */
+export async function isManager(userId: string): Promise<boolean> {
+  const managedTeams = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(eq(team.managerId, userId));
+  return managedTeams.length > 0;
+}
+
+/**
  * Check if the current user is a manager of the specified user
  */
 export async function isManagerOf(managerId: string, userId: string): Promise<boolean> {

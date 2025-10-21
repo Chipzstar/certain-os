@@ -203,20 +203,17 @@ export async function handleSalesforceCallback(
 }
 
 /**
- * Check if a user has access to company-level Salesforce integration.
+ * Check if a team has Salesforce access.
  */
-export async function hasSalesforceAccess(userId: string): Promise<boolean> {
+export async function hasSalesforceAccess(teamId: string | null): Promise<boolean> {
   try {
-    // Get user's team information
-    const teamInfo = await getUserTeamInfo(userId);
-    if (!teamInfo) {
+    if (!teamId) {
       return false;
     }
-
     // Check if company-level Salesforce integration exists for the team
-    return await hasCompanySalesforceIntegration(teamInfo.teamId);
+    return await hasCompanySalesforceIntegration(teamId);
   } catch (error) {
-    logger.error("Failed to check Salesforce access", { error, userId });
+    logger.error("Failed to check Salesforce access", { error, teamId });
     return false;
   }
 }

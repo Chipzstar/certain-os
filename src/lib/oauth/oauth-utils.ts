@@ -10,6 +10,7 @@ export interface OAuthState {
   userId: string;
   timestamp: number;
   nonce: string;
+  redirectTo?: string; // Where to redirect after successful OAuth
 }
 
 /**
@@ -18,14 +19,16 @@ export interface OAuthState {
  * 
  * @param userId - The current user's ID
  * @param provider - The OAuth provider (e.g., 'google', 'salesforce')
+ * @param redirectTo - Optional redirect destination after OAuth success
  * @returns Base64url encoded state string
  */
-export function generateOAuthState(userId: string, provider: string): string {
+export function generateOAuthState(userId: string, provider: string, redirectTo?: string): string {
   const state: OAuthState = {
     provider,
     userId,
     timestamp: Date.now(),
     nonce: crypto.randomBytes(16).toString("hex"),
+    redirectTo,
   };
 
   // Encode state as base64url JSON

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "./lib/auth";
+import { logger } from "./lib/logger";
 
 // Routes that require admin role
 const adminOnlyRoutes = [
@@ -63,12 +64,20 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Check if current route requires admin access
+  // Check if current route requires admin access or is an OAuth route
   if (session && !isAccessDeniedPage) {
     const isAdminRoute = adminOnlyRoutes.includes(request.nextUrl.pathname);
     const isAdmin = session.user?.role === "admin";
     const onboardingCompleted = session.user?.onboardingCompleted;
-    const isOnboardingRoute = request.nextUrl.pathname.startsWith("/onboarding/") || request.nextUrl.pathname.startsWith("/api/oauth/");
+    
+    // Separate OAuth routes from onboarding routes
+    const isOAuthRoute = request.nextUrl.pathname.startsWith("/api/oauth/");
+    const isOnboardingRoute = request.nextUrl.pathname.startsWith("/onboarding/");
+
+    // Allow OAuth routes for all authenticated users (needed for integrations page)
+    if (isOAuthRoute) {
+      return NextResponse.next();
+    }
 
     // Redirect non-admin users who haven't completed onboarding away from protected routes
     if (!isAdmin && !onboardingCompleted && !isOnboardingRoute && !isAuthPage) {

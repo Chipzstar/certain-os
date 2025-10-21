@@ -1,14 +1,15 @@
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { db } from "~/server/db";
-import { user, integrationCredential, team, teamMember } from "~/server/db/schema";
-import { eq, and } from "drizzle-orm";
-import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
+import { integrationCredential, user } from "~/server/db/schema";
+import { IntegrationIdSchema } from "~/server/validators/integrations";
 
 export const onboardingRouter = createTRPCRouter({
   // Get onboarding progress for the current user
   getProgress: protectedProcedure.query(async ({ ctx }) => {
-    const userId = ctx.user.id;
+    const {user: {id: userId }, teamId, isManager} = ctx;
     
     // Get user's onboarding status
     const userData = await db
@@ -16,19 +17,6 @@ export const onboardingRouter = createTRPCRouter({
       .from(user)
       .where(eq(user.id, userId))
       .limit(1);
-
-    // Get user's team information
-    const teamInfo = await db
-      .select({
-        teamId: teamMember.teamId,
-        managerId: team.managerId,
-      })
-      .from(teamMember)
-      .innerJoin(team, eq(teamMember.teamId, team.id))
-      .where(eq(teamMember.userId, userId))
-      .limit(1);
-
-    const isManager = teamInfo.length > 0 && teamInfo[0]?.managerId === userId;
 
     // Get connected integrations for this user (personal)
     const connectedIntegrations = await db
@@ -45,7 +33,7 @@ export const onboardingRouter = createTRPCRouter({
     const connectedProviders = connectedIntegrations.map(cred => cred.provider);
     
     // Check for company-level Salesforce access
-    const hasSalesforce = await hasSalesforceAccess(userId);
+    const hasSalesforce = await hasSalesforceAccess(teamId);
     if (hasSalesforce) {
       connectedProviders.push("salesforce");
     }
@@ -87,7 +75,7 @@ export const onboardingRouter = createTRPCRouter({
   // Get integration connection status
   getIntegrationStatus: protectedProcedure
     .input(z.object({
-      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack"])
+      provider: IntegrationIdSchema
     }))
     .query(async ({ ctx, input }) => {
       const userId = ctx.user.id;
@@ -113,7 +101,7 @@ export const onboardingRouter = createTRPCRouter({
   // Connect an integration (placeholder - actual OAuth flow would be handled separately)
   connectIntegration: protectedProcedure
     .input(z.object({
-      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack"]),
+      provider: IntegrationIdSchema,
       accessToken: z.string(),
       refreshToken: z.string().optional(),
       expiresAt: z.date().optional(),

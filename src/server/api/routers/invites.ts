@@ -34,7 +34,7 @@ export const invitesRouter = createTRPCRouter({
       const { email, teamId } = input;
       
       // Get the user's default team if not specified
-      let targetTeamId = teamId;
+      let targetTeamId = teamId ?? ctx.managedTeamIds[0];
       if (!targetTeamId) {
         // check if the user is a manager of any team
         const managedTeams = await getManagedTeamIds(ctx.user.id);

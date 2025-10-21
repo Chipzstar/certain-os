@@ -21,24 +21,27 @@ const handler = async (
   const state = searchParams.get("state");
   const error = searchParams.get("error");
 
+  // Validate required parameters first to get default redirect
+  const defaultRedirect = "/onboarding/integrations";
+  
   // Handle OAuth errors from provider
   if (error) {
     logger.error("OAuth provider error:", { error, provider });
     return NextResponse.redirect(
-      new URL(`/onboarding/integrations?error=${error}`, request.url)
+      new URL(`${defaultRedirect}?error=${error}`, request.url)
     );
   }
 
   // Validate required parameters
   if (!code) {
     return NextResponse.redirect(
-      new URL("/onboarding/integrations?error=no_code", request.url)
+      new URL(`${defaultRedirect}?error=no_code`, request.url)
     );
   }
 
   if (!state) {
     return NextResponse.redirect(
-      new URL("/onboarding/integrations?error=no_state", request.url)
+      new URL(`${defaultRedirect}?error=no_state`, request.url)
     );
   }
 
@@ -47,15 +50,18 @@ const handler = async (
   if (!decodedState) {
     logger.error("Invalid OAuth state", { state, provider });
     return NextResponse.redirect(
-      new URL("/onboarding/integrations?error=invalid_state", request.url)
+      new URL(`${defaultRedirect}?error=invalid_state`, request.url)
     );
   }
+
+  // Get redirect destination from state, fallback to default
+  const redirectDestination = decodedState.redirectTo ?? defaultRedirect;
 
   // Verify provider matches
   if (provider !== decodedState.provider) {
     logger.error("Provider mismatch", { expected: decodedState.provider, actual: provider });
     return NextResponse.redirect(
-      new URL("/onboarding/integrations?error=provider_mismatch", request.url)
+      new URL(`${redirectDestination}?error=provider_mismatch`, request.url)
     );
   }
 
@@ -75,7 +81,7 @@ const handler = async (
       stateUser: decodedState.userId 
     });
     return NextResponse.redirect(
-      new URL("/onboarding/integrations?error=user_mismatch", request.url)
+      new URL(`${redirectDestination}?error=user_mismatch`, request.url)
     );
   }
 
@@ -84,7 +90,7 @@ const handler = async (
     if (!isProviderSupported(provider)) {
       logger.error("Unsupported OAuth provider", { provider });
       return NextResponse.redirect(
-        new URL(`/onboarding/integrations?error=provider_not_supported`, request.url)
+        new URL(`${redirectDestination}?error=provider_not_supported`, request.url)
       );
     }
 
@@ -93,7 +99,7 @@ const handler = async (
     if (!providerHandler) {
       logger.error("No handler found for provider", { provider });
       return NextResponse.redirect(
-        new URL(`/onboarding/integrations?error=provider_not_implemented`, request.url)
+        new URL(`${redirectDestination}?error=provider_not_implemented`, request.url)
       );
     }
 
@@ -108,13 +114,19 @@ const handler = async (
       redirectUri,
     });
 
+    // Use the redirect destination from state instead of hardcoded result
+    const finalRedirectUrl = result.redirectUrl.replace(
+      "/onboarding/integrations",
+      redirectDestination
+    );
+
     // Redirect based on result
-    return NextResponse.redirect(new URL(result.redirectUrl, request.url));
+    return NextResponse.redirect(new URL(finalRedirectUrl, request.url));
   } catch (error) {
     console.error("OAuth callback error:", error);
     logger.error("OAuth callback failed", { error, provider, userId: session.user.id });
     return NextResponse.redirect(
-      new URL(`/onboarding/integrations?error=connection_failed`, request.url)
+      new URL(`${redirectDestination}?error=connection_failed`, request.url)
     );
   }
 };

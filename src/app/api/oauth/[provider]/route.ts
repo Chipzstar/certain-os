@@ -18,6 +18,8 @@ const handler = async (
   { params }: { params: Promise<{ provider: string }> }
 ) => {
   const { provider } = await params;
+  const searchParams = request.nextUrl.searchParams;
+  const redirectTo = searchParams.get("redirect") ?? "/onboarding/integrations";
 
   // Get the current user session
   const session = await auth.api.getSession({
@@ -46,8 +48,8 @@ const handler = async (
       );
     }
 
-    // Generate secure state parameter
-    const state = generateOAuthState(session.user.id, provider);
+    // Generate secure state parameter with redirect context
+    const state = generateOAuthState(session.user.id, provider, redirectTo);
     const redirectUri = getOAuthRedirectUri(provider);
 
     // Call the provider-specific initiation handler
@@ -62,7 +64,7 @@ const handler = async (
   } catch (error) {
     console.error("OAuth initiation error:", error);
     return NextResponse.redirect(
-      new URL(`/onboarding/integrations?error=oauth_initiation_failed`, request.url)
+      new URL(`${redirectTo}?error=oauth_initiation_failed`, request.url)
     );
   }
 };
