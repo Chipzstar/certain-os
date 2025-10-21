@@ -3,81 +3,14 @@
  * Handles company-level Salesforce OAuth flows.
  */
 
-import { db } from "~/server/db";
-import { integrationCredential, team, teamMember } from "~/server/db/schema";
-import { eq, and } from "drizzle-orm";
-import { env } from "~/env";
-import { encryptToken } from "~/server/crypto";
+import { and, eq } from "drizzle-orm";
 import { logger } from "~/lib/logger";
+import { exchangeSalesforceCode } from "~/lib/oauth/oauth-utils";
+import { encryptToken } from "~/server/crypto";
+import { db } from "~/server/db";
+import { integrationCredential } from "~/server/db/schema";
 import type { OAuthCallbackParams, OAuthCallbackResult } from "./index";
-
-interface SalesforceTokenResponse {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
-  scope: string;
-  token_type: string;
-  instance_url: string;
-  id: string;
-}
-
-/**
- * Exchange Salesforce OAuth authorization code for tokens.
- */
-async function exchangeSalesforceCode(
-  code: string,
-  redirectUri: string
-): Promise<SalesforceTokenResponse> {
-  const params = new URLSearchParams({
-    code,
-    client_id: env.SALESFORCE_OAUTH_CLIENT_ID,
-    client_secret: env.SALESFORCE_OAUTH_CLIENT_SECRET,
-    redirect_uri: redirectUri,
-    grant_type: "authorization_code",
-  });
-
-  // Use login.salesforce.com for token exchange
-  const response = await fetch("https://login.salesforce.com/services/oauth2/token", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: params.toString(),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Salesforce token exchange failed: ${errorText}`);
-  }
-
-  const data: unknown = await response.json();
-  return data as SalesforceTokenResponse;
-}
-
-/**
- * Get user's team information to determine company-level sharing.
- */
-async function getUserTeamInfo(userId: string): Promise<{ teamId: string; isManager: boolean } | null> {
-  const teamInfo = await db
-    .select({
-      teamId: teamMember.teamId,
-      managerId: team.managerId,
-    })
-    .from(teamMember)
-    .innerJoin(team, eq(teamMember.teamId, team.id))
-    .where(eq(teamMember.userId, userId))
-    .limit(1);
-
-  if (teamInfo.length === 0) {
-    return null;
-  }
-
-  const { teamId, managerId } = teamInfo[0]!;
-  return {
-    teamId,
-    isManager: managerId === userId,
-  };
-}
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 
 /**
  * Check if company-level Salesforce integration already exists for the team.
@@ -104,15 +37,15 @@ async function hasCompanySalesforceIntegration(teamId: string): Promise<boolean>
  * Creates company-level integration that can be shared across the team.
  */
 export async function handleSalesforceCallback(
-  params: OAuthCallbackParams
+  params: OAuthCallbackParams & { codeVerifier?: string }
 ): Promise<OAuthCallbackResult> {
-  const { code, userId, redirectUri } = params;
+  const { code, userId, redirectUri, codeVerifier } = params;
 
   try {
     // Get user's team information
     const teamInfo = await getUserTeamInfo(userId);
     if (!teamInfo) {
-      logger.error("User not in any team", { userId });
+      logger.error("User is not part of any team", { userId });
       return {
         success: false,
         redirectUrl: "/onboarding/integrations?error=no_team",
@@ -143,8 +76,18 @@ export async function handleSalesforceCallback(
       };
     }
 
+    // Validate that we have the code verifier for PKCE
+    if (!codeVerifier) {
+      logger.error("Missing code verifier for Salesforce PKCE", { userId });
+      return {
+        success: false,
+        redirectUrl: "/onboarding/integrations?error=missing_code_verifier",
+        error: "Missing PKCE code verifier",
+      };
+    }
+
     // Exchange code for tokens
-    const tokenResponse = await exchangeSalesforceCode(code, redirectUri);
+    const tokenResponse = await exchangeSalesforceCode(code, redirectUri, codeVerifier);
 
     if (!tokenResponse.refresh_token) {
       logger.warn("No refresh token received from Salesforce", { userId, provider: "salesforce" });

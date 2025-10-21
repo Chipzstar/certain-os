@@ -3,7 +3,7 @@
  * Generates OAuth authorization URLs.
  */
 
-import { generateGoogleOAuthUrl, generateSalesforceOAuthUrl } from "~/lib/oauth/oauth-utils";
+import { generateGoogleOAuthUrl, generateSalesforceOAuthUrl, generatePKCE } from "~/lib/oauth/oauth-utils";
 import { env } from "~/env";
 
 export interface OAuthInitiationParams {
@@ -14,6 +14,7 @@ export interface OAuthInitiationParams {
 
 export interface OAuthInitiationResult {
   authUrl: string;
+  codeVerifier?: string; // For PKCE support
 }
 
 /**
@@ -75,14 +76,18 @@ export function initiateCalendarOAuth(
 export function initiateSalesforceOAuth(
   params: OAuthInitiationParams
 ): OAuthInitiationResult {
+  // Generate PKCE parameters for Salesforce
+  const { codeVerifier, codeChallenge } = generatePKCE();
+  
   const authUrl = generateSalesforceOAuthUrl({
     clientId: env.SALESFORCE_OAUTH_CLIENT_ID,
     redirectUri: params.redirectUri,
     scopes: ["api", "refresh_token", "id"],
     state: params.state,
+    codeChallenge,
   });
 
-  return { authUrl };
+  return { authUrl, codeVerifier };
 }
 
 /**

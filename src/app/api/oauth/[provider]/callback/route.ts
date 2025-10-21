@@ -10,12 +10,14 @@ import {
   getProviderHandler,
   isProviderSupported,
 } from "~/lib/oauth/providers";
+import { IntegrationIdSchema } from "~/server/validators/integrations";
 
 const handler = async (
   request: NextRequest,
   { params }: { params: Promise<{ provider: string }> }
 ) => {
-  const { provider } = await params;
+  const { provider: _provider } = await params;
+  const provider = IntegrationIdSchema.parse(_provider);
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const state = searchParams.get("state");
@@ -23,7 +25,7 @@ const handler = async (
 
   // Validate required parameters first to get default redirect
   const defaultRedirect = "/onboarding/integrations";
-  
+
   // Handle OAuth errors from provider
   if (error) {
     logger.error("OAuth provider error:", { error, provider });
@@ -76,9 +78,9 @@ const handler = async (
 
   // Verify user ID matches state
   if (session.user.id !== decodedState.userId) {
-    logger.error("User ID mismatch", { 
-      sessionUser: session.user.id, 
-      stateUser: decodedState.userId 
+    logger.error("User ID mismatch", {
+      sessionUser: session.user.id,
+      stateUser: decodedState.userId
     });
     return NextResponse.redirect(
       new URL(`${redirectDestination}?error=user_mismatch`, request.url)
@@ -112,6 +114,7 @@ const handler = async (
       provider,
       userId: session.user.id,
       redirectUri,
+      codeVerifier: decodedState.codeVerifier, // Pass PKCE code verifier
     });
 
     // Use the redirect destination from state instead of hardcoded result

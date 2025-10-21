@@ -48,19 +48,28 @@ const handler = async (
       );
     }
 
-    // Generate secure state parameter with redirect context
-    const state = generateOAuthState(session.user.id, provider, redirectTo);
     const redirectUri = getOAuthRedirectUri(provider);
 
     // Call the provider-specific initiation handler
     const result = initiationHandler({
       provider,
       redirectUri,
-      state,
+      state: "", // Will be generated with PKCE info
     });
 
+    // Generate secure state parameter with redirect context and PKCE code verifier
+    const state = generateOAuthState(
+      session.user.id, 
+      provider, 
+      redirectTo, 
+      result.codeVerifier
+    );
+
+    // Update the auth URL with the new state if needed
+    const finalAuthUrl = result.authUrl.replace(/state=[^&]*/, `state=${encodeURIComponent(state)}`);
+
     // Redirect to OAuth provider
-    return NextResponse.redirect(result.authUrl);
+    return NextResponse.redirect(finalAuthUrl);
   } catch (error) {
     console.error("OAuth initiation error:", error);
     return NextResponse.redirect(

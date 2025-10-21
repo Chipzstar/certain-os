@@ -11,6 +11,7 @@ export interface OAuthState {
   timestamp: number;
   nonce: string;
   redirectTo?: string; // Where to redirect after successful OAuth
+  codeVerifier?: string; // PKCE code verifier for Salesforce
 }
 
 /**
@@ -20,15 +21,17 @@ export interface OAuthState {
  * @param userId - The current user's ID
  * @param provider - The OAuth provider (e.g., 'google', 'salesforce')
  * @param redirectTo - Optional redirect destination after OAuth success
+ * @param codeVerifier - Optional PKCE code verifier for Salesforce
  * @returns Base64url encoded state string
  */
-export function generateOAuthState(userId: string, provider: string, redirectTo?: string): string {
+export function generateOAuthState(userId: string, provider: string, redirectTo?: string, codeVerifier?: string): string {
   const state: OAuthState = {
     provider,
     userId,
     timestamp: Date.now(),
     nonce: crypto.randomBytes(16).toString("hex"),
     redirectTo,
+    codeVerifier,
   };
 
   // Encode state as base64url JSON
@@ -208,11 +211,13 @@ interface SalesforceTokenResponse {
  * 
  * @param code - Authorization code from OAuth callback
  * @param redirectUri - The redirect URI used in the authorization request
+ * @param codeVerifier - PKCE code verifier
  * @returns Token response
  */
 export async function exchangeSalesforceCode(
   code: string,
-  redirectUri: string
+  redirectUri: string,
+  codeVerifier: string
 ): Promise<SalesforceTokenResponse> {
   const params = new URLSearchParams({
     code,
@@ -220,6 +225,7 @@ export async function exchangeSalesforceCode(
     client_secret: env.SALESFORCE_OAUTH_CLIENT_SECRET,
     redirect_uri: redirectUri,
     grant_type: "authorization_code",
+    code_verifier: codeVerifier,
   });
 
   const response = await fetch("https://login.salesforce.com/services/oauth2/token", {
@@ -273,16 +279,30 @@ export async function refreshSalesforceToken(
 }
 
 /**
- * Generate Salesforce OAuth authorization URL.
+ * Generate PKCE code challenge and verifier.
+ */
+export function generatePKCE(): { codeVerifier: string; codeChallenge: string } {
+  const codeVerifier = crypto.randomBytes(32).toString("base64url");
+  const codeChallenge = crypto
+    .createHash("sha256")
+    .update(codeVerifier)
+    .digest("base64url");
+  
+  return { codeVerifier, codeChallenge };
+}
+
+/**
+ * Generate Salesforce OAuth authorization URL with PKCE support.
  * 
  * @param config - OAuth configuration
- * @returns Authorization URL
+ * @returns Authorization URL and code verifier for token exchange
  */
 export function generateSalesforceOAuthUrl(config: {
   clientId: string;
   redirectUri: string;
   state: string;
   scopes?: string[];
+  codeChallenge?: string;
 }): string {
   const params = new URLSearchParams({
     response_type: "code",
@@ -290,6 +310,8 @@ export function generateSalesforceOAuthUrl(config: {
     redirect_uri: config.redirectUri,
     scope: config.scopes?.join(" ") ?? "api refresh_token id",
     state: config.state,
+    code_challenge_method: "S256",
+    code_challenge: config.codeChallenge!,
   });
 
   return `https://login.salesforce.com/services/oauth2/authorize?${params.toString()}`;
