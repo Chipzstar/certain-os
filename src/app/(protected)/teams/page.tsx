@@ -1,6 +1,6 @@
 import { team } from "~/server/db/schema";
-import { AICopilot } from "../_components/ai-copilot";
-import { TeamsDashboard } from "../_components/dashboards/teams-dashboard";
+import { AICopilot } from "../../_components/ai-copilot";
+import { TeamsDashboard } from "../../_components/dashboards/teams-dashboard";
 import { api, HydrateClient } from "~/trpc/server";
 import { redirect } from "next/navigation";
 import { db } from "~/server/db";

@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { MeetingsDashboard, AICopilot } from "../_components";
+import { CallsDashboard, AICopilot } from "~/app/_components";
 import { api, HydrateClient } from "~/trpc/server";
 import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
 import { team } from "~/server/db/schema";
 import { eq } from "drizzle-orm";
-import { DAY_IN_MS } from "../../lib/constants";
+import { DAY_IN_MS } from "../../../lib/constants";
 
-export default async function MeetingsPage() {
+export default async function CallsPage() {
   // Check if user is a BDM (manager)
   const session = await auth.api.getSession({
     headers: await headers()
@@ -36,17 +36,21 @@ export default async function MeetingsPage() {
   const endDate = new Date();
   const startDate = new Date(endDate.getTime() - 30 * DAY_IN_MS);
 
-  // Fetch meetings data on the server
-  const [meetingsData, meetingStats, teamMembers] = await Promise.all([
-    api.meetings.getMeetings({
+  // Fetch calls data on the server
+  const [callsData, callStats, callInsights, teamMembers] = await Promise.all([
+    api.calls.getCalls({
       startDate,
       endDate,
       limit: 50,
       offset: 0,
     }),
-    api.meetings.getMeetingStats({
+    api.calls.getCallStats({
       startDate,
       endDate,
+    }),
+    api.calls.getCallInsights({
+      limit: 10,
+      offset: 0,
     }),
     api.teams.getTeamMembers(),
   ]);
@@ -54,14 +58,14 @@ export default async function MeetingsPage() {
   return (
     <>
       <HydrateClient>
-        <MeetingsDashboard 
+        <CallsDashboard
+          calls={callsData}
           teamMembers={teamMembers}
-          initialMeetings={meetingsData}
-          initialMeetingStats={meetingStats}
+          initialCallStats={callStats}
+          callInsights={callInsights.insights}
         />
       </HydrateClient>
       <AICopilot />
     </>
   );
 }
-

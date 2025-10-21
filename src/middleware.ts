@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "./lib/auth";
-import { logger } from "./lib/logger";
 
 // Routes that require admin role
 const adminOnlyRoutes = [
@@ -42,6 +41,10 @@ export async function middleware(request: NextRequest) {
   const isInviteSignInPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/sign-in");
   const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage || isInviteSignInPage;
 
+  // Create response with pathname header
+  const response = NextResponse.next();
+  response.headers.set("x-pathname", request.nextUrl.pathname);
+
   // If no session and not on sign-in page or public invite pages, redirect to sign-in
   if (!session && !isAuthPage && !isPublicInvitePage) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
@@ -76,7 +79,7 @@ export async function middleware(request: NextRequest) {
 
     // Allow OAuth routes for all authenticated users (needed for integrations page)
     if (isOAuthRoute) {
-      return NextResponse.next();
+      return response;
     }
 
     // Redirect non-admin users who haven't completed onboarding away from protected routes
@@ -94,7 +97,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {

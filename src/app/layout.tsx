@@ -5,8 +5,6 @@ import { Geist } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { Analytics } from "@vercel/analytics/next";
-import { AppSidebar } from "~/components/app-sidebar";
-import { SidebarProvider } from "~/components/ui/sidebar";
 import { Toaster } from "~/components/ui/sonner";
 import { TRPCReactProvider } from "~/trpc/react";
 
@@ -28,17 +26,13 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
 
+
   return (
     <html lang="en" className={`${geist.variable} antialiased`}>
       <body>
         <TRPCReactProvider>
-          <SidebarProvider defaultOpen={defaultOpen}>
-            <AppSidebar />
-            <main className="flex h-full min-h-screen w-full grow flex-col overflow-x-hidden bg-gray-50">
-              {children}
-              <Analytics />
-            </main>
-          </SidebarProvider>
+          {children}
+          <Analytics />
           <Toaster />
         </TRPCReactProvider>
       </body>
