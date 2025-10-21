@@ -16,6 +16,16 @@ import {
   DialogFooter,
 } from "~/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuCheckboxItem,
@@ -116,15 +126,29 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
-  const [selectedIntegration, setSelectedIntegration] =
-    useState<IntegrationConfig | null>(null);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<
+    | (IntegrationConfig & {
+        status: "connected" | "inactive" | "expired" | "error" | "disconnected";
+        lastSync: string;
+        metrics: string;
+        isConnected: boolean;
+        integrationType: "personal" | "company" | null;
+        isActive: boolean;
+      })
+    | null
+  >(null);
   const [statusFilters, setStatusFilters] = useState({
     connected: true,
+    inactive: true,
+    expired: true,
     error: true,
     disconnected: true,
   });
 
-  // Use mutation for disconnecting (still needs to be client-side)
+  // Mutations
+  const { mutateAsync: toggleIntegrationStatus } =
+    api.integrations.toggleIntegrationStatus.useMutation();
   const { mutateAsync: disconnectIntegration } =
     api.integrations.disconnectIntegration.useMutation();
 
@@ -156,18 +180,33 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
     const isConnected = Boolean(realIntegration);
     const integrationType = realIntegration?.type ?? null;
 
-    let status: "connected" | "error" | "disconnected" = "disconnected";
+    let status: "connected" | "inactive" | "expired" | "error" | "disconnected" = "disconnected";
     let lastSync = "Not connected";
     let metrics = "";
+    let isActive = false;
 
     if (isConnected && realIntegration) {
-      // Check if token is expired to determine error state
+      // Check various status conditions
       const isExpired = realIntegration.tokenExpiresAt && realIntegration.tokenExpiresAt <= new Date();
-      status = isExpired ? "error" : "connected";
+      
+      // Determine status based on priority
+      if (realIntegration.status === "error") {
+        status = "error";
+      } else if (isExpired || realIntegration.status === "expired") {
+        status = "expired";
+      } else if (realIntegration.status === "inactive") {
+        status = "inactive";
+      } else if (realIntegration.status === "active") {
+        status = "connected";
+      } else {
+        status = "disconnected";
+      }
+      
+      isActive = realIntegration.status === "active";
       
       lastSync = realIntegration?.lastSyncedAt
         ? `Last sync: ${new Date(realIntegration.lastSyncedAt).toLocaleString()}`
-        : "Active";
+        : isActive ? "Active" : status === "inactive" ? "Paused" : "Ready";
       metrics = integrationType === "company" ? "Company-wide" : "Personal";
     }
 
@@ -178,6 +217,7 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
       metrics,
       isConnected,
       integrationType,
+      isActive,
     };
   });
 
@@ -217,6 +257,48 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
     setSelectedIntegration(null);
   };
 
+  const handleOpenDisconnect = (
+    integration: (typeof integrationsWithStatus)[0],
+  ) => {
+    setSelectedIntegration(integration);
+    setDisconnectOpen(true);
+  };
+
+  const handleCloseDisconnect = () => {
+    setDisconnectOpen(false);
+    setSelectedIntegration(null);
+  };
+
+  const handleToggle = async (
+    integration: (typeof integrationsWithStatus)[0],
+    checked: boolean,
+  ) => {
+    try {
+      // For company-wide integrations, check if user is a manager
+      if (integration.integrationType === "company" && !integrationsData?.isManager) {
+        toast.error("Only team managers can toggle company-wide integrations");
+        return;
+      }
+
+      await toggleIntegrationStatus({
+        provider: integration.id,
+        active: checked,
+      });
+
+      toast.success(
+        checked
+          ? `${integration.name} has been activated`
+          : `${integration.name} has been paused`,
+      );
+      
+      // Refresh the page to get updated data from server
+      router.refresh();
+    } catch (error) {
+      toast.error(`Failed to update ${integration.name}`);
+      console.error("Toggle error:", error);
+    }
+  };
+
   const handleConnect = async (integration: IntegrationConfig) => {
     try {
       // Special handling for company-wide integrations
@@ -252,17 +334,26 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
     }
   };
 
-  const handleDisconnect = async (integration: IntegrationConfig) => {
+  const handleDisconnect = async () => {
+    if (!selectedIntegration) return;
+
     try {
+      // For company-wide integrations, check if user is a manager
+      if (selectedIntegration.companyWide && !integrationsData?.isManager) {
+        toast.error("Only team managers can disconnect company-wide integrations");
+        return;
+      }
+
       await disconnectIntegration({
-        provider: integration.id,
+        provider: selectedIntegration.id,
       });
 
-      toast.success(`Disconnected from ${integration.name}`);
+      toast.success(`Disconnected from ${selectedIntegration.name}`);
+      handleCloseDisconnect();
       // Refresh the page to get updated data from server
       router.refresh();
     } catch (error) {
-      toast.error(`Failed to disconnect from ${integration.name}`);
+      toast.error(`Failed to disconnect from ${selectedIntegration.name}`);
       console.error("Disconnection error:", error);
     }
   };
@@ -310,6 +401,28 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
               </div>
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
+              checked={statusFilters.inactive}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, inactive: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-amber-500" />
+                <span>Paused</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={statusFilters.expired}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, expired: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-red-500" />
+                <span>Expired</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
               checked={statusFilters.error}
               onCheckedChange={(checked) =>
                 setStatusFilters((prev) => ({ ...prev, error: checked }))
@@ -337,14 +450,15 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
 
       <div className="grid grid-cols-4 gap-6">
         {filteredIntegrations.map((integration) => {
-
           return (
             <CustomCard
               key={integration.id}
               className={
                 integration.status === "error"
                   ? "border-2 border-orange-300"
-                  : ""
+                  : integration.status === "expired"
+                    ? "border-2 border-red-300"
+                    : ""
               }
             >
               <div className="flex flex-col">
@@ -369,39 +483,53 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
                           className={`h-2 w-2 rounded-full ${
                             integration.status === "connected"
                               ? "bg-emerald-500"
-                              : integration.status === "error"
-                                ? "bg-orange-500"
-                                : "bg-gray-400"
+                              : integration.status === "inactive"
+                                ? "bg-amber-500"
+                                : integration.status === "expired"
+                                  ? "bg-red-500"
+                                  : integration.status === "error"
+                                    ? "bg-orange-500"
+                                    : "bg-gray-400"
                           }`}
                         />
                         <span
                           className={`text-xs font-medium ${
                             integration.status === "connected"
                               ? "text-emerald-600"
-                              : integration.status === "error"
-                                ? "text-orange-600"
-                                : "text-gray-600"
+                              : integration.status === "inactive"
+                                ? "text-amber-600"
+                                : integration.status === "expired"
+                                  ? "text-red-600"
+                                  : integration.status === "error"
+                                    ? "text-orange-600"
+                                    : "text-gray-600"
                           }`}
                         >
                           {integration.status === "connected"
                             ? "Connected"
-                            : integration.status === "error"
-                              ? "Connection Issue"
-                              : "Not Connected"}
+                            : integration.status === "inactive"
+                              ? "Paused"
+                              : integration.status === "expired"
+                                ? "Expired"
+                                : integration.status === "error"
+                                  ? "Connection Issue"
+                                  : "Not Connected"}
                         </span>
                       </div>
                     </div>
                   </div>
                   <Switch
-                    checked={integration.status === "connected"}
+                    checked={integration.isActive}
                     onCheckedChange={(checked) => {
-                      if (checked) {
+                      if (!integration.isConnected) {
+                        // If not connected at all, open connect dialog
                         handleOpenConnect(integration);
                       } else {
-                        void handleDisconnect(integration);
+                        // If connected, toggle active/inactive
+                        void handleToggle(integration, checked);
                       }
                     }}
-                    disabled={integration.status === "error"}
+                    disabled={integration.status === "error" || integration.status === "expired"}
                   />
                 </div>
 
@@ -419,7 +547,7 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
                   )}
                 </div>
 
-                {integration.status === "error" ? (
+                {integration.status === "error" || integration.status === "expired" ? (
                   <Button
                     className="w-full bg-indigo-600 hover:bg-indigo-700"
                     onClick={() => handleOpenConnect(integration)}
@@ -616,14 +744,94 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
             </div>
           )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCloseSettings}>
-              Cancel
+          <DialogFooter className="flex-col gap-y-4 gap-x-6 sm:flex-col">
+            <div className="flex w-full gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={handleCloseSettings}
+              >
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={handleCloseSettings}>
+                Save Changes
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              className="w-full border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
+              onClick={() => {
+                if (selectedIntegration) {
+                  handleCloseSettings();
+                  handleOpenDisconnect(selectedIntegration);
+                }
+              }}
+            >
+              Disconnect Integration
             </Button>
-            <Button onClick={handleCloseSettings}>Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Disconnect Confirmation Dialog */}
+      <AlertDialog open={disconnectOpen} onOpenChange={setDisconnectOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Disconnect {selectedIntegration?.name}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              {selectedIntegration?.integrationType === "company" ? (
+                <>
+                  <p className="font-semibold text-red-600">
+                    ⚠️ This is a company-wide integration
+                  </p>
+                  <p>
+                    Disconnecting this integration will affect your entire team.
+                    All team members will lose access to {selectedIntegration?.name}{" "}
+                    data and functionality.
+                  </p>
+                  <p>
+                    This action will:
+                  </p>
+                  <ul className="list-inside list-disc space-y-1 text-sm">
+                    <li>Stop all data syncing for your team</li>
+                    <li>Remove access to {selectedIntegration?.name} features</li>
+                    <li>Require re-authentication to reconnect</li>
+                  </ul>
+                  <p className="font-medium">
+                    Are you sure you want to proceed?
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    This will permanently disconnect your {selectedIntegration?.name}{" "}
+                    integration. You&apos;ll need to reconnect and re-authenticate to
+                    use it again.
+                  </p>
+                  <p className="text-sm">
+                    Your data will not be deleted, but syncing will stop immediately.
+                  </p>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCloseDisconnect}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleDisconnect()}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {selectedIntegration?.integrationType === "company"
+                ? "Yes, Disconnect for Team"
+                : "Disconnect"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

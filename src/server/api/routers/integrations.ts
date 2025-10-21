@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { logger } from "~/lib/logger";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { db } from "~/server/db";
@@ -25,7 +24,6 @@ export const integrationsRouter = createTRPCRouter({
       .where(
         and(
           eq(integrationCredential.userId, userId),
-          eq(integrationCredential.status, "active"),
           eq(integrationCredential.scope, "user")
         )
       );
@@ -44,8 +42,7 @@ export const integrationsRouter = createTRPCRouter({
       .where(
         and(
           eq(integrationCredential.teamId, teamId),
-          eq(integrationCredential.scope, "company"),
-          eq(integrationCredential.status, "active")
+          eq(integrationCredential.scope, "company")
         )
       ) : [];
 
@@ -164,21 +161,19 @@ export const integrationsRouter = createTRPCRouter({
       };
     }),
 
-  // Disconnect an integration
-  disconnectIntegration: protectedProcedure
+  // Toggle integration active/inactive status
+  toggleIntegrationStatus: protectedProcedure
     .input(z.object({
-      provider: IntegrationIdSchema
+      provider: IntegrationIdSchema,
+      active: z.boolean()
     }))
     .mutation(async ({ ctx, input }) => {
-      const userId = ctx.user.id;
-
-      // Only allow disconnecting personal integrations
-      const result = await db
-        .update(integrationCredential)
-        .set({
-          status: "revoked",
-          updatedAt: new Date()
-        })
+      const { user: { id: userId }, teamId, isManager } = ctx;
+      
+      // First check if this is a personal or company integration
+      const [personalIntegration] = await db
+        .select()
+        .from(integrationCredential)
         .where(
           and(
             eq(integrationCredential.userId, userId),
@@ -186,13 +181,127 @@ export const integrationsRouter = createTRPCRouter({
             eq(integrationCredential.scope, "user")
           )
         )
-        .returning({ id: integrationCredential.id });
+        .limit(1);
 
-      if (result.length === 0) {
-        throw new Error("Integration not found or not disconnectable");
+      if (personalIntegration) {
+        // Toggle personal integration
+        const result = await db
+          .update(integrationCredential)
+          .set({
+            status: input.active ? "active" : "inactive",
+            updatedAt: new Date()
+          })
+          .where(eq(integrationCredential.id, personalIntegration.id))
+          .returning({ id: integrationCredential.id });
+
+        return { success: true, id: result[0]!.id, type: "personal" };
       }
 
-      return { success: true, disconnectedId: result[0]!.id };
+      // Check for company integration
+      if (teamId) {
+        const [companyIntegration] = await db
+          .select()
+          .from(integrationCredential)
+          .where(
+            and(
+              eq(integrationCredential.teamId, teamId),
+              eq(integrationCredential.provider, input.provider),
+              eq(integrationCredential.scope, "company")
+            )
+          )
+          .limit(1);
+
+        if (companyIntegration) {
+          // Only managers can toggle company integrations
+          if (!isManager) {
+            throw new Error("Only team managers can toggle company-wide integrations");
+          }
+
+          const result = await db
+            .update(integrationCredential)
+            .set({
+              status: input.active ? "active" : "inactive",
+              updatedAt: new Date()
+            })
+            .where(eq(integrationCredential.id, companyIntegration.id))
+            .returning({ id: integrationCredential.id });
+
+          return { success: true, id: result[0]!.id, type: "company" };
+        }
+      }
+
+      throw new Error("Integration not found");
+    }),
+
+  // Disconnect an integration (permanently remove)
+  disconnectIntegration: protectedProcedure
+    .input(z.object({
+      provider: IntegrationIdSchema
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { user: { id: userId }, teamId, isManager } = ctx;
+      
+      // First check if this is a personal integration
+      const [personalIntegration] = await db
+        .select()
+        .from(integrationCredential)
+        .where(
+          and(
+            eq(integrationCredential.userId, userId),
+            eq(integrationCredential.provider, input.provider),
+            eq(integrationCredential.scope, "user")
+          )
+        )
+        .limit(1);
+
+      if (personalIntegration) {
+        // Disconnect personal integration
+        const result = await db
+          .update(integrationCredential)
+          .set({
+            status: "revoked",
+            updatedAt: new Date()
+          })
+          .where(eq(integrationCredential.id, personalIntegration.id))
+          .returning({ id: integrationCredential.id });
+
+        return { success: true, disconnectedId: result[0]!.id, type: "personal" };
+      }
+
+      // Check for company integration
+      if (teamId) {
+        const [companyIntegration] = await db
+          .select()
+          .from(integrationCredential)
+          .where(
+            and(
+              eq(integrationCredential.teamId, teamId),
+              eq(integrationCredential.provider, input.provider),
+              eq(integrationCredential.scope, "company")
+            )
+          )
+          .limit(1);
+
+        if (companyIntegration) {
+          // Only managers can disconnect company integrations
+          if (!isManager) {
+            throw new Error("Only team managers can disconnect company-wide integrations");
+          }
+
+          const result = await db
+            .update(integrationCredential)
+            .set({
+              status: "revoked",
+              updatedAt: new Date()
+            })
+            .where(eq(integrationCredential.id, companyIntegration.id))
+            .returning({ id: integrationCredential.id });
+
+          return { success: true, disconnectedId: result[0]!.id, type: "company" };
+        }
+      }
+
+      throw new Error("Integration not found or not disconnectable");
     }),
 
   // Check if user can connect a specific integration

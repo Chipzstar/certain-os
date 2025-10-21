@@ -130,7 +130,7 @@ export const integrationCredential = createTable("integration_credential", {
   scopes: text("scopes"), // JSON array of granted scopes
   
   // Status and metadata
-  status: text("status", { enum: ["active", "expired", "revoked", "error"] }).notNull().default("active"),
+  status: text("status", { enum: ["active", "inactive", "expired", "revoked", "error"] }).notNull().default("active"),
   lastSyncedAt: timestamp("lastSyncedAt"),
   lastRefreshed: timestamp("lastRefreshed"),
   metadata: text("metadata"), // JSON: provider-specific data (instance URL, workspace ID, etc.)

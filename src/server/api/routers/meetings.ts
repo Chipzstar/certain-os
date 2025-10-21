@@ -31,7 +31,7 @@ export const meetingsRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
-      const { bdrId, status, meetingType, startDate, endDate, limit, offset } = input;
+      const { bdrId, status, meetingType, endDate, limit, offset } = input;
 
       // Build where conditions
       const conditions = [];
