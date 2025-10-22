@@ -24,7 +24,7 @@ export const env = createEnv({
     SLACK_OAUTH_CLIENT_ID: z.string(),
     SLACK_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
-    TRUSTED_ORIGINS: z.string().transform((val) => val.split(",")).optional(),
+    TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
   /**

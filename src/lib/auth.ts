@@ -11,6 +11,7 @@ import { logger } from "./logger";
 import { nextCookies } from "better-auth/next-js";
 
 const resend = new Resend(env.RESEND_API_KEY);
+const trustedOrigins = [...env.TRUSTED_ORIGINS, env.BETTER_AUTH_URL];
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -69,7 +70,7 @@ export const auth = betterAuth({
     },
   },
   socialProviders: {},
-  trustedOrigins: [env.BETTER_AUTH_URL, "https://present-shepherd-shining.ngrok-free.app"],
+  trustedOrigins,
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   plugins: [

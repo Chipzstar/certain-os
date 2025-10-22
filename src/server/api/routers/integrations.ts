@@ -83,6 +83,8 @@ export const integrationsRouter = createTRPCRouter({
         scope: "company",
         status: "active",
         type: "company",
+        tokenExpiresAt: null,
+        lastSyncedAt: null,
         connected: true,
       });
     }
@@ -95,6 +97,8 @@ export const integrationsRouter = createTRPCRouter({
         status: "active",
         type: "company",
         connected: true,
+        tokenExpiresAt: null,
+        lastSyncedAt: null,
       });
     }
 
