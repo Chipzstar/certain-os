@@ -21,58 +21,107 @@ interface KPIData {
   };
 }
 
-const kpiData: KPIData[] = [
-  {
-    title: "Call-to-Connection Rate",
-    value: "24%",
-    change: "-3%",
-    changeType: "negative",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
-      formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
-      whyItMatters: "A low connection rate may indicate poor contact data quality, wrong timing, or ineffective calling strategies. Improving this metric directly increases your opportunity to engage prospects.",
-    },
-  },
-  {
-    title: "Call-to-Meeting Rate",
-    value: "18%",
-    change: "+7%",
-    changeType: "positive",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
-      formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
-      whyItMatters: "This metric reflects the effectiveness of your call script, value proposition, and qualification process. Higher rates indicate better sales techniques and stronger messaging.",
-    },
-  },
-  {
-    title: "Cold Call Quality",
-    value: "67%",
-    change: "-3%",
-    changeType: "negative",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
-      formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
-      whyItMatters: "High-quality calls lead to better conversion rates and stronger pipeline. This score helps identify coaching opportunities and best practices to replicate across the team.",
-    },
-  },
-  {
-    title: "Follow-up Effectiveness",
-    value: "84%",
-    change: "+8%",
-    changeType: "positive",
-    subtitle: "vs last 30 days",
-    calculation: {
-      definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
-      formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
-      whyItMatters: "Strong follow-up effectiveness indicates good call notes, timely action, and relevant messaging. This metric helps ensure no opportunities are lost due to poor follow-through.",
-    },
-  },
-];
+interface CallsKPISectionProps {
+  callStats: {
+    totalCalls: number;
+    inbound: number;
+    outbound: number;
+    connected: number;
+    voicemail: number;
+    noAnswer: number;
+    avgDuration: number;
+    connectRate: number;
+    byOutcome: Record<string, number>;
+    byPurpose: Record<string, number>;
+    bySentiment: Record<string, number>;
+    avgTalkTime: number;
+    avgListenTime: number;
+    talkToListenRatio: number;
+    callToMeetingRate: number;
+    qualityScore: number;
+    followUpEffectiveness: number;
+    changes?: {
+      connectRate: { value: number; isPositive: boolean };
+      callToMeetingRate: { value: number; isPositive: boolean };
+      qualityScore: { value: number; isPositive: boolean };
+      followUpEffectiveness: { value: number; isPositive: boolean };
+    };
+  };
+  isLoading?: boolean;
+}
 
-export function RepPerformanceKPISection() {
+export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectionProps) {
+  // Use metrics from API (already calculated in the router)
+  const callToMeetingRate = Math.round(callStats.callToMeetingRate);
+  const qualityScore = Math.round(callStats.qualityScore);
+  const followUpEffectiveness = Math.round(callStats.followUpEffectiveness);
+
+  // Helper to format change percentage
+  const formatChange = (change?: { value: number; isPositive: boolean }) => {
+    if (!change) return null;
+    return {
+      value: `${change.value.toFixed(1)}%`,
+      type: change.isPositive ? "positive" as const : "negative" as const,
+    };
+  };
+
+  // Get changes from API or use defaults
+  const connectRateChange = formatChange(callStats.changes?.connectRate);
+  const callToMeetingRateChange = formatChange(callStats.changes?.callToMeetingRate);
+  const qualityScoreChange = formatChange(callStats.changes?.qualityScore);
+  const followUpEffectivenessChange = formatChange(callStats.changes?.followUpEffectiveness);
+
+  const kpiData: KPIData[] = [
+    {
+      title: "Call-to-Connection Rate",
+      value: `${callStats.connectRate}%`,
+      change: connectRateChange?.value ?? "0.0%",
+      changeType: connectRateChange?.type ?? "positive",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
+        formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
+        whyItMatters: "A low connection rate may indicate poor contact data quality, wrong timing, or ineffective calling strategies. Improving this metric directly increases your opportunity to engage prospects.",
+      },
+    },
+    {
+      title: "Call-to-Meeting Rate",
+      value: `${callToMeetingRate}%`,
+      change: callToMeetingRateChange?.value ?? "0.0%",
+      changeType: callToMeetingRateChange?.type ?? "positive",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
+        formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
+        whyItMatters: "This metric reflects the effectiveness of your call script, value proposition, and qualification process. Higher rates indicate better sales techniques and stronger messaging.",
+      },
+    },
+    {
+      title: "Cold Call Quality",
+      value: `${qualityScore}%`,
+      change: qualityScoreChange?.value ?? "0.0%",
+      changeType: qualityScoreChange?.type ?? "positive",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
+        formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
+        whyItMatters: "High-quality calls lead to better conversion rates and stronger pipeline. This score helps identify coaching opportunities and best practices to replicate across the team.",
+      },
+    },
+    {
+      title: "Follow-up Effectiveness",
+      value: `${followUpEffectiveness}%`,
+      change: followUpEffectivenessChange?.value ?? "0.0%",
+      changeType: followUpEffectivenessChange?.type ?? "positive",
+      subtitle: "vs last 30 days",
+      calculation: {
+        definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
+        formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
+        whyItMatters: "Strong follow-up effectiveness indicates good call notes, timely action, and relevant messaging. This metric helps ensure no opportunities are lost due to poor follow-through.",
+      },
+    },
+  ];
+
   return (
     <section className="mb-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -107,17 +156,25 @@ export function RepPerformanceKPISection() {
               </HoverCard>
             </div>
             <div className="mb-1 flex items-end justify-between">
-              <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              <div className={`flex items-center text-sm font-semibold ${
-                kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-              }`}>
-                {kpi.changeType === "positive" ? (
-                  <RiArrowUpLine className="mr-1 h-3 w-3" />
-                ) : (
-                  <RiArrowDownLine className="mr-1 h-3 w-3" />
-                )}
-                <span>{kpi.change.replace(/^[+-]/, "")}</span>
-              </div>
+              {isLoading ? (
+                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
+              )}
+              {isLoading ? (
+                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
+              ) : (
+                <div className={`flex items-center text-sm font-semibold ${
+                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                }`}>
+                  {kpi.changeType === "positive" ? (
+                    <RiArrowUpLine className="mr-1 h-3 w-3" />
+                  ) : (
+                    <RiArrowDownLine className="mr-1 h-3 w-3" />
+                  )}
+                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                </div>
+              )}
             </div>
             <div className="text-xs text-gray-400">{kpi.subtitle}</div>
           </CustomCard>

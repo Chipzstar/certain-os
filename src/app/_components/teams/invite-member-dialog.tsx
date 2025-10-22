@@ -20,22 +20,43 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { api } from "~/trpc/react";
+import { toast } from "sonner";
 
 interface InviteMemberDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onInvite?: (email: string, role: string) => Promise<void>;
+  onInviteSuccess?: () => void;
 }
 
 export function InviteMemberDialog({
   open,
   onOpenChange,
-  onInvite,
+  onInviteSuccess,
 }: InviteMemberDialogProps) {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("BDR");
-  const [isLoading, setIsLoading] = useState(false);
+  const [role, setRole] = useState("bdr");
   const [error, setError] = useState("");
+
+  const createInviteMutation = api.invites.createInvite.useMutation({
+    onSuccess: (data) => {
+      toast.success("Invite sent successfully!", {
+        description: `An invitation has been sent to ${data.email}`,
+      });
+      // Reset form and close dialog
+      setEmail("");
+      setRole("bdr");
+      setError("");
+      onOpenChange(false);
+      onInviteSuccess?.();
+    },
+    onError: (error) => {
+      setError(error.message);
+      toast.error("Failed to send invite", {
+        description: error.message,
+      });
+    },
+  });
 
   async function handleInvite() {
     setError("");
@@ -46,20 +67,10 @@ export function InviteMemberDialog({
       return;
     }
 
-    setIsLoading(true);
-    try {
-      if (onInvite) {
-        await onInvite(email, role);
-      }
-      // Reset form and close dialog
-      setEmail("");
-      setRole("BDR");
-      onOpenChange(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send invite");
-    } finally {
-      setIsLoading(false);
-    }
+    createInviteMutation.mutate({
+      email,
+      role: role as "bdr" | "sdr",
+    });
   }
 
   return (
@@ -85,19 +96,19 @@ export function InviteMemberDialog({
               placeholder="bdr@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoading}
+              disabled={createInviteMutation.isPending}
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>
-            <Select value={role} onValueChange={setRole} disabled={isLoading}>
+            <Select value={role} onValueChange={setRole} disabled={createInviteMutation.isPending}>
               <SelectTrigger id="role">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="BDR">BDR (Business Development Rep)</SelectItem>
-                <SelectItem value="SDR">SDR (Sales Development Rep)</SelectItem>
+                <SelectItem value="bdr">BDR (Business Development Rep)</SelectItem>
+                <SelectItem value="sdr">SDR (Sales Development Rep)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -127,12 +138,12 @@ export function InviteMemberDialog({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={isLoading}
+            disabled={createInviteMutation.isPending}
           >
             Cancel
           </Button>
-          <Button onClick={handleInvite} disabled={isLoading}>
-            {isLoading ? "Sending..." : "Send Invite"}
+          <Button onClick={handleInvite} disabled={createInviteMutation.isPending}>
+            {createInviteMutation.isPending ? "Sending..." : "Send Invite"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -15,6 +15,16 @@ export const env = createEnv({
     BETTER_AUTH_URL: z.string().url(),
     BETTER_AUTH_SECRET: z.string(),
     PYTHON_BACKEND_URL: z.string().url(),
+    RESEND_API_KEY: z.string(),
+    GCP_SERVICE_ACCOUNT_KEY: z.string().transform((val) => JSON.parse(val)),
+    GOOGLE_OAUTH_CLIENT_ID: z.string(),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.string(),
+    SALESFORCE_OAUTH_CLIENT_ID: z.string(),
+    SALESFORCE_OAUTH_CLIENT_SECRET: z.string(),
+    SLACK_OAUTH_CLIENT_ID: z.string(),
+    SLACK_OAUTH_CLIENT_SECRET: z.string(),
+    OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
+    TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
   /**
@@ -38,6 +48,16 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     PYTHON_BACKEND_URL: process.env.PYTHON_BACKEND_URL,
     NEXT_PUBLIC_BETTER_AUTH_URL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    GCP_SERVICE_ACCOUNT_KEY: process.env.GCP_SERVICE_ACCOUNT_KEY,
+    GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_OAUTH_CLIENT_SECRET: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+    SALESFORCE_OAUTH_CLIENT_ID: process.env.SALESFORCE_OAUTH_CLIENT_ID,
+    SALESFORCE_OAUTH_CLIENT_SECRET: process.env.SALESFORCE_OAUTH_CLIENT_SECRET,
+    SLACK_OAUTH_CLIENT_ID: process.env.SLACK_OAUTH_CLIENT_ID,
+    SLACK_OAUTH_CLIENT_SECRET: process.env.SLACK_OAUTH_CLIENT_SECRET,
+    OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
+    TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

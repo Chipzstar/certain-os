@@ -24,6 +24,142 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { api } from "~/trpc/react";
+import { type RouterOutputs } from "~/trpc/react";
+
+type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
+
+interface DiscoveryMeetingFeedbackSectionProps {
+  initialMeetings: DatabaseMeeting[];
+}
+
+// Helper function to transform completed discovery meetings to feedback format
+function transformCompletedMeeting(dbMeeting: DatabaseMeeting): Feedback {
+  const now = new Date();
+  const meetingTime = new Date(dbMeeting.startTime);
+  const daysDiff = Math.floor((now.getTime() - meetingTime.getTime()) / (1000 * 60 * 60 * 24));
+  
+  // Format time display
+  let timeDisplay = "Today";
+  if (daysDiff === 1) timeDisplay = "Yesterday";
+  else if (daysDiff === 2) timeDisplay = "2 days ago";
+  else if (daysDiff === 3) timeDisplay = "3 days ago";
+  else if (daysDiff > 3) timeDisplay = `${daysDiff} days ago`;
+
+  // Extract account name from title
+  const accountMatch = /with (.+)/i.exec(dbMeeting.title);
+  const company = accountMatch ? accountMatch[1] : "Unknown Account";
+
+  // Calculate duration (assuming 1 hour for now)
+  const duration = "45 min";
+
+  // Generate feedback based on sentiment and AI action items
+  let feedback = "Meeting completed successfully";
+  if (dbMeeting.sentiment === "positive") {
+    feedback = "Strong qualification & clear next steps";
+  } else if (dbMeeting.sentiment === "neutral") {
+    feedback = "Good rapport, needs better discovery";
+  } else if (dbMeeting.sentiment === "negative") {
+    feedback = "Missed key qualification questions";
+  }
+
+  // Determine priority based on sentiment
+  let priority: "best-practice" | "high-priority" | "needs-work" = "needs-work";
+  if (dbMeeting.sentiment === "positive") priority = "best-practice";
+  else if (dbMeeting.sentiment === "neutral") priority = "needs-work";
+
+  // Generate score based on sentiment
+  let score = 7.0;
+  if (dbMeeting.sentiment === "positive") score = 8.5;
+  else if (dbMeeting.sentiment === "neutral") score = 7.1;
+  else if (dbMeeting.sentiment === "negative") score = 6.2;
+
+  // Generate metrics (mock data since we don't have this in the database yet)
+  const metrics = {
+    talkTime: dbMeeting.sentiment === "positive" ? "42%" : dbMeeting.sentiment === "neutral" ? "55%" : "68%",
+    questions: dbMeeting.sentiment === "positive" ? 12 : dbMeeting.sentiment === "neutral" ? 7 : 4,
+    interruptions: dbMeeting.sentiment === "positive" ? 2 : dbMeeting.sentiment === "neutral" ? 5 : 8,
+    sentiment: dbMeeting.sentiment ? dbMeeting.sentiment.charAt(0).toUpperCase() + dbMeeting.sentiment.slice(1) : "Neutral",
+  };
+
+  // Generate feedback details based on sentiment
+  const whatWentWell = dbMeeting.sentiment === "positive" 
+    ? [
+        "Excellent rapport building with prospect",
+        "Asked comprehensive discovery questions",
+        "Clear next steps and timeline established",
+        "Budget qualification handled professionally",
+      ]
+    : dbMeeting.sentiment === "neutral"
+    ? [
+        "Strong rapport and connection established",
+        "Good listening during pain point discussion",
+        "Effective use of storytelling",
+      ]
+    : [
+        "Good rapport building with prospect",
+        "Product demo was relevant and engaging",
+        "Prospect showed high engagement",
+      ];
+
+  const areasForImprovement = dbMeeting.sentiment === "positive"
+    ? [
+        "Could have explored pain points deeper",
+        "Missed opportunity to discuss competition",
+      ]
+    : dbMeeting.sentiment === "neutral"
+    ? [
+        "Discovery questions lacked depth",
+        "Failed to uncover decision-making process",
+        "Timeline was not clearly established",
+      ]
+    : [
+        "Talked 68% of the time (too high)",
+        "Only asked 4 discovery questions",
+        "No budget or timeline discussion",
+      ];
+
+  const coachingSuggestions = dbMeeting.sentiment === "positive"
+    ? [
+        "Continue using open-ended questions",
+        "Maintain current talk-listen ratio",
+        "Keep establishing clear next steps",
+      ]
+    : dbMeeting.sentiment === "neutral"
+    ? [
+        "Use BANT framework for qualification",
+        "Ask follow-up questions to go deeper",
+        "Always establish clear timeline commitments",
+        "Document decision criteria and stakeholders",
+      ]
+    : [
+        "Practice active listening techniques",
+        "Use discovery question framework",
+        "Always qualify budget and timeline",
+        "End calls with clear next steps",
+      ];
+
+  return {
+    rep: {
+      name: dbMeeting.bdr?.name ?? "Unknown Rep",
+      avatar: dbMeeting.bdr?.image ?? 'https://ui-avatars.com/api/?name=' + dbMeeting.bdr?.name,
+    },
+    company,
+    meetingType: dbMeeting.meetingType ? dbMeeting.meetingType.charAt(0).toUpperCase() + dbMeeting.meetingType.slice(1) : "Discovery",
+    time: timeDisplay,
+    duration,
+    feedback,
+    priority,
+    details: {
+      score,
+      scoreLabel: priority === "best-practice" ? "Best Practice" : priority === "needs-work" ? "Needs Work" : "High Priority",
+      metrics,
+      whatWentWell,
+      areasForImprovement,
+      coachingSuggestions,
+    },
+  };
+}
 
 interface FeedbackDetail {
   score: number;
@@ -44,7 +180,7 @@ interface Feedback {
     name: string;
     avatar: string;
   };
-  company: string;
+  company: string | undefined;
   meetingType: string;
   time: string;
   duration: string;
@@ -53,131 +189,31 @@ interface Feedback {
   details: FeedbackDetail;
 }
 
-const feedbackData: Feedback[] = [
-  {
-    rep: {
-      name: "Sarah Johnson",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg",
-    },
-    company: "Acme Corp",
-    meetingType: "Discovery",
-    time: "Yesterday",
-    duration: "45 min",
-    feedback: "Strong qualification & clear next steps",
-    priority: "best-practice",
-    details: {
-      score: 8.5,
-      scoreLabel: "Best Practice",
-      metrics: {
-        talkTime: "42%",
-        questions: 12,
-        interruptions: 2,
-        sentiment: "Positive",
-      },
-      whatWentWell: [
-        "Excellent rapport building with prospect",
-        "Asked comprehensive discovery questions",
-        "Clear next steps and timeline established",
-        "Budget qualification handled professionally",
-      ],
-      areasForImprovement: [
-        "Could have explored pain points deeper",
-        "Missed opportunity to discuss competition",
-      ],
-      coachingSuggestions: [
-        "Continue using open-ended questions",
-        "Maintain current talk-listen ratio",
-        "Keep establishing clear next steps",
-      ],
-    },
-  },
-  {
-    rep: {
-      name: "Mike Chen",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg",
-    },
-    company: "TechFlow Inc",
-    meetingType: "Discovery",
-    time: "2 days ago",
-    duration: "32 min",
-    feedback: "Missed key qualification questions",
-    priority: "needs-work",
-    details: {
-      score: 6.2,
-      scoreLabel: "Needs Work",
-      metrics: {
-        talkTime: "68%",
-        questions: 4,
-        interruptions: 8,
-        sentiment: "Neutral",
-      },
-      whatWentWell: [
-        "Good rapport building with prospect",
-        "Product demo was relevant and engaging",
-        "Prospect showed high engagement",
-      ],
-      areasForImprovement: [
-        "Talked 68% of the time (too high)",
-        "Only asked 4 discovery questions",
-        "No budget or timeline discussion",
-      ],
-      coachingSuggestions: [
-        "Practice active listening techniques",
-        "Use discovery question framework",
-        "Always qualify budget and timeline",
-        "End calls with clear next steps",
-      ],
-    },
-  },
-  {
-    rep: {
-      name: "Alex Rivera",
-      avatar:
-        "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg",
-    },
-    company: "DataCore Systems",
-    meetingType: "Discovery",
-    time: "3 days ago",
-    duration: "38 min",
-    feedback: "Good rapport, needs better discovery",
-    priority: "needs-work",
-    details: {
-      score: 7.1,
-      scoreLabel: "Needs Work",
-      metrics: {
-        talkTime: "55%",
-        questions: 7,
-        interruptions: 5,
-        sentiment: "Positive",
-      },
-      whatWentWell: [
-        "Strong rapport and connection established",
-        "Good listening during pain point discussion",
-        "Effective use of storytelling",
-      ],
-      areasForImprovement: [
-        "Discovery questions lacked depth",
-        "Failed to uncover decision-making process",
-        "Timeline was not clearly established",
-      ],
-      coachingSuggestions: [
-        "Use BANT framework for qualification",
-        "Ask follow-up questions to go deeper",
-        "Always establish clear timeline commitments",
-        "Document decision criteria and stakeholders",
-      ],
-    },
-  },
-];
 
-export function DiscoveryMeetingFeedbackSection() {
+export function DiscoveryMeetingFeedbackSection({ initialMeetings }: DiscoveryMeetingFeedbackSectionProps) {
   const [selectedPeriod, setSelectedPeriod] = useState("last-7-days");
   const [selectedFeedback, setSelectedFeedback] = useState<Feedback | null>(
     null,
   );
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+
+  const { data: meetings } = api.meetings.getMeetings.useQuery(
+    {
+      status: "completed",
+      meetingType: "discovery",
+      limit: 5,
+      offset: 0,
+    },
+    {
+      initialData: initialMeetings,
+    }
+  );
+
+  // Transform completed discovery meetings to feedback format
+  const feedbackData = meetings
+    .filter(m => m.status === "completed" && m.meetingType === "discovery")
+    .slice(0, 5) // Show max 5 recent feedback items
+    .map(transformCompletedMeeting);
 
   // Build context for the AI workflow dialog based on selected feedback
   const workflowContext: WorkflowContext | undefined = selectedFeedback ? {
@@ -237,51 +273,57 @@ export function DiscoveryMeetingFeedbackSection() {
               Recent Feedback
             </h3>
             <div className="space-y-4">
-              {feedbackData.map((feedback, index) => (
-                <div
-                  key={index}
-                  className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
-                    selectedFeedback === feedback
-                      ? "border-indigo-500 bg-indigo-50/50"
-                      : "border-gray-200"
-                  }`}
-                  onClick={() => setSelectedFeedback(feedback)}
-                >
-                  <div className="mb-3 flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={feedback.rep.avatar}
-                        alt={feedback.rep.name}
-                        className="h-10 w-10 rounded-full"
-                      />
-                      <div>
-                        <div className="font-semibold text-gray-900">
-                          {feedback.rep.name}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {feedback.company} • {feedback.meetingType}
+              {feedbackData.length > 0 ? (
+                feedbackData.map((feedback, index) => (
+                  <div
+                    key={index}
+                    className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
+                      selectedFeedback === feedback
+                        ? "border-indigo-500 bg-indigo-50/50"
+                        : "border-gray-200"
+                    }`}
+                    onClick={() => setSelectedFeedback(feedback)}
+                  >
+                    <div className="mb-3 flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={feedback.rep.avatar}
+                          alt={feedback.rep.name}
+                          className="h-10 w-10 rounded-full"
+                        />
+                        <div>
+                          <div className="font-semibold text-gray-900">
+                            {feedback.rep.name}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {feedback.company} • {feedback.meetingType}
+                          </div>
                         </div>
                       </div>
+                      <Badge
+                        variant={
+                          feedback.priority === "best-practice"
+                            ? "success"
+                            : "error"
+                        }
+                      >
+                        {feedback.priority === "best-practice"
+                          ? "Best Practice"
+                          : "High Priority"}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={
-                        feedback.priority === "best-practice"
-                          ? "success"
-                          : "error"
-                      }
-                    >
-                      {feedback.priority === "best-practice"
-                        ? "Best Practice"
-                        : "High Priority"}
-                    </Badge>
+                    <div className="mb-2 text-xs text-gray-500">
+                      {feedback.time} • {feedback.duration}
+                    </div>
+                    <p className="text-sm text-gray-700">{feedback.feedback}</p>
                   </div>
-                  <div className="mb-2 text-xs text-gray-500">
-                    {feedback.time} • {feedback.duration}
-                  </div>
-                  <p className="text-sm text-gray-700">{feedback.feedback}</p>
+                ))
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No discovery meeting feedback available
                 </div>
-              ))}
+              )}
             </div>
           </div>
 

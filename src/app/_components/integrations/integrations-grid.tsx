@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RiSearchLine, RiFilterLine } from "@remixicon/react";
 import { CustomCard } from "~/components/CustomCard";
 import { Button } from "~/components/ui/button";
@@ -15,6 +16,16 @@ import {
   DialogFooter,
 } from "~/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuCheckboxItem,
@@ -22,126 +33,248 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import { api, type RouterOutputs } from "~/trpc/react";
+import { toast } from "sonner";
+import { ExternalLink, Loader2 } from "lucide-react";
+import Image from "next/image";
+import type { IntegrationConfig } from "./types";
 
-interface Integration {
-  id: string;
-  name: string;
-  icon: string;
-  iconBg: string;
-  status: "connected" | "error" | "disconnected";
-  description: string;
-  lastSync: string;
-  metrics: string;
-  errorMessage?: string;
+interface IntegrationsGridProps {
+  _integrationsData: RouterOutputs['integrations']['getIntegrations'];
 }
 
-const integrations: Integration[] = [
+const integrationsConfig: IntegrationConfig[] = [
   {
     id: "salesforce",
     name: "Salesforce",
     icon: "https://cdn.worldvectorlogo.com/logos/salesforce-2.svg",
     iconBg: "bg-blue-50",
-    status: "connected",
-    description: "Syncs accounts, contacts, and opportunities every 15 min.",
-    lastSync: "Last sync: 2m ago",
-    metrics: "247 records",
+    description: "Sync contacts and opportunities from your CRM",
+    required: true,
+    companyWide: true,
   },
   {
     id: "gmail",
     name: "Gmail",
     icon: "https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg",
     iconBg: "bg-red-50",
-    status: "connected",
-    description: "Syncs inbound & outbound rep communication.",
-    lastSync: "Last sync: 5m ago",
-    metrics: "89 emails",
+    description: "Sync your email conversations and track engagement",
+    required: true,
   },
   {
     id: "slack",
     name: "Slack",
     icon: "https://cdn.worldvectorlogo.com/logos/slack-new-logo.svg",
     iconBg: "bg-purple-50",
-    status: "connected",
     description: "Sends alerts and notifications to team channels.",
-    lastSync: "Last sync: 1m ago",
-    metrics: "12 alerts",
+    required: true,
+    companyWide: true,
   },
   {
     id: "salesloft",
     name: "SalesLoft",
     icon: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNCIgZmlsbD0iIzI0MjkyRiIvPgo8cGF0aCBkPSJNMTYgOEwxMiAxNkwxNiAyNEwyMCAxNkwxNiA4WiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+Cg==",
     iconBg: "bg-gray-50",
-    status: "error",
-    description: "Authentication expired. Please reconnect to sync activities.",
-    lastSync: "Last sync: 24h ago",
-    metrics: "",
-    errorMessage: "Authentication expired. Please reconnect to sync activities.",
+    description: "Sync your sales call activities and opportunities",
+    required: true,
   },
   {
     id: "linkedin",
     name: "LinkedIn",
     icon: "https://cdn.worldvectorlogo.com/logos/linkedin-icon-2.svg",
     iconBg: "bg-blue-50",
-    status: "disconnected",
     description: "Logs InMails and outreach activities from Sales Navigator.",
-    lastSync: "Last sync: 8m ago",
-    metrics: "34 activities",
+    required: false,
   },
   {
     id: "zoom",
     name: "Zoom",
     icon: "https://cdn.worldvectorlogo.com/logos/zoom-communications-logo.svg",
     iconBg: "bg-blue-50",
-    status: "connected",
     description: "Syncs meeting attendance, recordings, and transcripts.",
-    lastSync: "Last sync: 3m ago",
-    metrics: "18 meetings",
+    required: false,
   },
   {
-    id: "gcal",
+    id: "calendar",
     name: "Google Calendar",
     icon: "https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg",
     iconBg: "bg-white",
-    status: "connected",
-    description: "Logs scheduled meetings automatically.",
-    lastSync: "Last sync: 1m ago",
-    metrics: "42 events",
+    description: "Track your meetings and schedule management",
+    required: true,
   },
   {
     id: "tableau",
     name: "Tableau",
     icon: "https://cdn.worldvectorlogo.com/logos/tableau-software.svg",
     iconBg: "bg-blue-50",
-    status: "connected",
     description: "For reporting and dashboard visualizations.",
-    lastSync: "Last sync: 15m ago",
-    metrics: "8 dashboards",
+    required: false,
   },
   {
     id: "hubspot",
     name: "HubSpot",
     icon: "https://cdn.worldvectorlogo.com/logos/hubspot.svg",
     iconBg: "bg-orange-50",
-    status: "disconnected",
-    description: "CRM for managing deals, contacts, and pipeline.",
-    lastSync: "Not connected",
-    metrics: "",
+    description: "Sync contacts and deals from your CRM",
+    required: false,
   },
 ];
 
-export function IntegrationsGrid() {
+export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
-  const [selectedIntegration, setSelectedIntegration] =
-    useState<Integration | null>(null);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<
+    | (IntegrationConfig & {
+        status: "connected" | "inactive" | "expired" | "error" | "disconnected";
+        lastSync: string;
+        metrics: string;
+        isConnected: boolean;
+        integrationType: "personal" | "company" | null;
+        isActive: boolean;
+      })
+    | null
+  >(null);
   const [statusFilters, setStatusFilters] = useState({
     connected: true,
+    inactive: true,
+    expired: true,
     error: true,
     disconnected: true,
   });
 
-  const filteredIntegrations = integrations.filter((integration) => {
+  //Queries
+  const { data: integrationsData = _integrationsData, refetch: refetchIntegrations } = api.integrations.getIntegrations.useQuery();
+
+  // Mutations
+  const { mutateAsync: toggleIntegrationStatus } =
+    api.integrations.toggleIntegrationStatus.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
+  const { mutateAsync: disconnectIntegration } =
+    api.integrations.disconnectIntegration.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
+  const { mutateAsync: validateIntegrations } =
+    api.integrations.validateIntegrations.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
+
+  // Handle OAuth callback results
+  useEffect(() => {
+    const connected = searchParams.get("connected");
+    const error = searchParams.get("error");
+
+    if (connected) {
+      toast.success(`Successfully connected to ${connected}`);
+      void refetchIntegrations();
+      // Clean up URL
+      router.replace("/integrations");
+    } else if (error) {
+      toast.error(`Failed to connect: ${error}`);
+      // Clean up URL
+      router.replace("/integrations");
+    }
+  }, [searchParams, router]);
+
+  // Validate integrations on mount
+  useEffect(() => {
+    const runValidation = async () => {
+      // Only validate if there are connected integrations
+      if (!integrationsData?.integrations.length) {
+        return;
+      }
+
+      setIsValidating(true);
+      try {
+        const result = await validateIntegrations();
+        
+        // Show toast if any integrations failed validation
+        if (result.failedIntegrations.length > 0) {
+          toast.error(
+            `${result.failedIntegrations.length} integration(s) need reconnection`,
+            {
+              description: `Please reconnect: ${result.failedIntegrations.join(", ")}`,
+            }
+          );
+          // Refresh to show updated statuses
+          void refetchIntegrations();
+        }
+      } catch (error) {
+        console.error("Integration validation error:", error);
+        // Silently fail - don't show error to user
+      } finally {
+        setIsValidating(false);
+      }
+    };
+
+    void runValidation();
+    // Only run on initial mount, not when integrationsData changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Create integration status from real data
+  const integrationsWithStatus = integrationsConfig.map((integration) => {
+    // Find the integration in the real data
+    const realIntegration = integrationsData?.integrations.find(
+      (int) => int.provider === integration.id,
+    );
+
+    const isConnected = Boolean(realIntegration);
+    const integrationType = realIntegration?.type ?? null;
+
+    let status: "connected" | "inactive" | "expired" | "error" | "disconnected" = "disconnected";
+    let lastSync = "Not connected";
+    let metrics = "";
+    let isActive = false;
+
+    if (isConnected && realIntegration) {
+      // Check various status conditions
+      const isExpired = realIntegration.tokenExpiresAt && realIntegration.tokenExpiresAt <= new Date();
+      
+      // Determine status based on priority
+      if (realIntegration.status === "error") {
+        status = "error";
+      } else if (isExpired || realIntegration.status === "expired") {
+        status = "expired";
+      } else if (realIntegration.status === "inactive") {
+        status = "inactive";
+      } else if (realIntegration.status === "active") {
+        status = "connected";
+      } else {
+        status = "disconnected";
+      }
+      
+      isActive = realIntegration.status === "active";
+      
+      lastSync = realIntegration?.lastSyncedAt
+        ? `Last sync: ${new Date(realIntegration.lastSyncedAt).toLocaleString()}`
+        : isActive ? "Active" : status === "inactive" ? "Paused" : "Ready";
+      metrics = integrationType === "company" ? "Company-wide" : "Personal";
+    }
+
+    return {
+      ...integration,
+      status,
+      lastSync,
+      metrics,
+      isConnected,
+      integrationType,
+      isActive,
+    };
+  });
+
+  const filteredIntegrations = integrationsWithStatus.filter((integration) => {
     const matchesSearch = integration.name
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
@@ -153,7 +286,9 @@ export function IntegrationsGrid() {
     (v) => !v,
   ).length;
 
-  const handleOpenSettings = (integration: Integration) => {
+  const handleOpenSettings = (
+    integration: (typeof integrationsWithStatus)[0],
+  ) => {
     setSelectedIntegration(integration);
     setSettingsOpen(true);
   };
@@ -163,7 +298,9 @@ export function IntegrationsGrid() {
     setSelectedIntegration(null);
   };
 
-  const handleOpenConnect = (integration: Integration) => {
+  const handleOpenConnect = (
+    integration: (typeof integrationsWithStatus)[0],
+  ) => {
     setSelectedIntegration(integration);
     setConnectOpen(true);
   };
@@ -173,20 +310,124 @@ export function IntegrationsGrid() {
     setSelectedIntegration(null);
   };
 
+  const handleOpenDisconnect = (
+    integration: (typeof integrationsWithStatus)[0],
+  ) => {
+    setSelectedIntegration(integration);
+    setDisconnectOpen(true);
+  };
+
+  const handleCloseDisconnect = () => {
+    setDisconnectOpen(false);
+    setSelectedIntegration(null);
+  };
+
+  const handleToggle = async (
+    integration: (typeof integrationsWithStatus)[0],
+    checked: boolean,
+  ) => {
+    try {
+      // For company-wide integrations, check if user is a manager
+      if (integration.integrationType === "company" && !integrationsData?.isManager) {
+        toast.error("Only team managers can toggle company-wide integrations");
+        return;
+      }
+
+      await toggleIntegrationStatus({
+        provider: integration.id,
+        active: checked,
+      });
+
+      toast.success(
+        checked
+          ? `${integration.name} has been activated`
+          : `${integration.name} has been paused`,
+      );
+    } catch (error) {
+      toast.error(`Failed to update ${integration.name}`);
+      console.error("Toggle error:", error);
+    }
+  };
+
+  const handleConnect = async (integration: IntegrationConfig) => {
+    try {
+      // Special handling for company-wide integrations
+      if (integration.companyWide) {
+        if (!integrationsData?.isManager) {
+          toast.error(
+            "Only team managers can connect company-wide integrations",
+          );
+          return;
+        }
+
+        // Check if already connected at company level
+        const existingCompany = integrationsData?.integrations.find(
+          (int) => int.provider === integration.id && int.type === "company" && int.status === "active",
+        );
+
+        if (existingCompany) {
+          toast.info(
+            `${integration.name} is already connected for your company`,
+          );
+          return;
+        }
+      }
+
+      toast.info(`Connecting to ${integration.name}...`);
+
+      // Each integration has its own OAuth flow with redirect context
+      const oauthUrl = `/api/oauth/${integration.id}?redirect=${encodeURIComponent("/integrations")}`;
+      window.location.href = oauthUrl;
+    } catch (error) {
+      toast.error(`Failed to connect to ${integration.name}`);
+      console.error("Connection error:", error);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!selectedIntegration) return;
+
+    try {
+      // For company-wide integrations, check if user is a manager
+      if (selectedIntegration.companyWide && !integrationsData?.isManager) {
+        toast.error("Only team managers can disconnect company-wide integrations");
+        return;
+      }
+
+      await disconnectIntegration({
+        provider: selectedIntegration.id,
+      });
+
+      toast.success(`Disconnected from ${selectedIntegration.name}`);
+      handleCloseDisconnect();
+      // Refresh the page to get updated data from server
+      router.refresh();
+    } catch (error) {
+      toast.error(`Failed to disconnect from ${selectedIntegration.name}`);
+      console.error("Disconnection error:", error);
+    }
+  };
+
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
         <h2 className="text-xl font-semibold text-gray-900">Integrations</h2>
+        {isValidating && (
+          <span className="text-sm text-gray-500 flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Validating integrations...
+          </span>
+        )}
       </div>
 
       <div className="mb-6 flex items-center gap-3">
         <div className="relative flex-1">
-          <RiSearchLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <RiSearchLine className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <Input
             placeholder="Search integrations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="pl-9 bg-white"
           />
         </div>
         <DropdownMenu>
@@ -216,6 +457,28 @@ export function IntegrationsGrid() {
               </div>
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
+              checked={statusFilters.inactive}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, inactive: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-amber-500" />
+                <span>Paused</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={statusFilters.expired}
+              onCheckedChange={(checked) =>
+                setStatusFilters((prev) => ({ ...prev, expired: checked }))
+              }
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-red-500" />
+                <span>Expired</span>
+              </div>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
               checked={statusFilters.error}
               onCheckedChange={(checked) =>
                 setStatusFilters((prev) => ({ ...prev, error: checked }))
@@ -242,111 +505,220 @@ export function IntegrationsGrid() {
       </div>
 
       <div className="grid grid-cols-4 gap-6">
-        {filteredIntegrations.map((integration) => (
-          <CustomCard
-            key={integration.id}
-            className={
-              integration.status === "error"
-                ? "border-2 border-orange-300"
-                : ""
-            }
-          >
-            <div className="flex flex-col">
-              <div className="mb-4 flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}
+        {filteredIntegrations.map((integration) => {
+          return (
+            <CustomCard
+              key={integration.id}
+              className={
+                integration.status === "error"
+                  ? "border-2 border-orange-300"
+                  : integration.status === "expired"
+                    ? "border-2 border-red-300"
+                    : ""
+              }
+            >
+              <div className="flex flex-col">
+                <div className="mb-4 flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={integration.icon}
+                        alt={integration.name}
+                        className="h-6 w-6"
+                      />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-semibold text-gray-900">
+                        {integration.name}
+                      </h3>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <div
+                          className={`h-2 w-2 rounded-full ${
+                            integration.status === "connected"
+                              ? "bg-emerald-500"
+                              : integration.status === "inactive"
+                                ? "bg-amber-500"
+                                : integration.status === "expired"
+                                  ? "bg-red-500"
+                                  : integration.status === "error"
+                                    ? "bg-orange-500"
+                                    : "bg-gray-400"
+                          }`}
+                        />
+                        <span
+                          className={`text-xs font-medium ${
+                            integration.status === "connected"
+                              ? "text-emerald-600"
+                              : integration.status === "inactive"
+                                ? "text-amber-600"
+                                : integration.status === "expired"
+                                  ? "text-red-600"
+                                  : integration.status === "error"
+                                    ? "text-orange-600"
+                                    : "text-gray-600"
+                          }`}
+                        >
+                          {integration.status === "connected"
+                            ? "Connected"
+                            : integration.status === "inactive"
+                              ? "Paused"
+                              : integration.status === "expired"
+                                ? "Expired"
+                                : integration.status === "error"
+                                  ? "Connection Issue"
+                                  : "Not Connected"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={integration.isActive}
+                    onCheckedChange={(checked) => {
+                      if (!integration.isConnected) {
+                        // If not connected at all, open connect dialog
+                        handleOpenConnect(integration);
+                      } else {
+                        // If connected, toggle active/inactive
+                        void handleToggle(integration, checked);
+                      }
+                    }}
+                    disabled={integration.status === "error" || integration.status === "expired"}
+                  />
+                </div>
+
+                <p className="mb-4 text-sm text-gray-600">
+                  {integration.description}
+                </p>
+
+                <div className="mb-4 text-sm text-gray-500">
+                  {integration.lastSync}
+                  {integration.metrics && (
+                    <>
+                      {" • "}
+                      <span className="font-medium">{integration.metrics}</span>
+                    </>
+                  )}
+                </div>
+
+                {integration.status === "error" || integration.status === "expired" ? (
+                  <Button
+                    className="w-full bg-indigo-600 hover:bg-indigo-700"
+                    onClick={() => handleOpenConnect(integration)}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={integration.icon}
-                      alt={integration.name}
-                      className="h-6 w-6"
+                    Reconnect
+                  </Button>
+                ) : integration.status === "disconnected" ? (
+                  <Button
+                    className="w-full bg-indigo-600 hover:bg-indigo-700"
+                    onClick={() => handleOpenConnect(integration)}
+                  >
+                    Connect
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => handleOpenSettings(integration)}
+                  >
+                    Settings
+                  </Button>
+                )}
+              </div>
+            </CustomCard>
+          );
+        })}
+      </div>
+
+      {/* Connect Dialog */}
+      <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              {selectedIntegration && (
+                <>
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${selectedIntegration.iconBg}`}
+                  >
+                    <Image
+                      src={selectedIntegration.icon}
+                      alt={selectedIntegration.name}
+                      width={24}
+                      height={24}
                     />
                   </div>
                   <div>
-                    <h3 className="text-base font-semibold text-gray-900">
-                      {integration.name}
-                    </h3>
-                    <div className="mt-0.5 flex items-center gap-1.5">
-                      <div
-                        className={`h-2 w-2 rounded-full ${
-                          integration.status === "connected"
-                            ? "bg-emerald-500"
-                            : integration.status === "error"
-                              ? "bg-orange-500"
-                              : "bg-gray-400"
-                        }`}
-                      />
-                      <span
-                        className={`text-xs font-medium ${
-                          integration.status === "connected"
-                            ? "text-emerald-600"
-                            : integration.status === "error"
-                              ? "text-orange-600"
-                              : "text-gray-600"
-                        }`}
-                      >
-                        {integration.status === "connected"
-                          ? "Connected"
-                          : integration.status === "error"
-                            ? "Connection Issue"
-                            : "Not Connected"}
-                      </span>
+                    <DialogTitle>
+                      Connect {selectedIntegration.name}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {selectedIntegration.companyWide
+                        ? "This integration will be available for your entire team"
+                        : "This integration will be personal to your account"}
+                    </DialogDescription>
+                  </div>
+                </>
+              )}
+            </div>
+          </DialogHeader>
+
+          {selectedIntegration && (
+            <div className="space-y-4 py-4">
+              <p className="text-sm text-gray-600">
+                {selectedIntegration.description}
+              </p>
+
+              {selectedIntegration.companyWide && (
+                <div className="rounded-lg bg-blue-50 p-4">
+                  <div className="flex">
+                    <div className="ml-3">
+                      <h4 className="text-sm font-medium text-blue-800">
+                        Company-wide Integration
+                      </h4>
+                      <div className="mt-2 text-sm text-blue-700">
+                        <p>
+                          This integration will be shared across your team. Only
+                          team managers can set up company-wide integrations.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <Switch
-                  checked={integration.status === "connected"}
-                  disabled={
-                    integration.status === "error" ||
-                    integration.status === "disconnected"
-                  }
-                />
-              </div>
-
-              <p className="mb-4 text-sm text-gray-600">
-                {integration.description}
-              </p>
-
-              <div className="mb-4 text-sm text-gray-500">
-                {integration.lastSync}
-                {integration.metrics && (
-                  <>
-                    {" • "}
-                    <span className="font-medium">{integration.metrics}</span>
-                  </>
-                )}
-              </div>
-
-              {integration.status === "error" ? (
-                <Button
-                  className="w-full bg-indigo-600 hover:bg-indigo-700"
-                  onClick={() => handleOpenConnect(integration)}
-                >
-                  Reconnect
-                </Button>
-              ) : integration.status === "disconnected" ? (
-                <Button
-                  className="w-full bg-indigo-600 hover:bg-indigo-700"
-                  onClick={() => handleOpenConnect(integration)}
-                >
-                  Connect
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleOpenSettings(integration)}
-                >
-                  Settings
-                </Button>
               )}
             </div>
-          </CustomCard>
-        ))}
-      </div>
+          )}
 
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseConnect}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (selectedIntegration) {
+                  void handleConnect(selectedIntegration);
+                  handleCloseConnect();
+                }
+              }}
+              disabled={
+                selectedIntegration?.id === "salesforce" &&
+                !integrationsData?.isManager &&
+                !integrationsData?.hasSalesforceAccess
+              }
+            >
+              {selectedIntegration?.id === "salesforce" &&
+              !integrationsData?.isManager &&
+              !integrationsData?.hasSalesforceAccess
+                ? "Manager Required"
+                : "Connect"}
+              <ExternalLink className="ml-2 h-4 w-4" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Settings Dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -356,15 +728,17 @@ export function IntegrationsGrid() {
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-lg ${selectedIntegration.iconBg}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={selectedIntegration.icon}
                       alt={selectedIntegration.name}
-                      className="h-6 w-6"
+                      width={24}
+                      height={24}
                     />
                   </div>
                   <div>
-                    <DialogTitle>{selectedIntegration.name} Settings</DialogTitle>
+                    <DialogTitle>
+                      {selectedIntegration.name} Settings
+                    </DialogTitle>
                     <DialogDescription>
                       Configure sync preferences and options
                     </DialogDescription>
@@ -394,233 +768,126 @@ export function IntegrationsGrid() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-700">
-                      Sync frequency
+                      Real-time updates
                     </p>
-                    <p className="text-xs text-gray-500">Every 15 minutes</p>
+                    <p className="text-xs text-gray-500">
+                      Receive updates as they happen
+                    </p>
                   </div>
-                  <Button variant="outline" size="sm">
-                    Change
-                  </Button>
+                  <Switch defaultChecked />
                 </div>
               </div>
 
-              <div className="border-t pt-6">
-                <h4 className="mb-3 text-sm font-semibold text-gray-900">
-                  Notifications
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold text-gray-900">
+                  Data Sync
                 </h4>
-                <div className="space-y-3">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-700">
-                        Sync errors
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Get notified when sync fails
-                      </p>
-                    </div>
+                    <span className="text-sm text-gray-700">Contacts</span>
                     <Switch defaultChecked />
                   </div>
                   <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-700">
-                        Status updates
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Receive periodic status updates
-                      </p>
-                    </div>
-                    <Switch />
+                    <span className="text-sm text-gray-700">Activities</span>
+                    <Switch defaultChecked />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Opportunities</span>
+                    <Switch defaultChecked />
                   </div>
                 </div>
-              </div>
-
-              <div className="border-t pt-6">
-                <h4 className="mb-3 text-sm font-semibold text-gray-900">
-                  Data Management
-                </h4>
-                <div className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-sm"
-                  >
-                    View sync logs
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-sm"
-                  >
-                    Re-sync all data
-                  </Button>
-                </div>
-              </div>
-
-              <div className="border-t pt-6">
-                <Button
-                  variant="outline"
-                  className="w-full border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
-                  onClick={handleCloseSettings}
-                >
-                  Disconnect Integration
-                </Button>
               </div>
             </div>
           )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCloseSettings}>
-              Cancel
+          <DialogFooter className="flex-col gap-y-4 gap-x-6 sm:flex-col">
+            <div className="flex w-full gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={handleCloseSettings}
+              >
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={handleCloseSettings}>
+                Save Changes
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              className="w-full border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800"
+              onClick={() => {
+                if (selectedIntegration) {
+                  handleCloseSettings();
+                  handleOpenDisconnect(selectedIntegration);
+                }
+              }}
+            >
+              Disconnect Integration
             </Button>
-            <Button onClick={handleCloseSettings}>Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              {selectedIntegration && (
+      {/* Disconnect Confirmation Dialog */}
+      <AlertDialog open={disconnectOpen} onOpenChange={setDisconnectOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Disconnect {selectedIntegration?.name}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              {selectedIntegration?.integrationType === "company" ? (
                 <>
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${selectedIntegration.iconBg}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={selectedIntegration.icon}
-                      alt={selectedIntegration.name}
-                      className="h-6 w-6"
-                    />
-                  </div>
-                  <div>
-                    <DialogTitle>
-                      {selectedIntegration.status === "error"
-                        ? `Reconnect ${selectedIntegration.name}`
-                        : `Connect ${selectedIntegration.name}`}
-                    </DialogTitle>
-                    <DialogDescription>
-                      {selectedIntegration.status === "error"
-                        ? "Authenticate to restore your connection"
-                        : "Connect your account to start syncing data"}
-                    </DialogDescription>
-                  </div>
+                  <p className="font-semibold text-red-600">
+                    ⚠️ This is a company-wide integration
+                  </p>
+                  <p>
+                    Disconnecting this integration will affect your entire team.
+                    All team members will lose access to {selectedIntegration?.name}{" "}
+                    data and functionality.
+                  </p>
+                  <p>
+                    This action will:
+                  </p>
+                  <ul className="list-inside list-disc space-y-1 text-sm">
+                    <li>Stop all data syncing for your team</li>
+                    <li>Remove access to {selectedIntegration?.name} features</li>
+                    <li>Require re-authentication to reconnect</li>
+                  </ul>
+                  <p className="font-medium">
+                    Are you sure you want to proceed?
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    This will permanently disconnect your {selectedIntegration?.name}{" "}
+                    integration. You&apos;ll need to reconnect and re-authenticate to
+                    use it again.
+                  </p>
+                  <p className="text-sm">
+                    Your data will not be deleted, but syncing will stop immediately.
+                  </p>
                 </>
               )}
-            </div>
-          </DialogHeader>
-
-          {selectedIntegration && (
-            <div className="space-y-6 py-4">
-              {selectedIntegration.status === "error" && (
-                <div className="rounded-lg bg-orange-50 border border-orange-200 p-4">
-                  <div className="flex gap-3">
-                    <div className="flex-shrink-0">
-                      <svg
-                        className="h-5 w-5 text-orange-600"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-semibold text-orange-900">
-                        Connection Issue
-                      </h4>
-                      <p className="mt-1 text-sm text-orange-700">
-                        {selectedIntegration.errorMessage ??
-                          "Your authentication has expired. Please reconnect to continue syncing."}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-4">
-                <p className="text-sm text-gray-600">
-                  {selectedIntegration.status === "error"
-                    ? "Click the button below to re-authenticate and restore your connection."
-                    : "You'll be redirected to authenticate with your account. Make sure to grant the necessary permissions for data syncing."}
-                </p>
-
-                <div className="rounded-lg bg-gray-50 p-4">
-                  <h4 className="mb-2 text-sm font-semibold text-gray-900">
-                    What will be synced:
-                  </h4>
-                  <ul className="space-y-2 text-sm text-gray-600">
-                    <li className="flex items-start gap-2">
-                      <svg
-                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>Account and contact information</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <svg
-                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>Activities and interactions</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <svg
-                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>Pipeline and deal information</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCloseConnect}>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCloseDisconnect}>
               Cancel
-            </Button>
-            <Button
-              className="bg-indigo-600 hover:bg-indigo-700"
-              onClick={handleCloseConnect}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleDisconnect()}
+              className="bg-red-600 hover:bg-red-700"
             >
-              {selectedIntegration?.status === "error"
-                ? "Reconnect Now"
-                : "Connect Now"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              {selectedIntegration?.integrationType === "company"
+                ? "Yes, Disconnect for Team"
+                : "Disconnect"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
-

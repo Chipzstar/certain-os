@@ -38,3 +38,40 @@ export const hasErrorInput = [
   // ring color
   "ring-red-200 dark:ring-red-700/30",
 ];
+
+export function labelize(str: string) {
+  const formatted = str
+    .replace(/[_-]/g, ' ');
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+// Helper function to format time ago
+export function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+
+  if (diffInHours < 1) return "Just now";
+  if (diffInHours < 24) return `${diffInHours} hours ago`;
+  if (diffInHours < 48) return "Yesterday";
+
+  const diffInDays = Math.floor(diffInHours / 24);
+  return `${diffInDays} days ago`;
+}
+
+// Helper function to calculate percentage change
+export const calculatePercentageChange = (oldValue: number, newValue: number): { value: number; isPositive: boolean } => {
+  if (oldValue === 0) {
+    // If old value is 0 and new value is positive, show as 100% increase
+    if (newValue > 0) {
+      return { value: 100, isPositive: true };
+    }
+    // If both are 0, no change
+    return { value: 0, isPositive: true };
+  }
+  
+  const percentageChange = ((newValue - oldValue) / oldValue) * 100;
+  return { 
+    value: Math.abs(percentageChange), 
+    isPositive: percentageChange >= 0 
+  };
+};

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { FileTextIcon } from "@radix-ui/react-icons"
+import { toast } from "sonner"
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select"
+import { api } from "~/trpc/react"
 
 interface GenerateReportDialogProps {
   context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals";
@@ -110,16 +112,49 @@ export function GenerateReportDialog({ context = "home" }: GenerateReportDialogP
   
   const suggestions = suggestedReports[context] ?? suggestedReports.home;
 
-  const handleGenerate = () => {
-    // Placeholder for generation logic
-    console.log("Generating report with:", { prompt, fileType })
-    
-    // Close dialog after generation
-    setIsOpen(false)
-    
-    // Reset form
-    setPrompt("")
-    setFileType("excel")
+  // tRPC mutation to create report
+  const createReport = api.reports.createReport.useMutation({
+    onSuccess: (data) => {
+      toast.success("Report generation started!", {
+        description: `Your report is being generated. You can view it in the reports section.`,
+      })
+      console.log("Report created with ID:", data.reportId)
+    },
+    onError: (error) => {
+      toast.error("Failed to create report", {
+        description: error.message,
+      })
+    },
+  })
+
+  const handleGenerate = async () => {
+    if (!prompt.trim()) {
+      toast.error("Please provide a report description")
+      return
+    }
+
+    try {
+      // Extract report name from prompt (first line or first 50 chars)
+      const reportName = prompt.split("\n")[0]?.substring(0, 50) ?? "Generated Report"
+      
+      // Create report in database
+      await createReport.mutateAsync({
+        reportName,
+        context: context as "forecasts" | "pipeline" | "revenue" | "home" | "deals" | "meetings" | "calls" | "emails",
+        fileType: fileType as "excel" | "sheets" | "pdf" | "docs" | "csv",
+        promptUsed: prompt,
+      })
+      
+      // Close dialog after generation
+      setIsOpen(false)
+      
+      // Reset form
+      setPrompt("")
+      setFileType("excel")
+    } catch (error) {
+      // Error is handled by onError callback
+      console.error("Failed to generate report:", error)
+    }
   }
 
   const handleSuggestionClick = (reportPrompt: string) => {
@@ -205,10 +240,10 @@ export function GenerateReportDialog({ context = "home" }: GenerateReportDialogP
           </Button>
           <Button 
             onClick={handleGenerate}
-            disabled={!prompt.trim()}
+            disabled={!prompt.trim() || createReport.isPending}
             className="bg-indigo-600 text-white hover:bg-indigo-700"
           >
-            Generate
+            {createReport.isPending ? "Creating..." : "Generate"}
           </Button>
         </DialogFooter>
       </DialogContent>

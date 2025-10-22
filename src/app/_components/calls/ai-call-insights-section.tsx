@@ -21,32 +21,51 @@ import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-di
 import { AssignToRepDialog } from "../modals/assign-to-rep-dialog";
 import { NotifyTeamDialog } from "../modals/notify-team-dialog";
 import { DraftEmailDialog } from "../modals/draft-email-dialog";
+import { type RouterOutputs } from "~/trpc/react";
 
-interface CallInsightDetail {
-  analysis: Array<{
-    type: "critical" | "positive" | "warning";
-    title: string;
-    description: string;
-  }>;
-  recommendations: string[];
+type CallInsight = RouterOutputs["calls"]["getCallInsights"]["insights"][number];
+
+interface AICallInsightsSectionProps {
+  insights: CallInsight[];
 }
 
-interface CallInsight {
-  id: string;
-  rep: {
-    name: string;
-    avatar: string;
-  };
-  company: string;
-  title: string;
-  callType: string;
-  time: string;
-  priority: "critical" | "medium" | "best-practice";
-  icon: "question" | "mail" | "mic" | "trophy";
-  details: CallInsightDetail;
+// Helper function to map insight type to icon
+function getInsightIcon(insightType: string): "question" | "mail" | "mic" | "trophy" {
+  switch (insightType) {
+    case "low_question_count":
+    case "discovery_gap":
+      return "question";
+    case "missing_follow_up":
+    case "next_steps_unclear":
+      return "mail";
+    case "high_talk_ratio":
+    case "poor_objection_handling":
+    case "call_quality_low":
+      return "mic";
+    case "best_practice":
+      return "trophy";
+    default:
+      return "mic";
+  }
 }
 
-const callInsightsData: CallInsight[] = [
+// Helper function to format time ago
+function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+  
+  if (diffInHours < 1) return "Just now";
+  if (diffInHours < 24) return `${diffInHours} hours ago`;
+  if (diffInHours < 48) return "Yesterday";
+  
+  const diffInDays = Math.floor(diffInHours / 24);
+  return `${diffInDays} days ago`;
+}
+
+// Removed: Mock data - now using real database data from the database
+/* Mock data array has been removed - see git history if needed */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _mockDataCommentForReference = [
   {
     id: "1",
     rep: {
@@ -213,7 +232,7 @@ const callInsightsData: CallInsight[] = [
   },
 ];
 
-function getIconComponent(icon: CallInsight["icon"]) {
+function getIconComponent(icon: "question" | "mail" | "mic" | "trophy") {
   switch (icon) {
     case "question":
       return RiQuestionLine;
@@ -226,18 +245,22 @@ function getIconComponent(icon: CallInsight["icon"]) {
   }
 }
 
-function getPriorityBadge(priority: CallInsight["priority"]) {
+function getPriorityBadge(priority: string) {
   switch (priority) {
-    case "critical":
+    case "high":
       return { variant: "error" as const, label: "Critical" };
     case "medium":
       return { variant: "warning" as const, label: "Medium" };
+    case "low":
+      return { variant: "success" as const, label: "Low" };
     case "best-practice":
       return { variant: "success" as const, label: "Best Practice" };
+    default:
+      return { variant: "warning" as const, label: "Medium" };
   }
 }
 
-function getIconBgColor(icon: CallInsight["icon"]) {
+function getIconBgColor(icon: "question" | "mail" | "mic" | "trophy") {
   switch (icon) {
     case "question":
       return "bg-yellow-100";
@@ -261,7 +284,7 @@ function getAnalysisIcon(type: "critical" | "positive" | "warning") {
   }
 }
 
-export function AICallInsightsSection() {
+export function AICallInsightsSection({ insights }: AICallInsightsSectionProps) {
   const [selectedInsight, setSelectedInsight] = useState<CallInsight | null>(
     null,
   );
@@ -272,17 +295,17 @@ export function AICallInsightsSection() {
 
   // Build context for the AI workflow dialog based on selected call insight
   const workflowContext: WorkflowContext | undefined = selectedInsight ? {
-    currentState: `Call Insight - ${selectedInsight.rep.name} with ${selectedInsight.company}: ${selectedInsight.title}. ${selectedInsight.callType} from ${selectedInsight.time}. Priority: ${selectedInsight.priority}.`,
+    currentState: `Call Insight - ${selectedInsight.bdr?.name ?? "Unknown Rep"} ${selectedInsight.call ? `with ${selectedInsight.call.accountName ?? "Unknown Company"}` : ""}: ${selectedInsight.title}. ${selectedInsight.call?.callPurpose ?? "Call"} from ${formatTimeAgo(new Date(selectedInsight.createdAt))}. Priority: ${selectedInsight.priority}.`,
     historicalPerformance: [
-      { metric: "Call Type:", value: selectedInsight.callType },
+      { metric: "Call Type:", value: selectedInsight.call?.callPurpose ?? "N/A" },
       { metric: "Priority:", value: getPriorityBadge(selectedInsight.priority).label },
-      { metric: "Rep:", value: selectedInsight.rep.name },
-      { metric: "Analysis Points:", value: `${selectedInsight.details.analysis.length} insights` }
+      { metric: "Rep:", value: selectedInsight.bdr?.name ?? "Unknown" },
+      { metric: "Analysis Points:", value: `${selectedInsight.analysisData.length} insights` }
     ],
-    executionSteps: selectedInsight.details.recommendations.slice(0, 3).map((rec) => 
+    executionSteps: selectedInsight.recommendations.slice(0, 3).map((rec) => 
       rec
-    ).concat(selectedInsight.details.recommendations.length > 3 ? ["Monitor progress and provide feedback"] : []),
-    workflowSummary: selectedInsight.details.recommendations[0] ?? "Execute AI-recommended coaching and improvement actions based on call analysis."
+    ).concat(selectedInsight.recommendations.length > 3 ? ["Monitor progress and provide feedback"] : []),
+    workflowSummary: selectedInsight.recommendations[0] ?? "Execute AI-recommended coaching and improvement actions based on call analysis."
   } : undefined;
 
   return (
@@ -302,7 +325,7 @@ export function AICallInsightsSection() {
       <AIWorkflowDialog
         open={workflowDialogOpen}
         onOpenChange={setWorkflowDialogOpen}
-        workflowTitle={selectedInsight ? `Call Coaching: ${selectedInsight.rep.name}` : "Call Analysis & Coaching"}
+        workflowTitle={selectedInsight ? `Call Coaching: ${selectedInsight.bdr?.name ?? "Unknown Rep"}` : "Call Analysis & Coaching"}
         workflowDescription={selectedInsight?.title ?? "AI-powered call analysis and coaching recommendations"}
         context={workflowContext}
       />
@@ -326,63 +349,75 @@ export function AICallInsightsSection() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Insights List */}
             <div>
-              <div className="space-y-3">
-                {callInsightsData.map((insight) => {
-                  const IconComponent = getIconComponent(insight.icon);
-                  const priorityBadge = getPriorityBadge(insight.priority);
-                  const iconBgColor = getIconBgColor(insight.icon);
+              {insights.length === 0 ? (
+                <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                  <div className="text-center">
+                    <RiLightbulbLine className="mx-auto mb-3 h-12 w-12 text-gray-400" />
+                    <p className="text-sm text-gray-500">
+                      No call insights available yet
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {insights.map((insight) => {
+                    const icon = getInsightIcon(insight.insightType);
+                    const IconComponent = getIconComponent(icon);
+                    const priorityBadge = getPriorityBadge(insight.priority);
+                    const iconBgColor = getIconBgColor(icon);
 
-                  return (
-                    <div
-                      key={insight.id}
-                      className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
-                        selectedInsight?.id === insight.id
-                          ? "border-indigo-500 bg-indigo-50/50"
-                          : "border-gray-200 bg-white"
-                      }`}
-                      onClick={() => setSelectedInsight(insight)}
-                    >
-                      <div className="mb-3 flex items-start justify-between">
-                        <div className="flex items-start gap-3">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={insight.rep.avatar}
-                            alt={insight.rep.name}
-                            className="h-10 w-10 rounded-full"
-                          />
-                          <div className="flex-1">
-                            <div className="mb-1 flex items-center gap-2">
-                              <span className="font-semibold text-gray-900">
-                                {insight.rep.name}
-                              </span>
-                              <span className="text-xs text-gray-500">•</span>
-                              <span className="text-xs text-gray-500">
-                                {insight.company}
-                              </span>
-                            </div>
-                            <h4 className="mb-2 font-medium text-gray-900">
-                              {insight.title}
-                            </h4>
-                            <div className="text-xs text-gray-500">
-                              {insight.callType} • {insight.time}
+                    return (
+                      <div
+                        key={insight.id}
+                        className={`cursor-pointer rounded-lg border p-4 transition-all hover:border-indigo-300 hover:shadow-sm ${
+                          selectedInsight?.id === insight.id
+                            ? "border-indigo-500 bg-indigo-50/50"
+                            : "border-gray-200 bg-white"
+                        }`}
+                        onClick={() => setSelectedInsight(insight)}
+                      >
+                        <div className="mb-3 flex items-start justify-between">
+                          <div className="flex items-start gap-3">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={insight.bdr?.image ?? `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg`}
+                              alt={insight.bdr?.name ?? "Unknown Rep"}
+                              className="h-10 w-10 rounded-full"
+                            />
+                            <div className="flex-1">
+                              <div className="mb-1 flex items-center gap-2">
+                                <span className="font-semibold text-gray-900">
+                                  {insight.bdr?.name ?? "Unknown Rep"}
+                                </span>
+                                <span className="text-xs text-gray-500">•</span>
+                                <span className="text-xs text-gray-500">
+                                  {insight.call?.accountName ?? "Unknown Company"}
+                                </span>
+                              </div>
+                              <h4 className="mb-2 font-medium text-gray-900">
+                                {insight.title}
+                              </h4>
+                              <div className="text-xs text-gray-500">
+                                {insight.call?.callPurpose ?? "Call"} • {formatTimeAgo(new Date(insight.createdAt))}
+                              </div>
                             </div>
                           </div>
+                          <Badge variant={priorityBadge.variant}>
+                            {priorityBadge.label}
+                          </Badge>
                         </div>
-                        <Badge variant={priorityBadge.variant}>
-                          {priorityBadge.label}
-                        </Badge>
-                      </div>
-                      <div className="flex justify-end">
-                        <div
-                          className={`flex h-8 w-8 items-center justify-center rounded-full ${iconBgColor}`}
-                        >
-                          <IconComponent className="h-4 w-4 text-gray-700" />
+                        <div className="flex justify-end">
+                          <div
+                            className={`flex h-8 w-8 items-center justify-center rounded-full ${iconBgColor}`}
+                          >
+                            <IconComponent className="h-4 w-4 text-gray-700" />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* AI Insight Detail Panel */}
@@ -394,17 +429,17 @@ export function AICallInsightsSection() {
                     <div className="mb-4 flex items-start gap-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={selectedInsight.rep.avatar}
-                        alt={selectedInsight.rep.name}
+                        src={selectedInsight.bdr?.image ?? `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg`}
+                        alt={selectedInsight.bdr?.name ?? "Unknown Rep"}
                         className="h-12 w-12 rounded-full"
                       />
                       <div className="flex-1">
                         <h3 className="text-lg font-semibold text-gray-900">
-                          {selectedInsight.rep.name}
+                          {selectedInsight.bdr?.name ?? "Unknown Rep"}
                         </h3>
                         <p className="text-sm text-gray-500">
-                          {selectedInsight.callType} with{" "}
-                          {selectedInsight.company} • {selectedInsight.time}
+                          {selectedInsight.call?.callPurpose ?? "Call"} with{" "}
+                          {selectedInsight.call?.accountName ?? "Unknown Company"} • {formatTimeAgo(new Date(selectedInsight.createdAt))}
                         </p>
                       </div>
                     </div>
@@ -422,7 +457,7 @@ export function AICallInsightsSection() {
                           </h4>
                         </div>
                         <div className="space-y-4">
-                          {selectedInsight.details.analysis.map((item, idx) => (
+                          {selectedInsight.analysisData.map((item, idx) => (
                             <div key={idx}>
                               <div className="mb-2 flex items-start gap-2">
                                 {getAnalysisIcon(item.type)}
@@ -447,7 +482,7 @@ export function AICallInsightsSection() {
                           </h4>
                         </div>
                         <div className="space-y-2">
-                          {selectedInsight.details.recommendations.map(
+                          {selectedInsight.recommendations.map(
                             (recommendation, idx) => (
                               <div
                                 key={idx}

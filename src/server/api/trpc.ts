@@ -10,11 +10,11 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
-import { db } from "~/server/db";
-import { auth } from "~/lib/auth";
-import { getUserTeamIds } from "./helpers/team-context";
-import { team } from "~/server/db/schema";
 import { eq } from "drizzle-orm";
+import { auth } from "~/lib/auth";
+import { db } from "~/server/db";
+import { team } from "~/server/db/schema";
+import { getManagedTeamIds, getUserTeamIds } from "./helpers/team-context";
 
 /**
  * 1. CONTEXT
@@ -118,15 +118,28 @@ const authMiddleware = t.middleware(async ({ ctx, next }) => {
     });
   }
 
-  // Fetch user's team memberships
-  const teamIds = await getUserTeamIds(ctx.user.id);
+  // Fetch user's team memberships and manager status
+  const [teamIds, managedTeamIds] = await Promise.all([
+    getUserTeamIds(ctx.user.id),
+    getManagedTeamIds(ctx.user.id),
+  ]);
+
+  // Determine the active teamId
+  // Priority: 1) First managed team (if user is a manager), 2) First team membership
+  let activeTeamId: string | null = null;
+  if (managedTeamIds.length > 0) {
+    activeTeamId = managedTeamIds[0] ?? null;
+  } else if (teamIds.length > 0) {
+    activeTeamId = teamIds[0] ?? null;
+  }
 
   return next({
     ctx: {
       ...ctx,
       session: ctx.session,
       user: ctx.user,
-      teamIds,
+      teamId: activeTeamId,
+      isManager: managedTeamIds.length > 0,
     },
   });
 });
@@ -153,10 +166,10 @@ const managerMiddleware = t.middleware(async ({ ctx, next }) => {
 
   const isManager = managedTeams.length > 0;
 
-  if (!isManager) {
+  if (!isManager && !isAdmin) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "You must be a manager to access this resource",
+      message: "You must be a manager or admin to access this resource",
     });
   }
 

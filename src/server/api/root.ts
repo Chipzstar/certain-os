@@ -1,4 +1,13 @@
 import { healthcheckRouter } from "./routers/healthcheck";
+import { meetingsRouter } from "./routers/meetings";
+import { callsRouter } from "./routers/calls";
+import { emailsRouter } from "./routers/emails";
+import { teamsRouter } from "./routers/teams";
+import { invitesRouter } from "./routers/invites";
+import { adminRouter } from "./routers/admin";
+import { reportsRouter } from "./routers/reports";
+import { onboardingRouter } from "./routers/onboarding";
+import { integrationsRouter } from "./routers/integrations";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -11,6 +20,15 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
  */
 export const appRouter = createTRPCRouter({
   healthcheck: healthcheckRouter,
+  meetings: meetingsRouter,
+  calls: callsRouter,
+  emails: emailsRouter,
+  teams: teamsRouter,
+  invites: invitesRouter,
+  admin: adminRouter,
+  reports: reportsRouter,
+  onboarding: onboardingRouter,
+  integrations: integrationsRouter,
 });
 
 // export type definition of API

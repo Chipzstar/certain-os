@@ -10,9 +10,9 @@ import { WandSparklesIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { AIWorkflowDialog, type WorkflowContext } from "./modals/ai-workflow-dialog";
-import type { Agent } from "./types";
-import type { AISuggestion } from "./constants";
-import { agents as defaultAgents } from "./constants";
+import type { Agent } from "~/lib/types";
+import type { AISuggestion } from "../../lib/constants";
+import { agents as defaultAgents } from "../../lib/constants";
 
 export function AICopilot() {
   const [selectedAgent, setSelectedAgent] = useState<Agent>(defaultAgents[0]!);

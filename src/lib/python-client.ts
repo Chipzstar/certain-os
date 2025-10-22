@@ -31,3 +31,25 @@ export async function triggerBDRSync(
         throw new Error(`Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
+
+/**
+ * Trigger calendar sync for a specific BDR
+ */
+export async function syncCalendar(bdrId: string) {
+    return triggerBDRSync(bdrId, "calendar");
+}
+
+/**
+ * Trigger Salesforce/Salesloft call sync
+ * Note: Calls are synced at company level, but we can trigger for specific BDR
+ */
+export async function syncCalls(bdrId: string) {
+    return triggerBDRSync(bdrId, "all"); // Triggers comprehensive sync including calls
+}
+
+/**
+ * Trigger Gmail email sync for a specific BDR
+ */
+export async function syncEmails(bdrId: string) {
+    return triggerBDRSync(bdrId, "email");
+}

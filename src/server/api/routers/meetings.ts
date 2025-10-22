@@ -1,0 +1,376 @@
+import { TRPCError } from "@trpc/server";
+import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { z } from "zod";
+import { syncCalendar } from "~/lib/python-client";
+import { meeting, user } from "~/server/db/schema";
+import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
+import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { createTRPCRouter, managerProcedure } from "../trpc";
+import { calculatePercentageChange } from "~/lib/utils";
+
+/**
+ * Meetings tRPC Router
+ * 
+ * Queries meetings data from PostgreSQL (synced by Python backend).
+ * All endpoints enforce team-based access control.
+ */
+export const meetingsRouter = createTRPCRouter({
+  /**
+   * Get meetings for BDM's team with pagination and filtering
+   */
+  getMeetings: managerProcedure
+    .input(
+      z.object({
+        bdrId: z.string().optional(), // Filter by specific BDR
+        status: z.enum(["scheduled", "completed", "cancelled", "no-show"]).optional(),
+        meetingType: z.enum(["discovery", "demo", "follow-up", "check-in"]).optional(),
+        startDate: z.date().optional(), // Filter by start time range
+        endDate: z.date().optional(),
+        limit: z.number().min(1).max(100).default(50),
+        offset: z.number().min(0).default(0),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const { bdrId, status, meetingType, endDate, limit, offset } = input;
+
+      // Build where conditions
+      const conditions = [];
+
+      // Filter by BDR in managed teams
+      if (bdrId) {
+        // Verify BDR is in manager's team
+        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+        if (!managedBdrIds.includes(bdrId)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You can only view meetings for BDRs in your team",
+          });
+        }
+
+        conditions.push(eq(meeting.bdrId, bdrId));
+      } else {
+        // Show all meetings from managed teams
+        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+        if (managedBdrIds.length === 0) {
+          return [];
+        }
+
+        conditions.push(inArray(meeting.bdrId, managedBdrIds));
+      }
+
+      // Filter by status
+      if (status) {
+        conditions.push(eq(meeting.status, status));
+      }
+
+      // Filter by meeting type
+      if (meetingType) {
+        conditions.push(eq(meeting.meetingType, meetingType));
+      }
+
+      // Filter by date range
+      // if (startDate) {
+      //   conditions.push(gte(meeting.booked, startDate));
+      // }
+      if (endDate) {
+        conditions.push(lte(meeting.booked, endDate));
+      }
+
+      // Query meetings
+      const meetings = await ctx.db
+        .select({
+          meeting: meeting,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+        })
+        .from(meeting)
+        .leftJoin(user, eq(meeting.bdrId, user.id))
+        .where(and(...conditions))
+        .orderBy(desc(meeting.startTime))
+        .limit(limit)
+        .offset(offset);
+
+      return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr }) => ({
+        ...m,
+        bdr,
+        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
+        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
+        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
+        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+      }))
+    }),
+
+  /**
+   * Get a single meeting by ID
+   */
+  getMeetingById: managerProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const meetingRecord = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, input.id))
+        .limit(1);
+
+      if (meetingRecord.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Meeting not found",
+        });
+      }
+
+      const m = meetingRecord[0]!;
+
+      // Verify BDR is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(m.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view meetings for BDRs in your team",
+        });
+      }
+
+      return {
+        ...m,
+        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
+        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
+        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
+        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+      };
+    }),
+
+  /**
+   * Get meeting statistics for BDM's team
+   */
+  getMeetingStats: managerProcedure
+    .input(
+      z.object({
+        bdrId: z.string().optional(),
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const { bdrId, startDate, endDate } = input;
+
+      // Helper function to calculate stats for a given date range
+      const calculateStats = async (start?: Date, end?: Date) => {
+        const conditions = [];
+
+        // Filter by BDR in managed teams
+        if (bdrId) {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+          if (!managedBdrIds.includes(bdrId)) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You can only view statistics for BDRs in your team",
+            });
+          }
+
+          conditions.push(eq(meeting.bdrId, bdrId));
+        } else {
+          const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+          if (managedBdrIds.length === 0) {
+            return {
+              totalMeetings: 0,
+              scheduled: 0,
+              completed: 0,
+              cancelled: 0,
+              noShows: 0,
+              byType: {},
+              bySentiment: {},
+              showRate: 0,
+            };
+          }
+
+          conditions.push(inArray(meeting.bdrId, managedBdrIds));
+        }
+
+        // Filter by date range
+        if (start) {
+          conditions.push(gte(meeting.startTime, start));
+        }
+        if (end) {
+          conditions.push(lte(meeting.startTime, end));
+        }
+
+        // Get all meetings matching criteria
+        const meetings = await ctx.db
+          .select()
+          .from(meeting)
+          .where(and(...conditions));
+
+        // Calculate statistics
+        const completed = meetings.filter((m) => m.status === "completed").length;
+        const noShows = meetings.filter((m) => m.status === "no-show").length;
+        const showRate = completed + noShows > 0 
+          ? (completed / (completed + noShows)) * 100
+          : 0;
+
+        const stats = {
+          totalMeetings: meetings.length,
+          scheduled: meetings.filter((m) => m.status === "scheduled").length,
+          completed,
+          cancelled: meetings.filter((m) => m.status === "cancelled").length,
+          noShows,
+          byType: {} as Record<string, number>,
+          bySentiment: {} as Record<string, number>,
+          showRate,
+        };
+
+        // Count by meeting type
+        for (const m of meetings) {
+          if (m.meetingType) {
+            stats.byType[m.meetingType] = (stats.byType[m.meetingType] ?? 0) + 1;
+          }
+        }
+
+        // Count by sentiment
+        for (const m of meetings) {
+          if (m.sentiment) {
+            stats.bySentiment[m.sentiment] = (stats.bySentiment[m.sentiment] ?? 0) + 1;
+          }
+        }
+
+        return stats;
+      };
+
+      // Calculate current period stats
+      const currentStats = await calculateStats(startDate, endDate);
+
+      // Calculate previous period stats if date range is provided
+      let changes = undefined;
+      if (startDate && endDate) {
+        const periodDuration = endDate.getTime() - startDate.getTime();
+        const prevStartDate = new Date(startDate.getTime() - periodDuration);
+        const prevEndDate = new Date(startDate.getTime());
+        
+        const previousStats = await calculateStats(prevStartDate, prevEndDate);
+
+        // Calculate percentage changes for all metrics
+        changes = {
+          totalMeetings: calculatePercentageChange(previousStats.totalMeetings, currentStats.totalMeetings),
+          completed: calculatePercentageChange(previousStats.completed, currentStats.completed),
+          scheduled: calculatePercentageChange(previousStats.scheduled, currentStats.scheduled),
+          showRate: calculatePercentageChange(previousStats.showRate, currentStats.showRate),
+        };
+      }
+
+      return {
+        ...currentStats,
+        changes,
+      };
+    }),
+
+  /**
+   * Update meeting fields including new tracking fields
+   */
+  updateMeeting: managerProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        booked: z.date().optional(),
+        alerts: z.array(z.object({
+          type: z.string(),
+          severity: z.enum(["info", "warning", "critical"]),
+          message: z.string(),
+          createdAt: z.date(),
+        })).optional(),
+        probability: z.number().min(0).max(100).optional(),
+        suggestedActions: z.array(z.object({
+          action: z.string(),
+          priority: z.enum(["low", "medium", "high"]),
+          dueDate: z.date().optional(),
+        })).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { id, booked, alerts, probability, suggestedActions } = input;
+
+      // Verify meeting exists and BDR is in manager's team
+      const existingMeeting = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, id))
+        .limit(1);
+
+      if (existingMeeting.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Meeting not found",
+        });
+      }
+
+      const m = existingMeeting[0]!;
+      const { getManagedTeamMemberIds } = await import("../helpers/team-context");
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(m.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only update meetings for BDRs in your team",
+        });
+      }
+
+      // Prepare update data
+      const updateData: Partial<typeof meeting.$inferSelect> = {};
+      if (booked !== undefined) updateData.booked = booked;
+      if (alerts !== undefined) updateData.alerts = JSON.stringify(alerts);
+      if (probability !== undefined) updateData.probability = probability;
+      if (suggestedActions !== undefined) updateData.suggestedActions = JSON.stringify(suggestedActions);
+
+      // Update the meeting
+      await ctx.db
+        .update(meeting)
+        .set({
+          ...updateData,
+          updatedAt: new Date(),
+        })
+        .where(eq(meeting.id, id));
+
+      return { success: true };
+    }),
+
+  /**
+   * Trigger calendar sync for a BDR
+   */
+  triggerSync: managerProcedure
+    .input(z.object({ bdrId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      // Verify BDR is in manager's team
+
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(input.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only trigger sync for BDRs in your team",
+        });
+      }
+
+      // Call Python backend to trigger sync
+      try {
+        const result = await syncCalendar(input.bdrId);
+        return {
+          success: true,
+          agentRunId: result.agent_run_id,
+          message: result.message,
+        };
+      } catch (error) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
+    }),
+});
+

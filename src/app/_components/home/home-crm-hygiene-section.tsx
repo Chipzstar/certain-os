@@ -20,8 +20,8 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
-import { crmIssues } from "../constants";
-import type { CRMIssue } from "../constants";
+import { crmIssues } from "../../../lib/constants";
+import type { CRMIssue } from "../../../lib/constants";
 
 export function CRMHygieneSection() {
   const [accountFilter, setAccountFilter] = useState("all");

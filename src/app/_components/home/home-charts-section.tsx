@@ -25,7 +25,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import type { AvailableChartColorsKeys } from "~/lib/chartUtils";
-import { pipelineData, forecastData, formatCurrency } from "../constants";
+import { pipelineData, forecastData, formatCurrency } from "../../../lib/constants";
 
 export function ChartsSection() {
   const [pipelinePeriod, setPipelinePeriod] = useState("30");

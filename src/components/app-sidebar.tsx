@@ -1,25 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
-  RiHomeLine,
-  RiLineChartLine,
-  RiHeartPulseLine,
-  RiPieChartLine,
   RiAlarmWarningLine,
   RiBrush2Line,
-  RiRobotLine,
-  RiPlugLine,
-  RiShieldLine,
-  RiArrowDownSLine,
-  RiShieldUserLine,
+  RiHeartPulseLine,
+  RiHomeLine,
+  RiLineChartLine,
   RiLockLine,
+  RiMailLine,
+  RiPhoneLine,
+  RiRobotLine,
+  RiShieldLine,
+  RiShieldUserLine,
   RiTeamLine,
+  RiVidiconLine
 } from "@remixicon/react";
 import Image from "next/image";
-import { UserMenu } from "~/components/user-menu";
-import { useSession } from "~/lib/auth-client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -31,22 +29,16 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from "~/components/ui/sidebar";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { UserMenu } from "~/components/user-menu";
+import { useSession } from "~/lib/auth-client";
 import { cn } from "~/lib/utils";
 
 const mainNavItems = [
@@ -55,26 +47,40 @@ const mainNavItems = [
     url: "/",
     icon: RiHomeLine,
     adminOnly: true,
+    hidden: true,
   },
   {
     title: "Forecasts",
     url: "/forecasts",
     icon: RiLineChartLine,
     adminOnly: true,
+    hidden: true,
   },
   {
     title: "Pipeline Health",
     url: "/pipeline-health",
     icon: RiHeartPulseLine,
     adminOnly: true,
+    hidden: true,
   },
-];
-
-const insightsItems = [
-  { title: "Meetings", url: "/meetings", adminOnly: false },
-  { title: "Calls", url: "/calls", adminOnly: false },
-  { title: "Analytics", url: "/analytics", adminOnly: true },
-  { title: "Revenue", url: "/revenue", adminOnly: true },
+  {
+    title: "Meetings",
+    url: "/meetings",
+    icon: RiVidiconLine,
+    adminOnly: false,
+  },
+  {
+    title: "Calls",
+    url: "/calls",
+    icon: RiPhoneLine,
+    adminOnly: false,
+  },
+  {
+    title: "Emails",
+    url: "/emails",
+    icon: RiMailLine,
+    adminOnly: false,
+  },
 ];
 
 const additionalNavItems = [
@@ -83,12 +89,14 @@ const additionalNavItems = [
     url: "/recovery-alerts",
     icon: RiAlarmWarningLine,
     adminOnly: true,
+    hidden: true,
   },
   {
     title: "CRM Hygiene",
     url: "/crm-hygiene",
     icon: RiBrush2Line,
     adminOnly: true,
+    hidden: true,
   },
 ];
 
@@ -98,12 +106,7 @@ const settingsItems = [
     url: "/agents",
     icon: RiRobotLine,
     adminOnly: true,
-  },
-  {
-    title: "Integrations",
-    url: "/integrations",
-    icon: RiPlugLine,
-    adminOnly: false,
+    hidden: true,
   },
   {
     title: "Teams",
@@ -116,6 +119,7 @@ const settingsItems = [
     url: "/permissions",
     icon: RiShieldLine,
     adminOnly: true,
+    hidden: true,
   },
 ];
 
@@ -129,21 +133,8 @@ const adminItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar, setOpen } = useSidebar();
+  const { state, toggleSidebar } = useSidebar();
   const { data: session } = useSession();
-  const isInsightsActive = [
-    "/meetings",
-    "/calls",
-    "/analytics",
-    "/revenue",
-  ].includes(pathname);
-
-  const handleInsightsClick = () => {
-    if (state === "collapsed") {
-      setOpen(true);
-    }
-  };
-
   const isAdmin = session?.user?.role === "admin";
 
   return (
@@ -184,7 +175,7 @@ export function AppSidebar() {
         })}
       >
         <SidebarMenu className="gap-0.5">
-          {mainNavItems.map((item) => {
+          {mainNavItems.filter(item => !item.hidden).map((item) => {
             const isRestricted = item.adminOnly && !isAdmin;
             return (
               <SidebarMenuItem key={item.title}>
@@ -206,7 +197,7 @@ export function AppSidebar() {
                         </>
                       ) : (
                         <Link href={item.url}>
-                          <item.icon className="h-4 w-4" />
+                          <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
                           <span>{item.title}</span>
                         </Link>
                       )}
@@ -222,76 +213,7 @@ export function AppSidebar() {
             );
           })}
 
-          {/* Insights Collapsible */}
-          <Collapsible
-            // open={state === "expanded" && isInsightsActive}
-            defaultOpen={isInsightsActive}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      className="h-10 gap-x-3 text-sm font-medium text-gray-600"
-                      onClick={handleInsightsClick}
-                    >
-                      <RiPieChartLine className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                      <span>Insights</span>
-                      <RiArrowDownSLine className="ml-auto h-4 w-4 text-gray-400 transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                </TooltipTrigger>
-                {state === "collapsed" && (
-                  <TooltipContent side="right">
-                    <p>Insights</p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-              <CollapsibleContent>
-                <SidebarMenuSub className="mt-1 ml-7 gap-0.5">
-                  {insightsItems.map((item) => {
-                    const isRestricted = item.adminOnly && !isAdmin;
-                    return (
-                      <SidebarMenuSubItem key={item.title}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <SidebarMenuSubButton
-                              asChild={!isRestricted}
-                              isActive={pathname === item.url}
-                              className={cn(
-                                "h-8 text-sm font-medium text-gray-500",
-                                isRestricted && "cursor-not-allowed opacity-50"
-                              )}
-                              aria-disabled={isRestricted}
-                            >
-                              {isRestricted ? (
-                                <>
-                                  <RiLockLine className="h-4 w-4" />
-                                  <span>{item.title}</span>
-                                </>
-                              ) : (
-                                <Link href={item.url}>
-                                  <span>{item.title}</span>
-                                </Link>
-                              )}
-                            </SidebarMenuSubButton>
-                          </TooltipTrigger>
-                          {state === "collapsed" && isRestricted && (
-                            <TooltipContent side="right">
-                              <p>Coming Soon</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </SidebarMenuSubItem>
-                    );
-                  })}
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
-
-          {additionalNavItems.map((item) => {
+          {additionalNavItems.filter(item => !item.hidden).map((item) => {
             const isRestricted = item.adminOnly && !isAdmin;
             return (
               <SidebarMenuItem key={item.title}>
@@ -337,7 +259,7 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
-              {settingsItems.map((item) => {
+              {settingsItems.filter(item => !item.hidden).map((item) => {
                 const isRestricted = item.adminOnly && !isAdmin;
                 return (
                   <SidebarMenuItem key={item.title}>
