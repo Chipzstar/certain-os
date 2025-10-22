@@ -148,15 +148,27 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
   });
 
   //Queries
-  const { data: integrationsData = _integrationsData } = api.integrations.getIntegrations.useQuery();
+  const { data: integrationsData = _integrationsData, refetch: refetchIntegrations } = api.integrations.getIntegrations.useQuery();
 
   // Mutations
   const { mutateAsync: toggleIntegrationStatus } =
-    api.integrations.toggleIntegrationStatus.useMutation();
+    api.integrations.toggleIntegrationStatus.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
   const { mutateAsync: disconnectIntegration } =
-    api.integrations.disconnectIntegration.useMutation();
+    api.integrations.disconnectIntegration.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
   const { mutateAsync: validateIntegrations } =
-    api.integrations.validateIntegrations.useMutation();
+    api.integrations.validateIntegrations.useMutation({
+      onSuccess: () => {
+         void refetchIntegrations();       
+      }
+    });
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -165,8 +177,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
 
     if (connected) {
       toast.success(`Successfully connected to ${connected}`);
-      // Refresh the page to get updated data from server
-      router.refresh();
+      void refetchIntegrations();
       // Clean up URL
       router.replace("/integrations");
     } else if (error) {
@@ -197,7 +208,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
             }
           );
           // Refresh to show updated statuses
-          router.refresh();
+          void refetchIntegrations();
         }
       } catch (error) {
         console.error("Integration validation error:", error);
@@ -332,9 +343,6 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
           ? `${integration.name} has been activated`
           : `${integration.name} has been paused`,
       );
-      
-      // Refresh the page to get updated data from server
-      router.refresh();
     } catch (error) {
       toast.error(`Failed to update ${integration.name}`);
       console.error("Toggle error:", error);

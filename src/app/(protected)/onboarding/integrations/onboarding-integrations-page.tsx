@@ -3,7 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Progress } from "~/components/ui/progress";
 import { CheckCircle, ExternalLink, Loader2 } from "lucide-react";
@@ -53,26 +59,39 @@ const requiredIntegrations: Integration[] = [
     iconBg: "bg-purple-50",
     description: "Sync your Slack messages and channels",
     required: true,
-  }
+  },
 ];
 
 export function OnboardingIntegrationsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isCompleting, setIsCompleting] = useState(false);
   const [slackEmail, setSlackEmail] = useState("");
-  
+
   const { data: progress, refetch } = api.onboarding.getProgress.useQuery();
-  const completeOnboarding = api.onboarding.completeOnboarding.useMutation();
+  const {
+    mutateAsync: completeOnboarding,
+    isPending: completeOnboardingPending,
+  } = api.onboarding.completeOnboarding.useMutation({
+    onSuccess: () => {
+      toast.success("Onboarding completed! Welcome to CertainAI");
+      router.push("/");
+    },
+    onError: (error) => {
+      toast.error("Failed to complete onboarding");
+      console.error("Completion error:", error);
+    },
+  });
   const connectIntegration = api.onboarding.connectIntegration.useMutation();
-  const disconnectIntegration = api.onboarding.disconnectIntegration.useMutation();
-  const {mutateAsync: linkSlackUser, isPending: linkSlackUserPending} = api.onboarding.linkSlackUser.useMutation();
+  const disconnectIntegration =
+    api.onboarding.disconnectIntegration.useMutation();
+  const { mutateAsync: linkSlackUser, isPending: linkSlackUserPending } =
+    api.onboarding.linkSlackUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
     const connected = searchParams.get("connected");
     const error = searchParams.get("error");
-    
+
     if (connected) {
       toast.success(`Successfully connected to ${connected}`);
       void refetch();
@@ -93,28 +112,30 @@ export function OnboardingIntegrationsPage() {
           toast.info("Salesforce is already connected for your company");
           return;
         }
-        
+
         if (!progress?.isManager) {
-          toast.error("Only team managers can connect Salesforce for the company");
+          toast.error(
+            "Only team managers can connect Salesforce for the company",
+          );
           return;
         }
       }
-      
+
       // Special handling for Slack - check if company-level integration already exists
       if (integration.id === "slack") {
         if (progress?.hasSlackAccess) {
           toast.info("Slack is already connected for your company");
           return;
         }
-        
+
         if (!progress?.isManager) {
           toast.error("Only team managers can connect Slack for the company");
           return;
         }
       }
-      
+
       toast.info(`Connecting to ${integration.name}...`);
-      
+
       // Each integration has its own OAuth flow
       const oauthUrl = `/api/oauth/${integration.id}`;
       window.location.href = oauthUrl;
@@ -147,7 +168,7 @@ export function OnboardingIntegrationsPage() {
       await disconnectIntegration.mutateAsync({
         provider: integration.id,
       });
-      
+
       toast.success(`Disconnected from ${integration.name}`);
       void refetch();
     } catch (error) {
@@ -158,22 +179,19 @@ export function OnboardingIntegrationsPage() {
 
   const handleCompleteSetup = async () => {
     if (!progress) return;
-    
+
     if (progress.connectedCount < progress.totalRequired) {
-      toast.error(`Please connect all required integrations (${progress.connectedCount}/${progress.totalRequired})`);
+      toast.error(
+        `Please connect all required integrations (${progress.connectedCount}/${progress.totalRequired})`,
+      );
       return;
     }
 
-    setIsCompleting(true);
     try {
-      await completeOnboarding.mutateAsync();
-      toast.success("Onboarding completed! Welcome to CertainAI");
-      router.push("/meetings");
+      await completeOnboarding();
     } catch (error) {
       toast.error("Failed to complete onboarding");
       console.error("Completion error:", error);
-    } finally {
-      setIsCompleting(false);
     }
   };
 
@@ -183,59 +201,76 @@ export function OnboardingIntegrationsPage() {
 
   if (!progress) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 flex flex-col">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 my-auto">
+    <div className="flex min-h-screen flex-col bg-gray-50 py-8">
+      <div className="mx-auto my-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+        <div className="mb-8 text-center">
+          <h1 className="mb-2 text-3xl font-bold text-gray-900">
             Connect Your Tools
           </h1>
-          <p className="text-lg text-gray-600 mb-6">
+          <p className="mb-6 text-lg text-gray-600">
             Connect your essential tools to get started with CertainAI
           </p>
-          
+
           {/* Progress */}
-          <div className="max-w-md mx-auto">
-            <div className="flex justify-between text-sm text-gray-600 mb-2">
+          <div className="mx-auto max-w-md">
+            <div className="mb-2 flex justify-between text-sm text-gray-600">
               <span>Progress</span>
-              <span>{progress.connectedCount} of {progress.totalRequired} connected</span>
+              <span>
+                {progress.connectedCount} of {progress.totalRequired} connected
+              </span>
             </div>
             <Progress value={progress.progress} className="h-2" />
           </div>
         </div>
 
         {/* Integrations Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mb-8">
+        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-2">
           {requiredIntegrations.map((integration) => {
-            const isConnected = progress.connectedIntegrations.includes(integration.id);
+            const isConnected = progress.connectedIntegrations.includes(
+              integration.id,
+            );
             const isConnecting = connectIntegration.isPending;
-            
+
             // Special handling for Salesforce
             const isSalesforce = integration.id === "salesforce";
-            const canConnectSalesforce = Boolean(progress.isManager && !progress.hasSalesforceAccess);
-            const salesforceAlreadyConnected = Boolean(isSalesforce && progress.hasSalesforceAccess);
-            const salesforceNotManager = isSalesforce && !progress.isManager && !progress.hasSalesforceAccess;
-            
+            const canConnectSalesforce = Boolean(
+              progress.isManager && !progress.hasSalesforceAccess,
+            );
+            const salesforceAlreadyConnected = Boolean(
+              isSalesforce && progress.hasSalesforceAccess,
+            );
+            const salesforceNotManager =
+              isSalesforce &&
+              !progress.isManager &&
+              !progress.hasSalesforceAccess;
+
             // Special handling for Slack
             const isSlack = integration.id === "slack";
             const hasSlackWorkspace = Boolean(progress.hasSlackAccess);
             const hasSlackUserId = Boolean(progress.hasSlackUserId);
-            const needsSlackLinking = isSlack && hasSlackWorkspace && !hasSlackUserId;
-            const canConnectSlackWorkspace = Boolean(progress.isManager && !hasSlackWorkspace);
-            const slackNotManager = isSlack && !progress.isManager && !hasSlackWorkspace;
-            
+            const needsSlackLinking =
+              isSlack && hasSlackWorkspace && !hasSlackUserId;
+            const canConnectSlackWorkspace = Boolean(
+              progress.isManager && !hasSlackWorkspace,
+            );
+            const slackNotManager =
+              isSlack && !progress.isManager && !hasSlackWorkspace;
+
             return (
               <Card key={integration.id} className="relative">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}>
+                  <div className="mb-2 flex items-center gap-3">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}
+                    >
                       <Image
                         src={integration.icon}
                         alt={integration.name}
@@ -244,12 +279,18 @@ export function OnboardingIntegrationsPage() {
                       />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg">{integration.name}</CardTitle>
+                      <CardTitle className="text-lg">
+                        {integration.name}
+                      </CardTitle>
                       {integration.required && (
-                        <span className="text-xs text-orange-600 font-medium">Required</span>
+                        <span className="text-xs font-medium text-orange-600">
+                          Required&nbps;
+                        </span>
                       )}
                       {(isSalesforce || isSlack) && (
-                        <span className="text-xs text-blue-600 font-medium">Company-wide</span>
+                        <span className="text-xs font-medium text-blue-600">
+                          Company-wide
+                        </span>
                       )}
                     </div>
                     {(isConnected || salesforceAlreadyConnected) && (
@@ -257,27 +298,28 @@ export function OnboardingIntegrationsPage() {
                     )}
                   </div>
                   <CardDescription className="text-sm">
-                    {isSalesforce && salesforceAlreadyConnected 
+                    {isSalesforce && salesforceAlreadyConnected
                       ? "Connected by your team manager - ready to use"
                       : isSalesforce && salesforceNotManager
-                      ? "Your team manager needs to connect this for the company"
-                      : isSlack && isConnected
-                      ? "Workspace connected - ready to use"
-                      : isSlack && needsSlackLinking
-                      ? "Link your Slack account using your email"
-                      : isSlack && slackNotManager
-                      ? "Your team manager needs to connect the workspace first"
-                      : integration.description
-                    }
+                        ? "Your team manager needs to connect this for the company"
+                        : isSlack && isConnected
+                          ? "Workspace connected - ready to use"
+                          : isSlack && needsSlackLinking
+                            ? "Link your Slack account using your email"
+                            : isSlack && slackNotManager
+                              ? "Your team manager needs to connect the workspace first"
+                              : integration.description}
                   </CardDescription>
                 </CardHeader>
-                
+
                 <CardContent className="pt-0">
                   {isConnected || salesforceAlreadyConnected ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle className="h-4 w-4" />
-                        {isSalesforce || isSlack ? "Connected (Company)" : "Connected"}
+                        {isSalesforce || isSlack
+                          ? "Connected (Company)"
+                          : "Connected"}
                       </div>
                       {!isSalesforce && !isSlack && (
                         <Button
@@ -322,22 +364,28 @@ export function OnboardingIntegrationsPage() {
                     </div>
                   ) : salesforceNotManager || slackNotManager ? (
                     <div className="space-y-2">
-                      <div className="text-sm text-gray-500 text-center">
+                      <div className="text-center text-sm text-gray-500">
                         Ask your team manager to connect
                       </div>
                     </div>
                   ) : (
                     <Button
                       onClick={() => handleConnect(integration)}
-                      disabled={isConnecting || (isSalesforce && !canConnectSalesforce) || (isSlack && !canConnectSlackWorkspace)}
+                      disabled={
+                        isConnecting ||
+                        (isSalesforce && !canConnectSalesforce) ||
+                        (isSlack && !canConnectSlackWorkspace)
+                      }
                       className="w-full"
                     >
                       {isConnecting ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          {isSalesforce || isSlack ? "Connect for Company" : "Connect"}
-                          <ExternalLink className="h-4 w-4 ml-2" />
+                          {isSalesforce || isSlack
+                            ? "Connect for Company"
+                            : "Connect"}
+                          <ExternalLink className="ml-2 h-4 w-4" />
                         </>
                       )}
                     </Button>
@@ -349,7 +397,7 @@ export function OnboardingIntegrationsPage() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="flex flex-col justify-center gap-4 sm:flex-row">
           <Button
             variant="outline"
             onClick={handleSkipForNow}
@@ -359,21 +407,27 @@ export function OnboardingIntegrationsPage() {
           </Button>
           <Button
             onClick={handleCompleteSetup}
-            disabled={progress.connectedCount < progress.totalRequired || isCompleting}
+            disabled={
+              progress.connectedCount < progress.totalRequired ||
+              completeOnboardingPending
+            }
             className="sm:order-1"
           >
-            {isCompleting ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            {completeOnboardingPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : null}
             Complete Setup
           </Button>
         </div>
 
         {/* Help Text */}
-        <div className="text-center mt-8">
+        <div className="mt-8 text-center">
           <p className="text-sm text-gray-500">
             Need help? Contact your manager or{" "}
-            <a href="mailto:support@withcertain.ai" className="text-blue-600 hover:underline">
+            <a
+              href="mailto:support@withcertain.ai"
+              className="text-blue-600 hover:underline"
+            >
               support@withcertain.ai
             </a>
           </p>
