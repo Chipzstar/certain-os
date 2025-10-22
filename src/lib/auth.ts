@@ -70,7 +70,7 @@ export const auth = betterAuth({
     },
   },
   socialProviders: {},
-  trustedOrigins,
+  trustedOrigins: [env.BETTER_AUTH_URL],
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   plugins: [
