@@ -200,7 +200,7 @@ export async function lookupSlackUserByEmail(
       logger.error("Slack user lookup failed", { email, error: result.error });
       return null;
     }
-
+    logger.info("Slack user lookup successful", { email, result });
     return result.user?.id ?? null;
   } catch (error) {
     logger.error("Error looking up Slack user", { error, email });

@@ -66,7 +66,7 @@ export function OnboardingIntegrationsPage() {
   const completeOnboarding = api.onboarding.completeOnboarding.useMutation();
   const connectIntegration = api.onboarding.connectIntegration.useMutation();
   const disconnectIntegration = api.onboarding.disconnectIntegration.useMutation();
-  const linkSlackUser = api.onboarding.linkSlackUser.useMutation();
+  const {mutateAsync: linkSlackUser} = api.onboarding.linkSlackUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -131,7 +131,7 @@ export function OnboardingIntegrationsPage() {
     }
 
     try {
-      const result = await linkSlackUser.mutateAsync({ email: slackEmail });
+      const result = await linkSlackUser({ email: slackEmail });
       logger.info("Slack linking result:", result);
       toast.success(`Successfully linked Slack account!`);
       setSlackEmail("");

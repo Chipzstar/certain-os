@@ -12,8 +12,8 @@ import { TRPCError } from "@trpc/server";
 export const onboardingRouter = createTRPCRouter({
   // Get onboarding progress for the current user
   getProgress: protectedProcedure.query(async ({ ctx }) => {
-    const {user: {id: userId }, teamId, isManager} = ctx;
-    
+    const { user: { id: userId }, teamId, isManager } = ctx;
+
     // Get user's onboarding status
     const userData = await db
       .select({ onboardingCompleted: user.onboardingCompleted })
@@ -34,23 +34,23 @@ export const onboardingRouter = createTRPCRouter({
       );
 
     const connectedProviders = connectedIntegrations.map(cred => cred.provider);
-    
+
     // Check for company-level Salesforce access
     const hasSalesforce = await hasSalesforceAccess(teamId);
     if (hasSalesforce) {
       connectedProviders.push("salesforce");
     }
-    
+
     // Check for company-level Slack access AND if user has linked their Slack user ID
     const hasSlack = await hasSlackAccess(teamId);
     const hasSlackUserId = await hasSlackUserIdLinked(userId);
     if (hasSlack && hasSlackUserId) {
       connectedProviders.push("slack");
     }
-    
+
     // Required integrations for BDRs
     const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack"] as const;
-    const connectedCount = requiredIntegrations.filter(provider => 
+    const connectedCount = requiredIntegrations.filter(provider =>
       connectedProviders.includes(provider)
     ).length;
 
@@ -72,10 +72,10 @@ export const onboardingRouter = createTRPCRouter({
   completeOnboarding: protectedProcedure
     .mutation(async ({ ctx }) => {
       const userId = ctx.user.id;
-      
+
       await db
         .update(user)
-        .set({ 
+        .set({
           onboardingCompleted: true,
           updatedAt: new Date()
         })
@@ -91,7 +91,7 @@ export const onboardingRouter = createTRPCRouter({
     }))
     .query(async ({ ctx, input }) => {
       const userId = ctx.user.id;
-      
+
       const credential = await db
         .select()
         .from(integrationCredential)
@@ -121,7 +121,7 @@ export const onboardingRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
-      
+
       // In a real implementation, tokens would be encrypted before storage
       await db.insert(integrationCredential).values({
         id: `${userId}_${input.provider}_${Date.now()}`,
@@ -148,10 +148,10 @@ export const onboardingRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
-      
+
       await db
         .update(integrationCredential)
-        .set({ 
+        .set({
           status: "revoked",
           updatedAt: new Date()
         })
@@ -171,9 +171,8 @@ export const onboardingRouter = createTRPCRouter({
       email: z.string().email("Please enter a valid email address"),
     }))
     .mutation(async ({ ctx, input }) => {
-      const userId = ctx.user.id;
-      const { teamId } = ctx;
-      
+      const { user: { id: userId }, teamId } = ctx;
+
       if (!teamId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -183,7 +182,7 @@ export const onboardingRouter = createTRPCRouter({
 
       // Get company-level Slack integration for the team
       const slackIntegration = await getTeamSlackIntegration(teamId);
-      
+
       if (!slackIntegration) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -196,7 +195,7 @@ export const onboardingRouter = createTRPCRouter({
 
       // Look up the user by email
       const slackUserId = await lookupSlackUserByEmail(botToken, input.email);
-      
+
       if (!slackUserId) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -211,7 +210,7 @@ export const onboardingRouter = createTRPCRouter({
         .where(eq(user.id, userId))
         .limit(1);
 
-      const currentMetadata = currentUserData[0]?.metadata 
+      const currentMetadata = currentUserData[0]?.metadata
         ? JSON.parse(currentUserData[0].metadata) as Record<string, unknown>
         : {};
 
@@ -228,7 +227,7 @@ export const onboardingRouter = createTRPCRouter({
         })
         .where(eq(user.id, userId));
 
-      return { 
+      return {
         success: true,
         slackUserId,
       };
