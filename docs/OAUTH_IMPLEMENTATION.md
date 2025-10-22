@@ -257,10 +257,66 @@ export const integrationCredential = createTable("integration_credential", {
    - Call `/api/cron/refresh-tokens` every 15 minutes
    - Include API key in `X-API-Key` header
 
+## Zoom OAuth (Meetings)
+
+### Setup
+
+1. **Create Zoom OAuth App**
+   - Go to Zoom App Marketplace
+   - Create OAuth App (Account-level app)
+   - Add authorized redirect URIs:
+     - Local: `http://localhost:3000/api/oauth/zoom/callback`
+     - Production: `https://your-domain.com/api/oauth/zoom/callback`
+
+2. **Environment Variables**
+   ```env
+   ZOOM_OAUTH_CLIENT_ID=your-client-id
+   ZOOM_OAUTH_CLIENT_SECRET=your-client-secret
+   OAUTH_ENCRYPTION_KEY=your-fernet-key
+   ```
+
+### OAuth Flow
+
+1. **User clicks "Connect Zoom"**
+   - Frontend redirects to `/api/oauth/zoom`
+   - Backend generates secure state parameter
+   - User redirected to Zoom OAuth consent screen
+
+2. **User authorizes application**
+   - Zoom redirects back to `/api/oauth/zoom/callback?code=...&state=...`
+   - Backend verifies state (CSRF protection)
+   - Backend exchanges code for tokens using Basic authentication
+
+3. **Tokens stored**
+   - Access token and refresh token encrypted using Fernet
+   - Stored in `integration_credential` table
+   - Provider set to "zoom", scope set to "user"
+
+4. **Token refresh**
+   - Automatic refresh before expiration
+   - Uses refresh token to get new access token
+   - Updates stored credentials with new tokens
+
+### Scopes Requested
+
+**Zoom Scopes:**
+- `meeting:read` - Read meeting details
+- `recording:read` - Access meeting recordings
+- `user:read` - Get user profile information
+
+### User-Level OAuth
+
+Zoom uses **user-level OAuth**, meaning each BDR connects their own Zoom account. This is similar to Gmail and Calendar integrations.
+
+### Authentication Method
+
+Zoom OAuth uses **Basic Authentication** for token exchange:
+- Client ID and Secret are base64-encoded
+- Sent in Authorization header as `Basic {credentials}`
+- Different from Google/Salesforce which use form parameters
+
 ## Future Improvements
 
-- [ ] Implement Salesforce OAuth
-- [ ] Implement Slack OAuth with user linking
 - [ ] Add token revocation on user logout
 - [ ] Implement OAuth token caching for performance
 - [ ] Add metrics for token refresh success rates
@@ -271,8 +327,14 @@ export const integrationCredential = createTable("integration_credential", {
 
 - `/src/server/crypto.ts` - Token encryption utilities
 - `/src/lib/oauth/oauth-utils.ts` - OAuth helper functions
-- `/src/app/api/oauth/[provider]/route.ts` - OAuth initiation
-- `/src/app/api/oauth/[provider]/callback/route.ts` - OAuth callback
+- `/src/lib/oauth/providers/google.ts` - Google OAuth (Gmail/Calendar)
+- `/src/lib/oauth/providers/salesforce.ts` - Salesforce OAuth
+- `/src/lib/oauth/providers/slack.ts` - Slack OAuth
+- `/src/lib/oauth/providers/zoom.ts` - Zoom OAuth
+- `/src/lib/oauth/providers/initiation.ts` - OAuth initiation handlers
+- `/src/lib/oauth/providers/index.ts` - Provider registry
+- `/src/app/api/oauth/[provider]/route.ts` - OAuth initiation endpoint
+- `/src/app/api/oauth/[provider]/callback/route.ts` - OAuth callback endpoint
 - `/src/server/services/token-refresh.ts` - Token refresh service
 - `/src/app/api/cron/refresh-tokens/route.ts` - Cron endpoint
 - `/src/app/onboarding/integrations/onboarding-integrations-page.tsx` - Frontend UI

@@ -422,6 +422,113 @@ export async function exchangeSlackCode(
   return tokenResponse;
 }
 
+interface ZoomTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  scope: string;
+  token_type: string;
+}
+
+/**
+ * Generate Zoom OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+export function generateZoomOAuthUrl(config: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+}): string {
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    state: config.state,
+  });
+
+  return `https://zoom.us/oauth/authorize?${params.toString()}`;
+}
+
+/**
+ * Exchange Zoom OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeZoomCode(
+  code: string,
+  redirectUri: string
+): Promise<ZoomTokenResponse> {
+  logger.info("Exchanging Zoom code", { code, redirectUri });
+  
+  const credentials = Buffer.from(
+    `${env.ZOOM_OAUTH_CLIENT_ID}:${env.ZOOM_OAUTH_CLIENT_SECRET}`
+  ).toString("base64");
+
+  const params = new URLSearchParams({
+    code,
+    grant_type: "authorization_code",
+    redirect_uri: redirectUri,
+  });
+
+  const response = await fetch("https://zoom.us/oauth/token", {
+    method: "POST",
+    headers: {
+      "Authorization": `Basic ${credentials}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Zoom token exchange failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  logger.info("Zoom token exchange successful", { data });
+  return data as ZoomTokenResponse;
+}
+
+/**
+ * Refresh a Zoom OAuth access token.
+ * 
+ * @param refreshToken - The refresh token
+ * @returns New token response
+ */
+export async function refreshZoomToken(
+  refreshToken: string
+): Promise<ZoomTokenResponse> {
+  const credentials = Buffer.from(
+    `${env.ZOOM_OAUTH_CLIENT_ID}:${env.ZOOM_OAUTH_CLIENT_SECRET}`
+  ).toString("base64");
+
+  const params = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+
+  const response = await fetch("https://zoom.us/oauth/token", {
+    method: "POST",
+    headers: {
+      "Authorization": `Basic ${credentials}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Zoom token refresh failed: ${errorText}`);
+  }
+
+  const data: unknown = await response.json();
+  return data as ZoomTokenResponse;
+}
+
 /**
  * Get the appropriate redirect URI for the current environment.
  * 

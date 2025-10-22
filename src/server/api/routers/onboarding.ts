@@ -144,7 +144,7 @@ export const onboardingRouter = createTRPCRouter({
   // Disconnect an integration
   disconnectIntegration: protectedProcedure
     .input(z.object({
-      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack"])
+      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack", "zoom"])
     }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
