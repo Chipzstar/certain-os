@@ -66,7 +66,7 @@ export function OnboardingIntegrationsPage() {
   const completeOnboarding = api.onboarding.completeOnboarding.useMutation();
   const connectIntegration = api.onboarding.connectIntegration.useMutation();
   const disconnectIntegration = api.onboarding.disconnectIntegration.useMutation();
-  const {mutateAsync: linkSlackUser} = api.onboarding.linkSlackUser.useMutation();
+  const {mutateAsync: linkSlackUser, isPending: linkSlackUserPending} = api.onboarding.linkSlackUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -310,10 +310,10 @@ export function OnboardingIntegrationsPage() {
                       />
                       <Button
                         onClick={handleLinkSlack}
-                        disabled={linkSlackUser.isPending || !slackEmail}
+                        disabled={linkSlackUserPending ?? !slackEmail}
                         className="w-full"
                       >
-                        {linkSlackUser.isPending ? (
+                        {linkSlackUserPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           "Link Slack Account"
