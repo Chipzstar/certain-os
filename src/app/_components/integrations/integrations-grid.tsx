@@ -33,14 +33,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { toast } from "sonner";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Loader2 } from "lucide-react";
 import Image from "next/image";
-import type { IntegrationConfig, IntegrationData } from "./types";
+import type { IntegrationConfig } from "./types";
 
 interface IntegrationsGridProps {
-  integrationsData: IntegrationData;
+  _integrationsData: RouterOutputs['integrations']['getIntegrations'];
 }
 
 const integrationsConfig: IntegrationConfig[] = [
@@ -120,13 +120,14 @@ const integrationsConfig: IntegrationConfig[] = [
   },
 ];
 
-export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
+export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
   const [selectedIntegration, setSelectedIntegration] = useState<
     | (IntegrationConfig & {
         status: "connected" | "inactive" | "expired" | "error" | "disconnected";
@@ -146,11 +147,16 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
     disconnected: true,
   });
 
+  //Queries
+  const { data: integrationsData = _integrationsData } = api.integrations.getIntegrations.useQuery();
+
   // Mutations
   const { mutateAsync: toggleIntegrationStatus } =
     api.integrations.toggleIntegrationStatus.useMutation();
   const { mutateAsync: disconnectIntegration } =
     api.integrations.disconnectIntegration.useMutation();
+  const { mutateAsync: validateIntegrations } =
+    api.integrations.validateIntegrations.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -169,6 +175,42 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
       router.replace("/integrations");
     }
   }, [searchParams, router]);
+
+  // Validate integrations on mount
+  useEffect(() => {
+    const runValidation = async () => {
+      // Only validate if there are connected integrations
+      if (!integrationsData?.integrations.length) {
+        return;
+      }
+
+      setIsValidating(true);
+      try {
+        const result = await validateIntegrations();
+        
+        // Show toast if any integrations failed validation
+        if (result.failedIntegrations.length > 0) {
+          toast.error(
+            `${result.failedIntegrations.length} integration(s) need reconnection`,
+            {
+              description: `Please reconnect: ${result.failedIntegrations.join(", ")}`,
+            }
+          );
+          // Refresh to show updated statuses
+          router.refresh();
+        }
+      } catch (error) {
+        console.error("Integration validation error:", error);
+        // Silently fail - don't show error to user
+      } finally {
+        setIsValidating(false);
+      }
+    };
+
+    void runValidation();
+    // Only run on initial mount, not when integrationsData changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Create integration status from real data
   const integrationsWithStatus = integrationsConfig.map((integration) => {
@@ -312,7 +354,7 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
 
         // Check if already connected at company level
         const existingCompany = integrationsData?.integrations.find(
-          (int) => int.provider === integration.id && int.type === "company",
+          (int) => int.provider === integration.id && int.type === "company" && int.status === "active",
         );
 
         if (existingCompany) {
@@ -362,6 +404,12 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
     <div>
       <div className="mb-6 flex items-center gap-3">
         <h2 className="text-xl font-semibold text-gray-900">Integrations</h2>
+        {isValidating && (
+          <span className="text-sm text-gray-500 flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Validating integrations...
+          </span>
+        )}
       </div>
 
       <div className="mb-6 flex items-center gap-3">
@@ -371,7 +419,7 @@ export function IntegrationsGrid({ integrationsData }: IntegrationsGridProps) {
             placeholder="Search integrations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="pl-9 bg-white"
           />
         </div>
         <DropdownMenu>

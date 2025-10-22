@@ -1,9 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
+import type { IntegrationData } from "~/app/_components/integrations/types";
+import { logger } from "~/lib/logger";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
+import { hasSlackAccess } from "~/lib/oauth/providers/slack";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
+import { decryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
+import { validateProviderToken } from "~/server/services/integration-validation";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
 
 export const integrationsRouter = createTRPCRouter({
@@ -48,10 +53,10 @@ export const integrationsRouter = createTRPCRouter({
 
     // Check for company-level Salesforce access
     const hasSalesforce = await hasSalesforceAccess(teamId);
-    // logger.debug("hasSalesforce", hasSalesforce);
+    const hasSlack = await hasSlackAccess(teamId);
 
     // Combine personal and company integrations
-    const allIntegrations = new Map();
+    const allIntegrations = new Map<string, IntegrationData[number]>();
 
     // Add personal integrations
     connectedIntegrations.forEach(integration => {
@@ -82,8 +87,21 @@ export const integrationsRouter = createTRPCRouter({
       });
     }
 
+    // Add Slack if available through company access
+    if (hasSlack && !allIntegrations.has("slack")) {
+      allIntegrations.set("slack", {
+        provider: "slack",
+        scope: "company",
+        status: "active",
+        type: "company",
+        connected: true,
+      });
+    }
+
+    const integrations = Array.from(allIntegrations.values())
+
     return {
-      integrations: Array.from(allIntegrations.values()),
+      integrations,
       isManager,
       hasSalesforceAccess: hasSalesforce,
     };
@@ -421,4 +439,195 @@ export const integrationsRouter = createTRPCRouter({
       totalIntegrations: personalCount.length + companyCount,
     };
   }),
+
+  // Validate all connected integrations
+  validateIntegrations: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const { user: { id: userId }, teamId } = ctx;
+      
+      logger.info("Validating integrations", { userId, teamId });
+
+      // Get all active integrations for this user (personal and company)
+      const userIntegrations = await db
+        .select()
+        .from(integrationCredential)
+        .where(
+          and(
+            or(
+              and(
+                eq(integrationCredential.userId, userId),
+                eq(integrationCredential.scope, "user")
+              ),
+              teamId ? and(
+                eq(integrationCredential.teamId, teamId),
+                eq(integrationCredential.scope, "company")
+              ) : undefined
+            ),
+            eq(integrationCredential.status, "active")
+          )
+        );
+
+      const validationResults: Record<string, { isValid: boolean; error?: string }> = {};
+      const failedIntegrations: string[] = [];
+
+      // Validate each integration
+      for (const integration of userIntegrations) {
+        try {
+          // Decrypt the access token
+          const accessToken = decryptToken(integration.encryptedAccessToken);
+
+          // Validate the token with provider-specific API call
+          const result = await validateProviderToken(
+            integration.provider,
+            accessToken,
+            integration.metadata
+          );
+
+          validationResults[integration.provider] = {
+            isValid: result.isValid,
+            error: result.error,
+          };
+
+          // If validation failed, update the integration status
+          if (!result.isValid) {
+            failedIntegrations.push(integration.provider);
+            
+            logger.warn("Integration validation failed", {
+              provider: integration.provider,
+              userId,
+              error: result.error,
+            });
+
+            // Update status to error
+            await db
+              .update(integrationCredential)
+              .set({
+                status: "error",
+                updatedAt: new Date(),
+              })
+              .where(eq(integrationCredential.id, integration.id));
+          }
+        } catch (error) {
+          logger.error("Error validating integration", {
+            provider: integration.provider,
+            error,
+          });
+
+          validationResults[integration.provider] = {
+            isValid: false,
+            error: error instanceof Error ? error.message : "Validation error",
+          };
+          failedIntegrations.push(integration.provider);
+
+          // Update status to error
+          await db
+            .update(integrationCredential)
+            .set({
+              status: "error",
+              updatedAt: new Date(),
+            })
+            .where(eq(integrationCredential.id, integration.id));
+        }
+      }
+
+      logger.info("Integration validation complete", {
+        userId,
+        totalValidated: userIntegrations.length,
+        failed: failedIntegrations.length,
+        failedProviders: failedIntegrations,
+      });
+
+      return {
+        validated: userIntegrations.length,
+        validationResults,
+        failedIntegrations,
+      };
+    }),
+
+  // Validate a single integration
+  validateIntegration: protectedProcedure
+    .input(z.object({
+      provider: IntegrationIdSchema,
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { user: { id: userId }, teamId } = ctx;
+      
+      // Find the integration credential
+      const credentials = await db
+        .select()
+        .from(integrationCredential)
+        .where(
+          and(
+            or(
+              and(
+                eq(integrationCredential.userId, userId),
+                eq(integrationCredential.scope, "user")
+              ),
+              teamId ? and(
+                eq(integrationCredential.teamId, teamId),
+                eq(integrationCredential.scope, "company")
+              ) : undefined
+            ),
+            eq(integrationCredential.provider, input.provider),
+            eq(integrationCredential.status, "active")
+          )
+        )
+        .limit(1);
+
+      if (credentials.length === 0) {
+        return {
+          isValid: false,
+          error: "Integration not found or not active",
+        };
+      }
+
+      const integration = credentials[0]!;
+
+      try {
+        // Decrypt the access token
+        const accessToken = decryptToken(integration.encryptedAccessToken);
+
+        // Validate the token
+        const result = await validateProviderToken(
+          integration.provider,
+          accessToken,
+          integration.metadata
+        );
+
+        // If validation failed, update the status
+        if (!result.isValid) {
+          await db
+            .update(integrationCredential)
+            .set({
+              status: "error",
+              updatedAt: new Date(),
+            })
+            .where(eq(integrationCredential.id, integration.id));
+        }
+
+        return {
+          isValid: result.isValid,
+          error: result.error,
+        };
+      } catch (error) {
+        logger.error("Error validating integration", {
+          provider: input.provider,
+          error,
+        });
+
+        // Update status to error
+        await db
+          .update(integrationCredential)
+          .set({
+            status: "error",
+            updatedAt: new Date(),
+          })
+          .where(eq(integrationCredential.id, integration.id));
+
+        return {
+          isValid: false,
+          error: error instanceof Error ? error.message : "Validation error",
+        };
+      }
+    }),
 });

@@ -37,7 +37,7 @@ export function CallsDashboard({
   // Get date range from time filter - memoize to prevent recreating Date objects
   const { startDate, endDate } = useMemo(
     () => getDateRangeFromFilter(timeFilter),
-    [timeFilter]
+    [timeFilter],
   );
 
   // Fetch calls data with filters and caching

@@ -1,18 +1,18 @@
 import { CustomCard } from "~/components/CustomCard";
-import type { IntegrationData } from "./types";
+import type { RouterOutputs } from "~/trpc/react";
 
 interface IntegrationsKPISectionProps {
-  integrationsData: IntegrationData;
+  integrationsData: RouterOutputs['integrations']['getIntegrations']['integrations'];
 }
 
 export function IntegrationsKPISection({ integrationsData }: IntegrationsKPISectionProps) {
   // Calculate metrics from real data
-  const totalIntegrations = integrationsData.integrations.length;
-  const activeIntegrations = integrationsData.integrations.filter(integration => integration.connected).length;
+  const totalIntegrations = integrationsData.length;
+  const activeIntegrations = integrationsData.filter(integration => integration.connected).length;
   
   // Calculate sync health based on token expiration
   const now = new Date();
-  const healthyIntegrations = integrationsData.integrations.filter(integration => {
+  const healthyIntegrations = integrationsData.filter(integration => {
     if (!integration.tokenExpiresAt) return true; // No expiration means healthy
     return integration.tokenExpiresAt > now;
   }).length;
@@ -22,7 +22,7 @@ export function IntegrationsKPISection({ integrationsData }: IntegrationsKPISect
     : 0;
   
   // Find the most recent sync
-  const lastSyncTimes = integrationsData.integrations
+  const lastSyncTimes = integrationsData
     .map(integration => integration.lastSyncedAt)
     .filter(Boolean) as Date[];
   
@@ -45,7 +45,7 @@ export function IntegrationsKPISection({ integrationsData }: IntegrationsKPISect
   };
   
   // Count error alerts (expired tokens or failed syncs)
-  const errorAlerts = integrationsData.integrations.filter(integration => {
+  const errorAlerts = integrationsData.filter(integration => {
     if (!integration.tokenExpiresAt) return false;
     return integration.tokenExpiresAt <= now;
   }).length;

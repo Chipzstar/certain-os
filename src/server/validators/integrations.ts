@@ -24,18 +24,15 @@ export const IntegrationConfigSchema = z.object({
     companyWide: z.boolean().optional(),
 });
 
-export const IntegrationDataSchema = z.object({
-    integrations: z.array(
-        z.object({
-            provider: z.string(),
-            scope: z.string(),
-            status: z.string(),
-            lastSyncedAt: z.date().nullable(),
-            tokenExpiresAt: z.date().nullable(),
-            type: z.enum(["personal", "company"]),
-            connected: z.boolean(),
-        })
-    ),
-    isManager: z.boolean(),
-    hasSalesforceAccess: z.boolean(),
-});
+export const IntegrationDataSchema = z.array(
+    z.object({
+        provider: z.string(),
+        scope: z.string(),
+        status: z.string(),
+        userId: z.string().nullable().optional(),
+        lastSyncedAt: z.date().nullable(),
+        tokenExpiresAt: z.date().nullable(),
+        type: z.enum(["personal", "company"]),
+        connected: z.boolean(),
+    })
+);

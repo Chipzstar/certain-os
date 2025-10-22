@@ -1,15 +1,15 @@
 import { IntegrationsKPISection, IntegrationsGrid } from "../integrations";
-import type { IntegrationData } from "../integrations/types";
+import type { RouterOutputs } from "~/trpc/react";
 
 interface IntegrationsDashboardProps {
-  integrationsData: IntegrationData;
+  integrationsData: RouterOutputs['integrations']['getIntegrations'];
 }
 
 export function IntegrationsDashboard({ integrationsData }: IntegrationsDashboardProps) {
   return (
     <main className="relative min-h-screen w-full p-8">
-      <IntegrationsKPISection integrationsData={integrationsData} />
-      <IntegrationsGrid integrationsData={integrationsData} />
+      <IntegrationsKPISection integrationsData={integrationsData.integrations} />
+      <IntegrationsGrid _integrationsData={integrationsData} />
     </main>
   );
 }
