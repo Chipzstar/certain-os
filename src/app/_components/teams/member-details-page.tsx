@@ -66,7 +66,7 @@ interface ActivityData {
       subject: string;
       date: Date;
       type: "sent" | "received";
-      status: "read" | "unread";
+      status: string;
       summary?: string;
       recipient?: string;
     }>;

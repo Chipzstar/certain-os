@@ -288,7 +288,7 @@ export const teamsRouter = createTRPCRouter({
               subject: m.subject ?? "No Subject",
               date: m.receivedAt,
               type: m.direction,
-              status: m.isRead ? "read" : "unread",
+              status: m.isRead ? "read" : "unread" as string,
               summary: m.snippet ?? undefined,
               recipient,
             };

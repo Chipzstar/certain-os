@@ -1,15 +1,14 @@
-import { redirect } from "next/navigation";
+import { RiArrowLeftLine } from "@remixicon/react";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { AICopilot } from "~/app/_components";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AIEmailInsightsSection } from "~/app/_components/emails";
-import { api, HydrateClient } from "~/trpc/server";
+import { Button } from "~/components/ui/button";
 import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
 import { team } from "~/server/db/schema";
-import { eq } from "drizzle-orm";
-import { Button } from "~/components/ui/button";
-import { RiArrowLeftLine } from "@remixicon/react";
-import Link from "next/link";
+import { api, HydrateClient } from "~/trpc/server";
 
 export default async function EmailInsightsPage() {
   // Check if user is a BDM (manager)
@@ -56,7 +55,6 @@ export default async function EmailInsightsPage() {
           <AIEmailInsightsSection insights={emailInsightsData} />
         </main>
       </HydrateClient>
-      <AICopilot />
     </>
   );
 }

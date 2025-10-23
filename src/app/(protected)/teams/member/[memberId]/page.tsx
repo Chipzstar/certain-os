@@ -8,13 +8,14 @@ import { eq } from "drizzle-orm";
 import { api, HydrateClient } from "~/trpc/server";
 
 interface MemberPageProps {
-  params: {
-    memberId: string;
-  };
+  params: Promise<{
+    memberId: Promise<string>;
+  }>;
 }
 
 export default async function MemberPage({ params }: MemberPageProps) {
-  const { memberId } = params;
+  const paramsData = await params;
+  const memberId = await paramsData.memberId;
 
   // Check authentication
   const session = await auth.api.getSession({
