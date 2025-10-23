@@ -22,6 +22,7 @@ export const IntegrationConfigSchema = z.object({
     description: z.string(),
     required: z.boolean(),
     companyWide: z.boolean().optional(),
+    hidden: z.boolean().default(false).optional(),
 });
 
 export const IntegrationDataSchema = z.array(

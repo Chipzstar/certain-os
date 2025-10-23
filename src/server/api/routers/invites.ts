@@ -26,12 +26,12 @@ export const invitesRouter = createTRPCRouter({
     .input(
       z.object({
         email: z.string().email("Invalid email address"),
-        role: z.enum(["bdr", "sdr"]).default("bdr"),
+        role: z.enum(["bdr", "bdm"]).default("bdr"),
         teamId: z.string().optional(), // If not provided, use user's default team
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const { email, teamId } = input;
+      const { email, role, teamId } = input;
       
       // Get the user's default team if not specified
       let targetTeamId = teamId ?? ctx.managedTeamIds[0];
@@ -112,6 +112,7 @@ export const invitesRouter = createTRPCRouter({
           invitedBy: ctx.user.id,
           status: "pending",
           expiresAt,
+          role,
         })
         .returning();
 

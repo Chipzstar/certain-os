@@ -43,6 +43,13 @@
       "when": 1760886206374,
       "tag": "0005_common_mad_thinker",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1761229181223,
+      "tag": "0006_dear_wither",
+      "breakpoints": true
     }
   ]
 }

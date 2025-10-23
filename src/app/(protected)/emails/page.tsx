@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { EmailsDashboard, AICopilot } from "~/app/_components";
+import { EmailsDashboard } from "~/app/_components";
 import { api, HydrateClient } from "~/trpc/server";
 import { auth } from "~/lib/auth";
 import { db } from "~/server/db";
@@ -67,7 +67,6 @@ export default async function EmailsPage() {
           initialEmailInsights={emailInsights}
         />
       </HydrateClient>
-      <AICopilot />
     </>
   );
 }

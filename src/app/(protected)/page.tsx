@@ -1,5 +1,5 @@
 import { api } from "~/trpc/server";
-import { MainDashboard, AICopilot } from "../_components";
+import { MainDashboard } from "../_components";
 
 export default async function Home() {
   await api.healthcheck.health();
@@ -7,7 +7,6 @@ export default async function Home() {
   return (
     <>
       <MainDashboard />
-      <AICopilot />
     </>
   );
 }

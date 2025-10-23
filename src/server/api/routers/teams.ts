@@ -1,5 +1,5 @@
-import { eq, inArray } from "drizzle-orm";
-import { teamMember, user } from "~/server/db/schema";
+import { eq, inArray, desc, gte, lte, and } from "drizzle-orm";
+import { teamMember, user, call, meeting, emailConversation, emailMessage } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
@@ -52,5 +52,140 @@ export const teamsRouter = createTRPCRouter({
     }
     return { success: true, memberId: input.memberId };
   }),
+
+  /**
+   * Get member activity data (calls, meetings, emails) for a specific team member
+   */
+  getMemberActivity: managerProcedure
+    .input(z.object({ memberId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { memberId } = input;
+
+      // Verify member is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(memberId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view activity for BDRs in your team",
+        });
+      }
+
+      // Get date range for recent activity (last 30 days)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      // Fetch recent calls
+      const recentCalls = await ctx.db
+        .select()
+        .from(call)
+        .where(
+          and(
+            eq(call.bdrId, memberId),
+            gte(call.startTime, thirtyDaysAgo)
+          )
+        )
+        .orderBy(desc(call.startTime))
+        .limit(10);
+
+      // Fetch recent meetings
+      const recentMeetings = await ctx.db
+        .select()
+        .from(meeting)
+        .where(
+          and(
+            eq(meeting.bdrId, memberId),
+            gte(meeting.startTime, thirtyDaysAgo)
+          )
+        )
+        .orderBy(desc(meeting.startTime))
+        .limit(10);
+
+      // Fetch recent email conversations
+      const recentEmailConversations = await ctx.db
+        .select()
+        .from(emailConversation)
+        .where(
+          and(
+            eq(emailConversation.bdrId, memberId),
+            gte(emailConversation.lastMessageAt, thirtyDaysAgo)
+          )
+        )
+        .orderBy(desc(emailConversation.lastMessageAt))
+        .limit(10);
+
+      // Get recent email messages from these conversations
+      const conversationIds = recentEmailConversations.map(conv => conv.id);
+      let recentEmailMessages: typeof emailMessage.$inferSelect[] = [];
+      
+      if (conversationIds.length > 0) {
+        recentEmailMessages = await ctx.db
+          .select()
+          .from(emailMessage)
+          .where(
+            and(
+              inArray(emailMessage.conversationId, conversationIds),
+              gte(emailMessage.receivedAt, thirtyDaysAgo)
+            )
+          )
+          .orderBy(desc(emailMessage.receivedAt))
+          .limit(20);
+      }
+
+      // Calculate call statistics
+      const totalCalls = recentCalls.length;
+      const completedCalls = recentCalls.filter(c => c.disposition === "connected").length;
+      const totalCallDuration = recentCalls.reduce((sum, c) => sum + (c.duration ?? 0), 0);
+
+      // Calculate meeting statistics
+      const totalMeetings = recentMeetings.length;
+      const completedMeetings = recentMeetings.filter(m => m.status === "completed").length;
+      const upcomingMeetings = recentMeetings.filter(m => m.status === "scheduled").length;
+
+      // Calculate email statistics
+      const sentEmails = recentEmailMessages.filter(m => m.direction === "sent").length;
+      const receivedEmails = recentEmailMessages.filter(m => m.direction === "received").length;
+      const responseRate = receivedEmails > 0 ? Math.round((sentEmails / receivedEmails) * 100) : 0;
+
+      return {
+        calls: {
+          total: totalCalls,
+          completed: completedCalls,
+          duration: totalCallDuration,
+          recent: recentCalls.map(c => ({
+            id: c.id,
+            date: c.startTime,
+            duration: c.duration ?? 0,
+            outcome: c.callOutcome ?? "unknown",
+            client: c.contactName ?? c.accountName ?? "Unknown Client",
+          })),
+        },
+        meetings: {
+          total: totalMeetings,
+          completed: completedMeetings,
+          upcoming: upcomingMeetings,
+          recent: recentMeetings.map(m => ({
+            id: m.id,
+            title: m.title ?? "Untitled Meeting",
+            date: m.startTime,
+            duration: m.endTime && m.startTime ? Math.round((new Date(m.endTime).getTime() - new Date(m.startTime).getTime()) / (1000 * 60)) : 0,
+            attendees: m.attendees ? JSON.parse(m.attendees).length : 0,
+            status: m.status ?? "scheduled",
+          })),
+        },
+        emails: {
+          sent: sentEmails,
+          received: receivedEmails,
+          responseRate,
+          recent: recentEmailMessages.map(m => ({
+            id: m.id,
+            subject: m.subject ?? "No Subject",
+            date: m.receivedAt,
+            type: m.direction as "sent" | "received",
+            status: m.isRead ? "read" : "unread",
+          })),
+        },
+      };
+    }),
 });
 

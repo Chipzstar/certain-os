@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { AICopilot } from "~/app/_components";
 import { AICallInsightsSection } from "~/app/_components/calls";
 import { api, HydrateClient } from "~/trpc/server";
 import { auth } from "~/lib/auth";
@@ -56,7 +55,6 @@ export default async function CallInsightsPage() {
           <AICallInsightsSection insights={callInsightsData.insights} />
         </main>
       </HydrateClient>
-      <AICopilot />
     </>
   );
 }

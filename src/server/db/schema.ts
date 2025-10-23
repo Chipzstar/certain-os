@@ -101,6 +101,7 @@ export const teamInvite = createTable("team_invite", {
     .references(() => team.id, { onDelete: "cascade" }),
   email: text("email").notNull(),
   token: text("token").notNull().unique(), // Magic link token
+  role: text("role", { enum: ["bdr", "bdm"] }).notNull().default("bdr"),
   invitedBy: text("invitedBy")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
