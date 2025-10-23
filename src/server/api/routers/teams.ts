@@ -1,4 +1,4 @@
-import { eq, inArray, desc, gte, lte, and } from "drizzle-orm";
+import { eq, inArray, desc, gte, and } from "drizzle-orm";
 import { teamMember, user, call, meeting, emailConversation, emailMessage } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
@@ -52,6 +52,51 @@ export const teamsRouter = createTRPCRouter({
     }
     return { success: true, memberId: input.memberId };
   }),
+
+  /**
+   * Get team member details by ID
+   */
+  getMemberById: managerProcedure
+    .input(z.object({ memberId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { memberId } = input;
+
+      // Verify member is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+
+      if (!managedBdrIds.includes(memberId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view members in your team",
+        });
+      }
+
+      // Fetch the specific team member with user details
+      const member = await ctx.db
+        .select({
+          id: teamMember.id,
+          role: teamMember.role,
+          userId: teamMember.userId,
+          teamId: teamMember.teamId,
+          joinedAt: teamMember.joinedAt,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+        })
+        .from(teamMember)
+        .leftJoin(user, eq(teamMember.userId, user.id))
+        .where(eq(teamMember.userId, memberId))
+        .limit(1);
+
+      if (!member.length) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Member not found",
+        });
+      }
+
+      return member[0];
+    }),
 
   /**
    * Get member activity data (calls, meetings, emails) for a specific team member
@@ -169,7 +214,7 @@ export const teamsRouter = createTRPCRouter({
             title: m.title ?? "Untitled Meeting",
             date: m.startTime,
             duration: m.endTime && m.startTime ? Math.round((new Date(m.endTime).getTime() - new Date(m.startTime).getTime()) / (1000 * 60)) : 0,
-            attendees: m.attendees ? JSON.parse(m.attendees).length : 0,
+            attendees: m.attendees ? (JSON.parse(m.attendees) as Array<unknown>).length : 0,
             status: m.status ?? "scheduled",
           })),
         },

@@ -111,11 +111,11 @@ export function InviteMemberDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="bdrs">
-                  BDR (Business Development Reps)
+                <SelectItem value="bdr">
+                  BDR (Business Development Rep)
                 </SelectItem>
-                <SelectItem value="bdms">
-                  BDM (Business Development Managers)
+                <SelectItem value="bdm">
+                  BDM (Business Development Manager)
                 </SelectItem>
               </SelectContent>
             </Select>

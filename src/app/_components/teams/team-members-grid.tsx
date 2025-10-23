@@ -257,17 +257,17 @@ export function TeamMembersGrid({
     router.push(`/teams/member/${memberId}`);
   }
 
-  function handleWorkExpand(workId: string) {
-    setExpandedWork((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(workId)) {
-        newSet.delete(workId);
-      } else {
-        newSet.add(workId);
-      }
-      return newSet;
-    });
-  }
+  // function handleWorkExpand(workId: string) {
+  //   setExpandedWork((prev) => {
+  //     const newSet = new Set(prev);
+  //     if (newSet.has(workId)) {
+  //       newSet.delete(workId);
+  //     } else {
+  //       newSet.add(workId);
+  //     }
+  //     return newSet;
+  //   });
+  // }
 
   function getInviteStatusBadge(invite: TeamInvite) {
     if (invite.isExpired) {

@@ -414,6 +414,7 @@ export const invitesRouter = createTRPCRouter({
           teamId: teamInvite.teamId,
           status: teamInvite.status,
           expiresAt: teamInvite.expiresAt,
+          role: teamInvite.role,
         })
         .from(teamInvite)
         .where(eq(teamInvite.id, inviteId))
@@ -472,7 +473,7 @@ export const invitesRouter = createTRPCRouter({
         id: nanoid(),
         teamId: invite.teamId,
         userId: ctx.user.id,
-        role: "bdr",
+        role: invite.role,
       });
 
       // Update invite status

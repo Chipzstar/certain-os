@@ -6,12 +6,10 @@ import {
   RiMailLine,
   RiPhoneLine,
   RiCalendarLine,
-  RiBarChartLine,
-  RiTrendingUpLine,
-  RiTrendingDownLine,
-  RiCheckLine,
+  RiArrowUpLine,
+  RiArrowDownLine,
   RiCloseLine,
-  RiLoader4Line,
+  RiUserLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -21,9 +19,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { Skeleton } from "~/components/ui/skeleton";
-import { formatDistanceToNow, format } from "date-fns";
-import type { teamMember } from "~/server/db/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "~/components/ui/dialog";
+import { format } from "date-fns";
 
 interface ActivityData {
   calls: {
@@ -36,6 +39,8 @@ interface ActivityData {
       duration: number;
       outcome: string;
       client: string;
+      summary?: string;
+      keyPoints?: string[];
     }>;
   };
   meetings: {
@@ -49,6 +54,9 @@ interface ActivityData {
       duration: number;
       attendees: number;
       status: string;
+      summary?: string;
+      keyPoints?: string[];
+      attendeesList?: string[];
     }>;
   };
   emails: {
@@ -61,12 +69,23 @@ interface ActivityData {
       date: Date;
       type: "sent" | "received";
       status: "read" | "unread";
+      summary?: string;
+      recipient?: string;
     }>;
   };
 }
 
 interface MemberDetailsPageProps {
-  member: typeof teamMember.$inferSelect;
+  member: {
+    id: string;
+    role: "bdr" | "bdm";
+    userId: string;
+    teamId: string;
+    joinedAt: Date;
+    name: string | null;
+    email: string | null;
+    image: string | null;
+  };
   activity: ActivityData;
 }
 
@@ -125,84 +144,15 @@ function getStatusColor(status: string): string {
   }
 }
 
-// Loading skeleton component
-function LoadingSkeleton() {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header Skeleton */}
-      <div className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-8 w-32" />
-            <Separator orientation="vertical" className="h-6" />
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-12 w-12 rounded-lg" />
-              <div>
-                <Skeleton className="h-6 w-48 mb-2" />
-                <Skeleton className="h-4 w-32" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* KPI Cards Skeleton */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Card key={i}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-8 w-16" />
-                  </div>
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                </div>
-                <div className="mt-2">
-                  <Skeleton className="h-4 w-20" />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Tabs Skeleton */}
-        <div className="space-y-6">
-          <Skeleton className="h-10 w-full" />
-          <Card>
-            <CardHeader>
-              <Skeleton className="h-6 w-32" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="flex items-center justify-between rounded-lg border border-gray-200 p-4">
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-10 w-10 rounded-full" />
-                      <div className="space-y-2">
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-3 w-24" />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-6 w-16" />
-                      <Skeleton className="h-4 w-12" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
+type ActivityDetail = {
+  type: "call" | "meeting" | "email";
+  data: ActivityData["calls"]["recent"][0] | ActivityData["meetings"]["recent"][0] | ActivityData["emails"]["recent"][0];
+};
 
 export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<ActivityDetail | null>(null);
 
   const handleBackClick = () => {
     router.push("/teams");
@@ -224,10 +174,6 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
     ? Math.round(activity.calls.duration / activity.calls.completed) 
     : 0;
 
-  // Show loading state if needed
-  if (isLoading) {
-    return <LoadingSkeleton />;
-  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -253,18 +199,18 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
                   {member.image ? (
                     <Image
                       src={member.image}
-                      alt={member.name}
+                      alt={member.name ?? "Member"}
                       className="h-12 w-12 rounded-lg object-cover"
                       width={48}
                       height={48}
                     />
                   ) : (
-                    getInitials(member.name)
+                    getInitials(member.name ?? "Unknown")
                   )}
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-gray-900">{member.name}</h1>
-                  <p className="text-sm text-gray-600">{member.email}</p>
+                  <h1 className="text-2xl font-bold text-gray-900">{member.name ?? "Unknown Member"}</h1>
+                  <p className="text-sm text-gray-600">{member.email ?? "No email"}</p>
                 </div>
               </div>
             </div>
@@ -289,9 +235,9 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
               </div>
               <div className="mt-2 flex items-center text-sm">
                 {callSuccessRate >= 70 ? (
-                  <RiTrendingUpLine className="mr-1 h-4 w-4 text-green-500" />
+                  <RiArrowUpLine className="mr-1 h-4 w-4 text-green-500" />
                 ) : (
-                  <RiTrendingDownLine className="mr-1 h-4 w-4 text-red-500" />
+                  <RiArrowDownLine className="mr-1 h-4 w-4 text-red-500" />
                 )}
                 <span className={callSuccessRate >= 70 ? "text-green-600" : "text-red-600"}>
                   {callSuccessRate >= 70 ? "Above target" : "Below target"}
@@ -313,9 +259,9 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
               </div>
               <div className="mt-2 flex items-center text-sm">
                 {meetingAttendanceRate >= 80 ? (
-                  <RiTrendingUpLine className="mr-1 h-4 w-4 text-green-500" />
+                  <RiArrowUpLine className="mr-1 h-4 w-4 text-green-500" />
                 ) : (
-                  <RiTrendingDownLine className="mr-1 h-4 w-4 text-red-500" />
+                  <RiArrowDownLine className="mr-1 h-4 w-4 text-red-500" />
                 )}
                 <span className={meetingAttendanceRate >= 80 ? "text-green-600" : "text-red-600"}>
                   {meetingAttendanceRate >= 80 ? "Excellent" : "Needs improvement"}
