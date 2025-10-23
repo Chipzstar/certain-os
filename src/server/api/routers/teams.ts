@@ -1,5 +1,5 @@
 import { eq, inArray, desc, gte, and } from "drizzle-orm";
-import { teamMember, user, call, meeting, emailConversation, emailMessage } from "~/server/db/schema";
+import { teamMember, user, call, meeting, emailConversation, emailMessage, callInsight, meetingFeedback } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
@@ -177,6 +177,25 @@ export const teamsRouter = createTRPCRouter({
           .limit(20);
       }
 
+      // Fetch call insights for recent calls
+      const callIds = recentCalls.map(c => c.id);
+      const callInsights = callIds.length > 0 ? await ctx.db
+        .select()
+        .from(callInsight)
+        .where(inArray(callInsight.callId, callIds))
+        : [];
+
+      // Fetch meeting feedback for recent meetings
+      const meetingIds = recentMeetings.map(m => m.id);
+      const meetingFeedbacks = meetingIds.length > 0 ? await ctx.db
+        .select()
+        .from(meetingFeedback)
+        .where(inArray(meetingFeedback.meetingId, meetingIds))
+        : [];
+
+      // Note: Email insights could be used in the future for additional context
+      // Currently using message snippets for email summaries
+
       // Calculate call statistics
       const totalCalls = recentCalls.length;
       const completedCalls = recentCalls.filter(c => c.disposition === "connected").length;
@@ -197,38 +216,83 @@ export const teamsRouter = createTRPCRouter({
           total: totalCalls,
           completed: completedCalls,
           duration: totalCallDuration,
-          recent: recentCalls.map(c => ({
-            id: c.id,
-            date: c.startTime,
-            duration: c.duration ?? 0,
-            outcome: c.callOutcome ?? "unknown",
-            client: c.contactName ?? c.accountName ?? "Unknown Client",
-          })),
+          recent: recentCalls.map(c => {
+            const insight = callInsights.find(i => i.callId === c.id);
+            const recommendations = insight?.recommendations 
+              ? (JSON.parse(insight.recommendations) as string[])
+              : [];
+            
+            return {
+              id: c.id,
+              date: c.startTime,
+              duration: c.duration ?? 0,
+              outcome: c.callOutcome ?? "unknown",
+              client: c.contactName ?? c.accountName ?? "Unknown Client",
+              summary: c.aiSummary ?? c.description ?? undefined,
+              keyPoints: recommendations.length > 0 ? recommendations.slice(0, 5) : undefined,
+            };
+          }),
         },
         meetings: {
           total: totalMeetings,
           completed: completedMeetings,
           upcoming: upcomingMeetings,
-          recent: recentMeetings.map(m => ({
-            id: m.id,
-            title: m.title ?? "Untitled Meeting",
-            date: m.startTime,
-            duration: m.endTime && m.startTime ? Math.round((new Date(m.endTime).getTime() - new Date(m.startTime).getTime()) / (1000 * 60)) : 0,
-            attendees: m.attendees ? (JSON.parse(m.attendees) as Array<unknown>).length : 0,
-            status: m.status ?? "scheduled",
-          })),
+          recent: recentMeetings.map(m => {
+            const feedback = meetingFeedbacks.find(f => f.meetingId === m.id);
+            const attendeesList = m.attendees 
+              ? (JSON.parse(m.attendees) as Array<{ email?: string; name?: string }>)
+                  .map(a => a.name ?? a.email ?? "Unknown")
+                  .filter(Boolean)
+              : [];
+            
+            // Build key points from feedback
+            const keyPoints: string[] = [];
+            if (feedback) {
+              if (feedback.nextSteps) keyPoints.push(`Next Steps: ${feedback.nextSteps}`);
+              
+              const painPoints = feedback.painPoints 
+                ? (JSON.parse(feedback.painPoints) as string[])
+                : [];
+              painPoints.forEach(point => keyPoints.push(point));
+              
+              if (feedback.budgetRange) keyPoints.push(`Budget: ${feedback.budgetRange}`);
+              if (feedback.timeline) keyPoints.push(`Timeline: ${feedback.timeline}`);
+            }
+            
+            return {
+              id: m.id,
+              title: m.title ?? "Untitled Meeting",
+              date: m.startTime,
+              duration: m.endTime && m.startTime ? Math.round((new Date(m.endTime).getTime() - new Date(m.startTime).getTime()) / (1000 * 60)) : 0,
+              attendees: attendeesList.length,
+              status: m.status ?? "scheduled",
+              summary: m.aiSummary ?? m.description ?? undefined,
+              keyPoints: keyPoints.length > 0 ? keyPoints.slice(0, 5) : undefined,
+              attendeesList: attendeesList.length > 0 ? attendeesList : undefined,
+            };
+          }),
         },
         emails: {
           sent: sentEmails,
           received: receivedEmails,
           responseRate,
-          recent: recentEmailMessages.map(m => ({
-            id: m.id,
-            subject: m.subject ?? "No Subject",
-            date: m.receivedAt,
-            type: m.direction as "sent" | "received",
-            status: m.isRead ? "read" : "unread",
-          })),
+          recent: recentEmailMessages.map(m => {
+            // Parse recipients
+            const toRecipients = m.to ? (JSON.parse(m.to) as Array<{ email?: string; name?: string }>) : [];
+            const recipient = m.direction === "sent" 
+              ? (toRecipients[0]?.name ?? toRecipients[0]?.email ?? undefined)
+              : m.from;
+            
+            return {
+              id: m.id,
+              subject: m.subject ?? "No Subject",
+              date: m.receivedAt,
+              type: m.direction,
+              status: m.isRead ? "read" : "unread",
+              summary: m.snippet ?? undefined,
+              recipient,
+            };
+          }),
         },
       };
     }),

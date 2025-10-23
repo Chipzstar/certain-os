@@ -8,7 +8,6 @@ import {
   RiCalendarLine,
   RiArrowUpLine,
   RiArrowDownLine,
-  RiCloseLine,
   RiUserLine,
 } from "@remixicon/react";
 import Image from "next/image";
@@ -24,7 +23,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "~/components/ui/dialog";
 import { format } from "date-fns";
 
@@ -343,28 +341,40 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
                     <p>No recent calls found</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {activity.calls.recent.map((call) => (
                       <div
                         key={call.id}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-gray-200 p-4 gap-3"
+                        onClick={() => setSelectedActivity({ type: "call", data: call })}
+                        className="group cursor-pointer rounded-lg border border-gray-100 bg-white p-4 transition-all hover:border-gray-200 hover:shadow-sm"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+                        <div className="flex items-start gap-4">
+                          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-50">
                             <RiPhoneLine className="h-5 w-5 text-blue-600" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium text-gray-900 truncate">{call.client}</p>
-                            <p className="text-sm text-gray-600">
-                              {format(call.date, "MMM d, yyyy 'at' h:mm a")}
-                            </p>
+                            <div className="mb-1 flex items-start justify-between gap-2">
+                              <h4 className="font-medium text-gray-900">{call.client}</h4>
+                              <Badge className={getOutcomeColor(call.outcome)}>
+                                {call.outcome}
+                              </Badge>
+                            </div>
+                            {call.summary && (
+                              <p className="mb-2 line-clamp-2 text-sm text-gray-600">
+                                {call.summary}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-4 text-xs text-gray-500">
+                              <div className="flex items-center gap-1">
+                                <RiTimeLine className="h-3 w-3" />
+                                {format(call.date, "MMM d, yyyy 'at' h:mm a")}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <RiPhoneLine className="h-3 w-3" />
+                                {call.duration}m
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-4 sm:ml-auto">
-                          <Badge className={getOutcomeColor(call.outcome)}>
-                            {call.outcome}
-                          </Badge>
-                          <span className="text-sm text-gray-600">{call.duration}m</span>
                         </div>
                       </div>
                     ))}
@@ -389,28 +399,44 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
                     <p>No recent meetings found</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {activity.meetings.recent.map((meeting) => (
                       <div
                         key={meeting.id}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-gray-200 p-4 gap-3"
+                        onClick={() => setSelectedActivity({ type: "meeting", data: meeting })}
+                        className="group cursor-pointer rounded-lg border border-gray-100 bg-white p-4 transition-all hover:border-gray-200 hover:shadow-sm"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+                        <div className="flex items-start gap-4">
+                          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-green-50">
                             <RiCalendarLine className="h-5 w-5 text-green-600" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium text-gray-900 truncate">{meeting.title}</p>
-                            <p className="text-sm text-gray-600">
-                              {format(meeting.date, "MMM d, yyyy 'at' h:mm a")} • {meeting.attendees} attendees
-                            </p>
+                            <div className="mb-1 flex items-start justify-between gap-2">
+                              <h4 className="font-medium text-gray-900">{meeting.title}</h4>
+                              <Badge className={getStatusColor(meeting.status)}>
+                                {meeting.status}
+                              </Badge>
+                            </div>
+                            {meeting.summary && (
+                              <p className="mb-2 line-clamp-2 text-sm text-gray-600">
+                                {meeting.summary}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-4 text-xs text-gray-500">
+                              <div className="flex items-center gap-1">
+                                <RiTimeLine className="h-3 w-3" />
+                                {format(meeting.date, "MMM d, yyyy 'at' h:mm a")}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <RiUserLine className="h-3 w-3" />
+                                {meeting.attendees} attendees
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <RiCalendarLine className="h-3 w-3" />
+                                {meeting.duration}m
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-4 sm:ml-auto">
-                          <Badge className={getStatusColor(meeting.status)}>
-                            {meeting.status}
-                          </Badge>
-                          <span className="text-sm text-gray-600">{meeting.duration}m</span>
                         </div>
                       </div>
                     ))}
@@ -435,31 +461,49 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
                     <p>No recent emails found</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {activity.emails.recent.map((email) => (
                       <div
                         key={email.id}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-gray-200 p-4 gap-3"
+                        onClick={() => setSelectedActivity({ type: "email", data: email })}
+                        className="group cursor-pointer rounded-lg border border-gray-100 bg-white p-4 transition-all hover:border-gray-200 hover:shadow-sm"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                            email.type === "sent" ? "bg-blue-100" : "bg-gray-100"
+                        <div className="flex items-start gap-4">
+                          <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full ${
+                            email.type === "sent" ? "bg-blue-50" : "bg-gray-50"
                           }`}>
                             <RiMailLine className={`h-5 w-5 ${
                               email.type === "sent" ? "text-blue-600" : "text-gray-600"
                             }`} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium text-gray-900 truncate">{email.subject}</p>
-                            <p className="text-sm text-gray-600">
-                              {format(email.date, "MMM d, yyyy 'at' h:mm a")} • {email.type}
-                            </p>
+                            <div className="mb-1 flex items-start justify-between gap-2">
+                              <h4 className="font-medium text-gray-900">{email.subject}</h4>
+                              <Badge variant={email.status === "read" ? "default" : "secondary"}>
+                                {email.status}
+                              </Badge>
+                            </div>
+                            {email.summary && (
+                              <p className="mb-2 line-clamp-2 text-sm text-gray-600">
+                                {email.summary}
+                              </p>
+                            )}
+                            {email.recipient && (
+                              <p className="mb-2 text-xs text-gray-500">
+                                {email.type === "sent" ? "To: " : "From: "}{email.recipient}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-4 text-xs text-gray-500">
+                              <div className="flex items-center gap-1">
+                                <RiTimeLine className="h-3 w-3" />
+                                {format(email.date, "MMM d, yyyy 'at' h:mm a")}
+                              </div>
+                              <div className="flex items-center gap-1 capitalize">
+                                <RiMailLine className="h-3 w-3" />
+                                {email.type}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-4 sm:ml-auto">
-                          <Badge variant={email.status === "read" ? "default" : "secondary"}>
-                            {email.status}
-                          </Badge>
                         </div>
                       </div>
                     ))}
@@ -470,6 +514,141 @@ export function MemberDetailsPage({ member, activity }: MemberDetailsPageProps) 
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Activity Detail Dialog */}
+      <Dialog open={!!selectedActivity} onOpenChange={(open) => !open && setSelectedActivity(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              {selectedActivity?.type === "call" && (
+                <>
+                  <RiPhoneLine className="h-5 w-5 text-blue-600" />
+                  {"client" in selectedActivity.data ? selectedActivity.data.client : "Call"}
+                </>
+              )}
+              {selectedActivity?.type === "meeting" && (
+                <>
+                  <RiCalendarLine className="h-5 w-5 text-green-600" />
+                  {"title" in selectedActivity.data ? selectedActivity.data.title : "Meeting"}
+                </>
+              )}
+              {selectedActivity?.type === "email" && (
+                <>
+                  <RiMailLine className="h-5 w-5 text-blue-600" />
+                  {"subject" in selectedActivity.data ? selectedActivity.data.subject : "Email"}
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-6">
+            {/* Time and Duration */}
+            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+              <div className="flex items-center gap-1">
+                <RiTimeLine className="h-4 w-4" />
+                {selectedActivity && format(selectedActivity.data.date, "EEEE, MMMM d, yyyy 'at' h:mm a")}
+              </div>
+              {selectedActivity?.type === "call" && "duration" in selectedActivity.data && (
+                <div className="flex items-center gap-1">
+                  <RiPhoneLine className="h-4 w-4" />
+                  {selectedActivity.data.duration} minutes
+                </div>
+              )}
+              {selectedActivity?.type === "meeting" && "duration" in selectedActivity.data && (
+                <>
+                  <div className="flex items-center gap-1">
+                    <RiCalendarLine className="h-4 w-4" />
+                    {selectedActivity.data.duration} minutes
+                  </div>
+                  {"attendees" in selectedActivity.data && (
+                    <div className="flex items-center gap-1">
+                      <RiUserLine className="h-4 w-4" />
+                      {selectedActivity.data.attendees} attendees
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <Separator />
+
+            {/* Attendees (for meetings) */}
+            {selectedActivity?.type === "meeting" && "attendeesList" in selectedActivity.data && selectedActivity.data.attendeesList && (
+              <div>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                  Attendees
+                </h3>
+                <div className="space-y-1">
+                  {selectedActivity.data.attendeesList.map((attendee, index) => (
+                    <div key={index} className="flex items-center gap-2 text-sm text-gray-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+                      {attendee}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Summary */}
+            {selectedActivity && "summary" in selectedActivity.data && selectedActivity.data.summary && (
+              <div>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                  Summary
+                </h3>
+                <p className="leading-relaxed text-gray-700">
+                  {selectedActivity.data.summary}
+                </p>
+              </div>
+            )}
+
+            {/* Key Points */}
+            {selectedActivity && "keyPoints" in selectedActivity.data && selectedActivity.data.keyPoints && selectedActivity.data.keyPoints.length > 0 && (
+              <div>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                  Key Points ({selectedActivity.data.keyPoints.length})
+                </h3>
+                <ul className="space-y-2">
+                  {selectedActivity.data.keyPoints.map((point, index) => (
+                    <li key={index} className="flex items-start gap-2 text-sm leading-relaxed text-gray-700">
+                      <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gray-400"></span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Email Recipient */}
+            {selectedActivity?.type === "email" && "recipient" in selectedActivity.data && selectedActivity.data.recipient && (
+              <div>
+                <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                  {"type" in selectedActivity.data && selectedActivity.data.type === "sent" ? "To" : "From"}
+                </h3>
+                <p className="text-sm text-gray-700">{selectedActivity.data.recipient}</p>
+              </div>
+            )}
+
+            {/* Status Badge */}
+            <div className="flex items-center gap-2">
+              {selectedActivity?.type === "call" && "outcome" in selectedActivity.data && (
+                <Badge className={getOutcomeColor(selectedActivity.data.outcome)}>
+                  {selectedActivity.data.outcome}
+                </Badge>
+              )}
+              {selectedActivity?.type === "meeting" && "status" in selectedActivity.data && (
+                <Badge className={getStatusColor(selectedActivity.data.status)}>
+                  {selectedActivity.data.status}
+                </Badge>
+              )}
+              {selectedActivity?.type === "email" && "status" in selectedActivity.data && (
+                <Badge variant={selectedActivity.data.status === "read" ? "default" : "secondary"}>
+                  {selectedActivity.data.status}
+                </Badge>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
