@@ -14,7 +14,7 @@ export default async function ProtectedLayout({
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
-      <main className="flex h-full min-h-screen w-full grow flex-col overflow-x-hidden bg-gray-50">
+      <main className="flex h-full min-h-screen w-full grow flex-col overflow-x-hidden">
         {children}
         <Analytics />
       </main>
