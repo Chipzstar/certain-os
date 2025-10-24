@@ -6,6 +6,7 @@
  */
 
 import fernet from "fernet";
+import crypto from "crypto";
 import { env } from "~/env";
 
 /**
@@ -69,7 +70,6 @@ export function decryptToken(encryptedToken: string): string {
  * @returns Base64url encoded 32-byte key
  */
 export function generateEncryptionKey(): string {
-  return fernet.Secret.generate();
+  return crypto.randomBytes(32).toString("base64url");
 }
-
 

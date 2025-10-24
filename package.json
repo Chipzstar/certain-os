@@ -23,6 +23,7 @@
     "db:seed": "pnpm with-env tsx scripts/seed-dummy-data.ts",
     "db:seed:prod": "doppler run -p certain-os -c prd -- tsx scripts/seed-dummy-data.ts",
     "dev": "next dev --turbo",
+    "dev:tls": "next dev --turbo --experimental-https",
     "dev:ngrok": "BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app NEXT_PUBLIC_BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app next dev --turbo",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
     "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
