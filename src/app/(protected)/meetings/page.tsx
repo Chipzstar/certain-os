@@ -39,8 +39,6 @@ export default async function MeetingsPage() {
   // Fetch meetings data on the server
   const [meetingsData, meetingStats, teamMembers] = await Promise.all([
     api.meetings.getMeetings({
-      startDate,
-      endDate,
       limit: 50,
       offset: 0,
     }),

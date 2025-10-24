@@ -1,19 +1,17 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import Link from "next/link";
 import { FileText } from "lucide-react";
-import { MeetingsKPISection, UpcomingMeetingsSection } from "../meetings";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import {
   TimeFilterSelect,
   getDateRangeFromFilter,
 } from "~/components/time-filter-select";
-import { type TimeRange } from "~/lib/types";
-import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import { Button } from "~/components/ui/button";
-import { api } from "~/trpc/react";
-import { type RouterOutputs } from "~/trpc/react";
-import { ONE_MINUTE_IN_MS } from "~/lib/constants";
+import { type TimeRange } from "~/lib/types";
+import { api, type RouterOutputs } from "~/trpc/react";
+import { MeetingsKPISection, UpcomingMeetingsSection } from "../meetings";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type Meetings = RouterOutputs["meetings"]["getMeetings"];
@@ -36,10 +34,10 @@ export function MeetingsDashboard({
   // Get date range from time filter - memoize to prevent recreating Date objects
   const { startDate, endDate } = useMemo(
     () => getDateRangeFromFilter(timeFilter),
-    [timeFilter]
+    [timeFilter],
   );
 
-  // Fetch meeting stats with caching enabled
+  // Fetch meeting stats with caching enabled (time filter applies here)
   const { data: meetingStats, isLoading: statsLoading } =
     api.meetings.getMeetingStats.useQuery(
       {
@@ -54,19 +52,19 @@ export function MeetingsDashboard({
       },
     );
 
-  // Fetch meetings data for the upcoming meetings section
+  // Fetch meetings data for the upcoming meetings section (NO time filter - shows all upcoming)
   const { data: meetingsData, isLoading: meetingsLoading } =
     api.meetings.getMeetings.useQuery(
       {
         bdrId: bdrFilter,
-        startDate,
-        endDate,
+        // No startDate/endDate - we want ALL upcoming meetings
         limit: 50,
         offset: 0,
       },
       {
         // initialData: initialMeetings,
-        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
+        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+        // gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
       },
     );
 
