@@ -6,6 +6,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { AccountSelector } from "./account-selector";
+import { Textarea } from "~/components/ui/textarea";
 
 interface ThinkingStep {
   id: string;
@@ -200,7 +201,7 @@ export function AIChatInterface() {
           </div>
           <div className="relative flex items-center gap-2">
             <div className="relative flex-1">
-              <textarea
+              <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask me anything about your accounts, deals, or workflows..."
