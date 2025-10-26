@@ -467,7 +467,7 @@ export const integrationsRouter = createTRPCRouter({
                 eq(integrationCredential.scope, "company")
               ) : undefined
             ),
-            eq(integrationCredential.status, "active")
+            // eq(integrationCredential.status, "active")
           )
         );
 

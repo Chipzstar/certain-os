@@ -22,7 +22,8 @@ const publicInvitePaths = [
 ];
 
 const publicPaths = [
-  "/zoom-integration"
+  "/zoom-integration",
+  "/api/cron/refresh-tokens"
 ];
 
 const authPages = [

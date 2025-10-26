@@ -6,17 +6,18 @@
 import { and, eq } from "drizzle-orm";
 import { ONE_DAY_IN_MS } from "~/lib/constants";
 import { logger } from "~/lib/logger";
-import { exchangeSalesforceCode, type OAuthCallbackResult, type OAuthCallbackParamsWithPKCE } from "~/lib/oauth/oauth-utils";
+import { exchangeSalesforceCode, type OAuthCallbackParamsWithPKCE, type OAuthCallbackResult } from "~/lib/oauth/oauth-utils";
 import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 import { encryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 
+type IntegrationCredential = typeof integrationCredential.$inferSelect;
 /**
  * Check if company-level Salesforce integration already exists for the team.
  */
-async function hasCompanySalesforceIntegration(teamId: string): Promise<boolean> {
-  const existing = await db
+async function hasCompanySalesforceIntegration(teamId: string): Promise<IntegrationCredential | null> {
+  const [existing] = await db
     .select()
     .from(integrationCredential)
     .where(
@@ -24,12 +25,11 @@ async function hasCompanySalesforceIntegration(teamId: string): Promise<boolean>
         eq(integrationCredential.teamId, teamId),
         eq(integrationCredential.provider, "salesforce"),
         eq(integrationCredential.scope, "company"),
-        eq(integrationCredential.status, "active")
       )
     )
     .limit(1);
 
-  return existing.length > 0;
+  return existing ?? null;
 }
 
 /**
@@ -40,7 +40,7 @@ export async function handleSalesforceCallback(
   params: OAuthCallbackParamsWithPKCE
 ): Promise<OAuthCallbackResult> {
   const { code, userId, redirectUri, codeVerifier, redirectTo } = params;
-
+  logger.debug("Salesforce OAuth callback", { userId, redirectUri, codeVerifier, redirectTo });
   try {
     // Get user's team information
     const teamInfo = await getUserTeamInfo(userId);
@@ -54,6 +54,7 @@ export async function handleSalesforceCallback(
     }
 
     const { teamId, isManager } = teamInfo;
+    logger.debug("Team info", { teamId, isManager });
 
     // Only team managers can set up company-level Salesforce integration
     if (!isManager) {
@@ -67,14 +68,16 @@ export async function handleSalesforceCallback(
 
     // Check if company-level Salesforce already exists
     const existingIntegration = await hasCompanySalesforceIntegration(teamId);
-    if (existingIntegration) {
+
+    // If the integration is active, return an error
+    if (existingIntegration && existingIntegration.status === "active") {
       logger.warn("Company Salesforce integration already exists", { teamId });
       return {
         success: false,
         redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=already_connected`,
         error: "Salesforce is already connected for your company",
       };
-    }
+    } 
 
     // Validate that we have the code verifier for PKCE
     if (!codeVerifier) {
@@ -104,8 +107,9 @@ export async function handleSalesforceCallback(
     // Parse granted scopes
     const grantedScopes = tokenResponse.scope.split(" ");
 
-    // Store company-level credential
-    await db.insert(integrationCredential).values({
+    // Store company-level credential if it doesn't exist
+    if (!existingIntegration) {
+      await db.insert(integrationCredential).values({
       id: `company_${teamId}_salesforce_${Date.now()}`,
       userId, // Manager who set it up
       teamId,
@@ -124,11 +128,23 @@ export async function handleSalesforceCallback(
         setup_at: new Date().toISOString(),
       }),
       lastSyncedAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    } else {
+      // Update the existing integration
+      await db.update(integrationCredential).set({
+        encryptedAccessToken,
+        encryptedRefreshToken,
+        tokenExpiresAt: new Date(Date.now() + ONE_DAY_IN_MS), // 24 hours
+        scopes: JSON.stringify(grantedScopes),
+        status: "active",
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(integrationCredential.id, existingIntegration.id));
+    }
 
-    logger.info("Created company-level Salesforce credential", { userId, teamId });
+    logger.info("Salesforce integration created or updated", { userId, teamId });
 
     return {
       success: true,
@@ -153,7 +169,8 @@ export async function hasSalesforceAccess(teamId: string | null): Promise<boolea
       return false;
     }
     // Check if company-level Salesforce integration exists for the team
-    return await hasCompanySalesforceIntegration(teamId);
+    const integration = await hasCompanySalesforceIntegration(teamId);
+    return !!integration;
   } catch (error) {
     logger.error("Failed to check Salesforce access", { error, teamId });
     return false;

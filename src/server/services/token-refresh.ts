@@ -12,6 +12,57 @@ import { logger } from "~/lib/logger";
 import { ONE_DAY_IN_MS } from "~/lib/constants";
 
 /**
+ * Update a credential after a token refresh.
+ * 
+ * @param credential - The credential to update
+ * @param newAccessToken - The new access token
+ * @param newRefreshToken - The new refresh token
+ * @param expiresIn - The new expiration time in seconds
+ * @returns true if updated successfully, false otherwise
+ */
+export async function updateCredentialAfterRefresh({
+  credential,
+  newAccessToken,
+  newRefreshToken,
+  expiresIn,
+}: {
+  credential: typeof integrationCredential.$inferSelect,
+  newAccessToken: string,
+  newRefreshToken: string | null,
+  expiresIn: number,
+}): Promise<boolean> {
+  // Encrypt new tokens
+  const encryptedAccessToken = encryptToken(newAccessToken);
+  const encryptedRefreshToken = newRefreshToken
+    ? encryptToken(newRefreshToken)
+    : credential.encryptedRefreshToken; // Keep old refresh token if no new one
+
+  // Calculate new expiration
+  const tokenExpiresAt = new Date(Date.now() + expiresIn * 1000);
+
+  // Update credential in database
+  await db
+    .update(integrationCredential)
+    .set({
+      encryptedAccessToken,
+      encryptedRefreshToken,
+      tokenExpiresAt,
+      lastRefreshed: new Date(),
+      updatedAt: new Date(),
+      status: "active",
+    })
+    .where(eq(integrationCredential.id, credential.id));
+
+  logger.info("Token refreshed successfully", {
+    credentialId: credential.id,
+    provider: credential.provider,
+    userId: credential.userId,
+  });
+
+  return true;
+}
+
+/**
  * Refresh a single credential if it's expiring soon.
  * 
  * @param credential - The credential to refresh
@@ -93,35 +144,13 @@ async function refreshCredential(
         return false;
     }
 
-    // Encrypt new tokens
-    const encryptedAccessToken = encryptToken(newAccessToken);
-    const encryptedRefreshToken = newRefreshToken
-      ? encryptToken(newRefreshToken)
-      : credential.encryptedRefreshToken; // Keep old refresh token if no new one
-
-    // Calculate new expiration
-    const tokenExpiresAt = new Date(Date.now() + expiresIn * 1000);
-
-    // Update credential in database
-    await db
-      .update(integrationCredential)
-      .set({
-        encryptedAccessToken,
-        encryptedRefreshToken,
-        tokenExpiresAt,
-        lastRefreshed: new Date(),
-        updatedAt: new Date(),
-        status: "active",
-      })
-      .where(eq(integrationCredential.id, credential.id));
-
-    logger.info("Token refreshed successfully", {
-      credentialId: credential.id,
-      provider: credential.provider,
-      userId: credential.userId,
+    // Use reusable function
+    return await updateCredentialAfterRefresh({
+      credential,
+      newAccessToken,
+      newRefreshToken,
+      expiresIn,
     });
-
-    return true;
   } catch (error) {
     logger.error("Token refresh failed", {
       credentialId: credential.id,
