@@ -144,7 +144,6 @@ async function refreshCredential(
         return false;
     }
 
-    // Use reusable function
     return await updateCredentialAfterRefresh({
       credential,
       newAccessToken,
@@ -189,7 +188,6 @@ export async function refreshExpiringTokens(
       .from(integrationCredential)
       .where(
         and(
-          eq(integrationCredential.status, "active"),
           lt(integrationCredential.tokenExpiresAt, expiryThreshold)
         )
       );
