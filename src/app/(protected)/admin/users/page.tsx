@@ -67,7 +67,7 @@ export default async function AdminUsersPage({
   const teams = await api.admin.getAllTeams();
 
   return (
-    <div className="container mx-auto space-y-8 p-8">
+    <div className="mx-auto space-y-8 p-8">
       <div>
         <h1 className="text-3xl font-bold">User Management</h1>
         <p className="text-muted-foreground">Create and manage user accounts</p>

@@ -12,6 +12,7 @@ import {
 } from "@remixicon/react";
 import Image from "next/image";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
@@ -193,7 +194,7 @@ export function TeamMembersGrid({
   invites = [],
   onRemoveMember,
 }: TeamMembersGridProps) {
-  const [detailView, setDetailView] = useState<string | null>(null);
+  const router = useRouter();
   const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
   const [isRemovingMember, setIsRemovingMember] = useState<boolean>(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -253,20 +254,20 @@ export function TeamMembersGrid({
   }
 
   function handleDetailsClick(memberId: string) {
-    setDetailView(detailView === memberId ? null : memberId);
+    router.push(`/teams/member/${memberId}`);
   }
 
-  function handleWorkExpand(workId: string) {
-    setExpandedWork((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(workId)) {
-        newSet.delete(workId);
-      } else {
-        newSet.add(workId);
-      }
-      return newSet;
-    });
-  }
+  // function handleWorkExpand(workId: string) {
+  //   setExpandedWork((prev) => {
+  //     const newSet = new Set(prev);
+  //     if (newSet.has(workId)) {
+  //       newSet.delete(workId);
+  //     } else {
+  //       newSet.add(workId);
+  //     }
+  //     return newSet;
+  //   });
+  // }
 
   function getInviteStatusBadge(invite: TeamInvite) {
     if (invite.isExpired) {
@@ -424,95 +425,6 @@ export function TeamMembersGrid({
     );
   }
 
-  // If detail view is active, show the detail layout
-  if (detailView) {
-    const memberIndex = members.findIndex((m) => m.id === detailView);
-    const member = members[memberIndex];
-
-    if (!member) return null;
-    const memberData = getMockMemberData(memberIndex);
-
-    return (
-      <div className="space-y-6">
-        {/* Back button */}
-        <button
-          onClick={() => setDetailView(null)}
-          className="flex items-center gap-2 text-sm text-gray-600 transition-colors hover:text-gray-900"
-        >
-          <RiArrowRightUpLine className="h-4 w-4 rotate-180" />
-          Back to team members
-        </button>
-
-        {/* Detail view content */}
-        <div className="space-y-6">
-          {/* Current Focus & Activity */}
-          <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Current Focus & Activity
-              </h2>
-              <span className="text-sm text-gray-500">Week of 10/6/2025</span>
-            </div>
-            <p className="text-md leading-relaxed font-normal tracking-tight text-gray-700">
-              {member.name} is currently leading a digital transformation
-              project focused on modernizing our client engagement processes.
-              She&apos;s working on vendor assessment frameworks, mentoring
-              junior consultants, and supporting business development
-              initiatives. Her technical expertise and leadership skills are
-              driving significant improvements in our consulting methodology.
-            </p>
-          </div>
-
-          {/* Recent Highlights */}
-          <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
-              Recent Highlights
-            </h2>
-            <div className="space-y-4">
-              {memberData.recentWork.map((work, index) => {
-                const workId = `${member.id}-${index}`;
-                const isExpanded = expandedWork.has(workId);
-
-                return (
-                  <div
-                    key={index}
-                    className="border-b border-gray-100 pb-4 last:border-b-0 last:pb-0"
-                  >
-                    <button
-                      onClick={() => handleWorkExpand(workId)}
-                      className="-m-2 flex w-full items-center justify-between rounded p-2 text-left transition-colors hover:bg-gray-50"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-lg">
-                          {isExpanded ? "▼" : "▶"}
-                        </span>
-                        <div>
-                          <h3 className="font-medium text-gray-900">
-                            {work.title}
-                          </h3>
-                          <p className="text-sm text-gray-500">
-                            {work.timestamp}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="mt-3 ml-6 pr-4">
-                        <p className="text-md leading-relaxed font-normal tracking-tight text-gray-700">
-                          {work.description}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

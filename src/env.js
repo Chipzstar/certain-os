@@ -23,6 +23,8 @@ export const env = createEnv({
     SALESFORCE_OAUTH_CLIENT_SECRET: z.string(),
     SLACK_OAUTH_CLIENT_ID: z.string(),
     SLACK_OAUTH_CLIENT_SECRET: z.string(),
+    ZOOM_OAUTH_CLIENT_ID: z.string(),
+    ZOOM_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
@@ -56,6 +58,8 @@ export const env = createEnv({
     SALESFORCE_OAUTH_CLIENT_SECRET: process.env.SALESFORCE_OAUTH_CLIENT_SECRET,
     SLACK_OAUTH_CLIENT_ID: process.env.SLACK_OAUTH_CLIENT_ID,
     SLACK_OAUTH_CLIENT_SECRET: process.env.SLACK_OAUTH_CLIENT_SECRET,
+    ZOOM_OAUTH_CLIENT_ID: process.env.ZOOM_OAUTH_CLIENT_ID,
+    ZOOM_OAUTH_CLIENT_SECRET: process.env.ZOOM_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
   },

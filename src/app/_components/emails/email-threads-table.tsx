@@ -1,6 +1,11 @@
 "use client";
 
-import { RiDownloadLine, RiMailLine, RiMagicLine } from "@remixicon/react";
+import {
+  RiDownloadLine,
+  RiMailLine,
+  RiMagicLine,
+  RiEyeLine,
+} from "@remixicon/react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "~/components/ui/badge";
@@ -31,7 +36,6 @@ import {
 } from "~/components/ui/table";
 import { type RouterOutputs } from "~/trpc/react";
 import { ThreadDetailDrawer } from "./thread-detail-drawer";
-
 
 type EmailConversation = RouterOutputs["emails"]["getConversations"][number];
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
@@ -139,8 +143,8 @@ export function EmailThreadsTable({
               Email Threads
             </h2>
             <div className="flex items-center gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="default"
                 onClick={() => router.push("/emails/insights")}
               >
@@ -299,9 +303,10 @@ export function EmailThreadsTable({
                                     ? "warning"
                                     : conversation.latestIntent === "reschedule"
                                       ? "neutral"
-                                      : conversation.latestIntent === "out-of-office"
+                                      : conversation.latestIntent ===
+                                          "out-of-office"
                                         ? "lavender"
-                                    : "gray"
+                                        : "gray"
                             }
                           >
                             {conversation.latestIntent ?? "Unknown"}
@@ -328,7 +333,9 @@ export function EmailThreadsTable({
                               e.stopPropagation();
                               handleThreadClick(conversation.id);
                             }}
+                            className="text-gray-600 hover:text-gray-900"
                           >
+                            <RiEyeLine className="mr-1 h-4 w-4" />
                             View
                           </Button>
                         </TableCell>

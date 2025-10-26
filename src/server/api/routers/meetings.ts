@@ -7,6 +7,7 @@ import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { calculatePercentageChange } from "~/lib/utils";
+import { logger } from "~/lib/logger";
 
 /**
  * Meetings tRPC Router
@@ -31,7 +32,7 @@ export const meetingsRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
-      const { bdrId, status, meetingType, endDate, limit, offset } = input;
+      const { bdrId, status, meetingType, startDate, endDate, limit, offset } = input;
 
       // Build where conditions
       const conditions = [];
@@ -71,11 +72,11 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       // Filter by date range
-      // if (startDate) {
-      //   conditions.push(gte(meeting.booked, startDate));
-      // }
+      if (startDate) {
+        conditions.push(gte(meeting.startTime, startDate));
+      }
       if (endDate) {
-        conditions.push(lte(meeting.booked, endDate));
+        conditions.push(lte(meeting.startTime, endDate));
       }
 
       // Query meetings
@@ -95,6 +96,8 @@ export const meetingsRouter = createTRPCRouter({
         .orderBy(desc(meeting.startTime))
         .limit(limit)
         .offset(offset);
+
+      // logger.info(`Number of meetings: ${meetings.length}`);
 
       return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr }) => ({
         ...m,
@@ -212,7 +215,7 @@ export const meetingsRouter = createTRPCRouter({
         // Calculate statistics
         const completed = meetings.filter((m) => m.status === "completed").length;
         const noShows = meetings.filter((m) => m.status === "no-show").length;
-        const showRate = completed + noShows > 0 
+        const showRate = completed + noShows > 0
           ? (completed / (completed + noShows)) * 100
           : 0;
 
@@ -253,7 +256,7 @@ export const meetingsRouter = createTRPCRouter({
         const periodDuration = endDate.getTime() - startDate.getTime();
         const prevStartDate = new Date(startDate.getTime() - periodDuration);
         const prevEndDate = new Date(startDate.getTime());
-        
+
         const previousStats = await calculateStats(prevStartDate, prevEndDate);
 
         // Calculate percentage changes for all metrics

@@ -7,7 +7,7 @@ import {
   isTomorrow as isTomorrowFn,
 } from "date-fns";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -168,11 +168,11 @@ export function UpcomingMeetingsSection({
   const router = useRouter();
 
   // Transform database meetings to UI format and filter for upcoming/scheduled meetings
-  const allUpcomingMeetings = meetings
-    .filter(
-      (m) => m.status === "scheduled" && new Date(m.startTime) > new Date(),
-    )
-    .map(transformMeeting);
+  const allUpcomingMeetings = useMemo(() => {
+    return meetings
+      .filter((m) => m.status === "scheduled")
+      .map(transformMeeting);
+  }, [meetings]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
@@ -469,6 +469,7 @@ export function UpcomingMeetingsSection({
       {/* Meeting Details Drawer */}
       <MeetingDetailDrawer
         meeting={selectedMeeting}
+        isUrl={selectedMeeting?.location.includes("http") ?? false}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onExecuteWorkflow={() => setWorkflowDialogOpen(true)}

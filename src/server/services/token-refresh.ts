@@ -6,10 +6,61 @@
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and, lt } from "drizzle-orm";
-import { refreshGoogleToken, refreshSalesforceToken } from "~/lib/oauth/oauth-utils";
+import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
 import { ONE_DAY_IN_MS } from "~/lib/constants";
+
+/**
+ * Update a credential after a token refresh.
+ * 
+ * @param credential - The credential to update
+ * @param newAccessToken - The new access token
+ * @param newRefreshToken - The new refresh token
+ * @param expiresIn - The new expiration time in seconds
+ * @returns true if updated successfully, false otherwise
+ */
+export async function updateCredentialAfterRefresh({
+  credential,
+  newAccessToken,
+  newRefreshToken,
+  expiresIn,
+}: {
+  credential: typeof integrationCredential.$inferSelect,
+  newAccessToken: string,
+  newRefreshToken: string | null,
+  expiresIn: number,
+}): Promise<boolean> {
+  // Encrypt new tokens
+  const encryptedAccessToken = encryptToken(newAccessToken);
+  const encryptedRefreshToken = newRefreshToken
+    ? encryptToken(newRefreshToken)
+    : credential.encryptedRefreshToken; // Keep old refresh token if no new one
+
+  // Calculate new expiration
+  const tokenExpiresAt = new Date(Date.now() + expiresIn * 1000);
+
+  // Update credential in database
+  await db
+    .update(integrationCredential)
+    .set({
+      encryptedAccessToken,
+      encryptedRefreshToken,
+      tokenExpiresAt,
+      lastRefreshed: new Date(),
+      updatedAt: new Date(),
+      status: "active",
+    })
+    .where(eq(integrationCredential.id, credential.id));
+
+  logger.info("Token refreshed successfully", {
+    credentialId: credential.id,
+    provider: credential.provider,
+    userId: credential.userId,
+  });
+
+  return true;
+}
 
 /**
  * Refresh a single credential if it's expiring soon.
@@ -64,10 +115,22 @@ async function refreshCredential(
         break;
       }
 
+      case "zoom": {
+        // Use Zoom token refresh
+        const tokenResponse = await refreshZoomToken(refreshToken);
+        newAccessToken = tokenResponse.access_token;
+        // Zoom returns a new refresh token
+        if (tokenResponse.refresh_token) {
+          newRefreshToken = tokenResponse.refresh_token;
+        }
+        expiresIn = tokenResponse.expires_in;
+        break;
+      }
+
       case "slack": {
-        // TODO: Implement Slack token refresh
-        logger.warn("Slack token refresh not yet implemented");
-        return false;
+        // Slack bot tokens don't expire, no refresh needed
+        logger.info("Slack bot tokens are long-lived, no refresh needed");
+        return true;
       }
 
       case "hubspot": {
@@ -81,35 +144,12 @@ async function refreshCredential(
         return false;
     }
 
-    // Encrypt new tokens
-    const encryptedAccessToken = encryptToken(newAccessToken);
-    const encryptedRefreshToken = newRefreshToken
-      ? encryptToken(newRefreshToken)
-      : credential.encryptedRefreshToken; // Keep old refresh token if no new one
-
-    // Calculate new expiration
-    const tokenExpiresAt = new Date(Date.now() + expiresIn * 1000);
-
-    // Update credential in database
-    await db
-      .update(integrationCredential)
-      .set({
-        encryptedAccessToken,
-        encryptedRefreshToken,
-        tokenExpiresAt,
-        lastRefreshed: new Date(),
-        updatedAt: new Date(),
-        status: "active",
-      })
-      .where(eq(integrationCredential.id, credential.id));
-
-    logger.info("Token refreshed successfully", {
-      credentialId: credential.id,
-      provider: credential.provider,
-      userId: credential.userId,
+    return await updateCredentialAfterRefresh({
+      credential,
+      newAccessToken,
+      newRefreshToken,
+      expiresIn,
     });
-
-    return true;
   } catch (error) {
     logger.error("Token refresh failed", {
       credentialId: credential.id,
@@ -148,7 +188,6 @@ export async function refreshExpiringTokens(
       .from(integrationCredential)
       .where(
         and(
-          eq(integrationCredential.status, "active"),
           lt(integrationCredential.tokenExpiresAt, expiryThreshold)
         )
       );
@@ -189,7 +228,7 @@ export async function refreshExpiringTokens(
  */
 export async function refreshUserToken(
   userId: string,
-  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot"
+  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom"
 ): Promise<boolean> {
   try {
     // Find the user's credential for this provider

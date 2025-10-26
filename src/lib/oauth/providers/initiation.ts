@@ -3,7 +3,7 @@
  * Generates OAuth authorization URLs.
  */
 
-import { generateGoogleOAuthUrl, generateSalesforceOAuthUrl, generateSlackOAuthUrl, generatePKCE } from "~/lib/oauth/oauth-utils";
+import { generateGoogleOAuthUrl, generateSalesforceOAuthUrl, generateSlackOAuthUrl, generateZoomOAuthUrl, generatePKCE } from "~/lib/oauth/oauth-utils";
 import { env } from "~/env";
 
 export interface OAuthInitiationParams {
@@ -107,6 +107,21 @@ export function initiateSlackOAuth(
 }
 
 /**
+ * Zoom OAuth initiation handler.
+ */
+export function initiateZoomOAuth(
+  params: OAuthInitiationParams
+): OAuthInitiationResult {
+  const authUrl = generateZoomOAuthUrl({
+    clientId: env.ZOOM_OAUTH_CLIENT_ID,
+    redirectUri: params.redirectUri,
+    state: params.state,
+  });
+
+  return { authUrl };
+}
+
+/**
  * Registry of OAuth initiation handlers.
  */
 export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
@@ -114,6 +129,7 @@ export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
   calendar: initiateCalendarOAuth,
   salesforce: initiateSalesforceOAuth,
   slack: initiateSlackOAuth,
+  zoom: initiateZoomOAuth,
   // Add more providers here as they're implemented:
   // hubspot: initiateHubspotOAuth,
 };

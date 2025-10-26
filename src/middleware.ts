@@ -21,6 +21,11 @@ const publicInvitePaths = [
   "/invite/already-processed"
 ];
 
+const publicPaths = [
+  "/zoom-integration",
+  "/api/cron/refresh-tokens"
+];
+
 const authPages = [
   "/sign-in",
   "/sign-up",
@@ -40,9 +45,10 @@ export async function middleware(request: NextRequest) {
   const isInviteSignupPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/signup");
   const isInviteSignInPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/sign-in");
   const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage || isInviteSignInPage;
+  const isPublicPage = publicPaths.includes(request.nextUrl.pathname);
 
   // If no session and not on sign-in page or public invite pages, redirect to sign-in
-  if (!session && !isAuthPage && !isPublicInvitePage) {
+  if (!session && !isAuthPage && !isPublicInvitePage && !isPublicPage) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }
 

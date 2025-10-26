@@ -35,7 +35,7 @@ export function InviteMemberDialog({
   onInviteSuccess,
 }: InviteMemberDialogProps) {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("bdr");
+  const [role, setRole] = useState<"bdr" | "bdm">("bdr");
   const [error, setError] = useState("");
 
   const createInviteMutation = api.invites.createInvite.useMutation({
@@ -69,7 +69,7 @@ export function InviteMemberDialog({
 
     createInviteMutation.mutate({
       email,
-      role: role as "bdr" | "sdr",
+      role,
     });
   }
 
@@ -82,8 +82,8 @@ export function InviteMemberDialog({
             Invite Team Member
           </DialogTitle>
           <DialogDescription>
-            Send an invitation to add a new BDR to your team. They will receive
-            an email with instructions to join.
+            Send an invitation to add a new team member to your team. They will
+            receive an email with instructions to join.
           </DialogDescription>
         </DialogHeader>
 
@@ -102,13 +102,21 @@ export function InviteMemberDialog({
 
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>
-            <Select value={role} onValueChange={setRole} disabled={createInviteMutation.isPending}>
+            <Select
+              value={role}
+              onValueChange={(value) => setRole(value as "bdr" | "bdm")}
+              disabled={createInviteMutation.isPending}
+            >
               <SelectTrigger id="role">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="bdr">BDR (Business Development Rep)</SelectItem>
-                <SelectItem value="sdr">SDR (Sales Development Rep)</SelectItem>
+                <SelectItem value="bdr">
+                  BDR (Business Development Rep)
+                </SelectItem>
+                <SelectItem value="bdm">
+                  BDM (Business Development Manager)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -142,7 +150,10 @@ export function InviteMemberDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleInvite} disabled={createInviteMutation.isPending}>
+          <Button
+            onClick={handleInvite}
+            disabled={createInviteMutation.isPending}
+          >
             {createInviteMutation.isPending ? "Sending..." : "Send Invite"}
           </Button>
         </DialogFooter>
@@ -150,4 +161,3 @@ export function InviteMemberDialog({
     </Dialog>
   );
 }
-

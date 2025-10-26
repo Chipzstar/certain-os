@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "~/lib/auth";
 import { api, HydrateClient } from "~/trpc/server";
-import { AICopilot, IntegrationsDashboard } from "../../_components";
+import { IntegrationsDashboard } from "../../_components";
 
 export default async function IntegrationsPage() {
   // Check authentication
@@ -23,7 +23,6 @@ export default async function IntegrationsPage() {
       <HydrateClient>
         <IntegrationsDashboard integrationsData={integrationsData} />
       </HydrateClient>
-      <AICopilot />
     </>
   );
 }

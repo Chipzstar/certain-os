@@ -227,6 +227,50 @@ export async function validateHubSpotToken(accessToken: string): Promise<Validat
 }
 
 /**
+ * Validate Zoom access token with a minimal API call.
+ */
+export async function validateZoomToken(accessToken: string): Promise<ValidationResult> {
+  try {
+    const response = await fetch(
+      "https://api.zoom.us/v2/users/me/zak",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (response.ok) {
+      logger.info("Zoom token validation successful");
+      logger.debug("Zoom token validation response", { response });
+      return { isValid: true };
+    }
+
+    const statusCode = response.status;
+    if (statusCode === 401 || statusCode === 403) {
+      return {
+        isValid: false,
+        error: "Token expired or revoked",
+        statusCode,
+      };
+    }
+
+    return {
+      isValid: false,
+      error: `Unexpected status: ${statusCode}`,
+      statusCode,
+    };
+  } catch (error) {
+    logger.error("Zoom token validation error", { error });
+    return {
+      isValid: false,
+      error: error instanceof Error ? error.message : "Network error",
+    };
+  }
+}
+
+/**
  * Validate an integration token based on provider type.
  */
 export async function validateProviderToken(
@@ -259,6 +303,9 @@ export async function validateProviderToken(
       
     case "hubspot":
       return validateHubSpotToken(accessToken);
+      
+    case "zoom":
+      return validateZoomToken(accessToken);
       
     default:
       logger.warn("Unsupported provider for validation", { provider });

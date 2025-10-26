@@ -1,0 +1,1 @@
+ALTER TABLE "certain-os_team_invite" ADD COLUMN "role" text DEFAULT 'bdr' NOT NULL;

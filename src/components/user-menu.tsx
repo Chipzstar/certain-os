@@ -1,6 +1,6 @@
 "use client";
 
-import { RiLogoutBoxLine, RiPlugLine, RiShieldUserLine } from "@remixicon/react";
+import { RiLogoutBoxLine, RiPlugLine, RiShieldUserLine, RiFileCopyLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -33,6 +33,13 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
     } catch (error) {
       toast.error("Failed to sign out");
       console.error(error);
+    }
+  }
+
+  function handleCopyUserId() {
+    if (session?.user?.id) {
+      void navigator.clipboard.writeText(session.user.id);
+      toast.success("User ID copied to clipboard");
     }
   }
 
@@ -87,6 +94,19 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
             <div className="font-medium">{session.user.name}</div>
             <div className="text-xs font-normal text-muted-foreground">
               {session.user.email}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="truncate text-xs font-normal text-muted-foreground">
+                ID: {session.user.id}
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                onClick={handleCopyUserId}
+              >
+                <RiFileCopyLine className="h-3 w-3" />
+              </Button>
             </div>
           </div>
         </DropdownMenuLabel>

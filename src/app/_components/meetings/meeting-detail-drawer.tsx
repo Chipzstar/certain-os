@@ -6,6 +6,7 @@ import {
   RiInformationLine,
   RiMagicLine,
 } from "@remixicon/react";
+import Link from "next/link";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -53,6 +54,7 @@ interface Meeting {
 
 interface MeetingDetailDrawerProps {
   meeting: Meeting | null;
+  isUrl: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onExecuteWorkflow: () => void;
@@ -123,6 +125,7 @@ function getProbabilityExplanation(meeting: Meeting): string {
 
 export function MeetingDetailDrawer({
   meeting,
+  isUrl,
   open,
   onOpenChange,
   onExecuteWorkflow,
@@ -211,7 +214,19 @@ export function MeetingDetailDrawer({
                     <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
                       Location
                     </p>
-                    <p className="text-sm text-gray-900">{meeting.location}</p>
+                    {isUrl ? (
+                        <Link
+                          href={meeting.location}
+                          className="text-sm text-blue-600 hover:underline break-all"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {meeting.location}
+                        </Link>
+                      ) : (
+                        <p className="text-sm text-gray-900">{meeting.location}</p>
+                      )
+                    }
                   </div>
                   {meeting.booked && (
                     <div>
