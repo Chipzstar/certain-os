@@ -195,7 +195,6 @@ export function TeamMembersGrid({
   onRemoveMember,
 }: TeamMembersGridProps) {
   const router = useRouter();
-  const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
   const [isRemovingMember, setIsRemovingMember] = useState<boolean>(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const utils = api.useUtils();

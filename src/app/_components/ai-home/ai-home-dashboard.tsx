@@ -9,8 +9,9 @@ import {
 } from "lucide-react";
 import { ActionCard } from "./action-card";
 import { AIChatInterface } from "./ai-chat-interface";
+import type { User } from "better-auth";
 
-export function AIHomeDashboard() {
+export function AIHomeDashboard({ isAdmin, user }: { isAdmin: boolean, user: User }) {
   const [showChat, setShowChat] = useState(false);
 
   const handleActionClick = (action: string) => {
@@ -30,7 +31,7 @@ export function AIHomeDashboard() {
               </div>
             </div>
             <h1 className="mb-3 text-4xl font-bold tracking-tight text-foreground">
-              Hey Alex,
+              Hey {user.name},
             </h1>
             <p className="text-lg text-muted-foreground">
               How can I help you today?
