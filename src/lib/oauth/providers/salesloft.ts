@@ -1,0 +1,170 @@
+/**
+ * Salesloft OAuth provider implementation.
+ * Handles company-level Salesloft OAuth flows for call data synchronization.
+ */
+
+import { and, eq } from "drizzle-orm";
+import { logger } from "~/lib/logger";
+import { exchangeSalesloftCode, type OAuthCallbackParams, type OAuthCallbackResult } from "~/lib/oauth/oauth-utils";
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
+import { encryptToken } from "~/server/crypto";
+import { db } from "~/server/db";
+import { integrationCredential } from "~/server/db/schema";
+
+type IntegrationCredential = typeof integrationCredential.$inferSelect;
+
+/**
+ * Check if company-level Salesloft integration already exists for the team.
+ */
+async function hasCompanySalesloftIntegration(teamId: string): Promise<IntegrationCredential | null> {
+  const [existing] = await db
+    .select()
+    .from(integrationCredential)
+    .where(
+      and(
+        eq(integrationCredential.teamId, teamId),
+        eq(integrationCredential.provider, "salesloft"),
+        eq(integrationCredential.scope, "company"),
+      )
+    )
+    .limit(1);
+
+  return existing ?? null;
+}
+
+/**
+ * Handle Salesloft OAuth callback.
+ * Creates company-level integration that can be shared across the team.
+ */
+export async function handleSalesloftCallback(
+  params: OAuthCallbackParams
+): Promise<OAuthCallbackResult> {
+  const { code, userId, redirectUri, redirectTo } = params;
+  logger.debug("Salesloft OAuth callback", { userId, redirectUri, redirectTo });
+  try {
+    // Get user's team information
+    const teamInfo = await getUserTeamInfo(userId);
+    if (!teamInfo) {
+      logger.error("User is not part of any team", { userId });
+      return {
+        success: false,
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=no_team`,
+        error: "User must be part of a team to connect Salesloft",
+      };
+    }
+
+    const { teamId, isManager } = teamInfo;
+    logger.debug("Team info", { teamId, isManager });
+
+    // Only team managers can set up company-level Salesloft integration
+    if (!isManager) {
+      logger.error("Non-manager trying to connect Salesloft", { userId, teamId });
+      return {
+        success: false,
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=insufficient_permissions`,
+        error: "Only team managers can connect Salesloft for the company",
+      };
+    }
+
+    // Check if company-level Salesloft already exists
+    const existingIntegration = await hasCompanySalesloftIntegration(teamId);
+
+    // If the integration is active, return an error
+    if (existingIntegration && existingIntegration.status === "active") {
+      logger.warn("Company Salesloft integration already exists", { teamId });
+      return {
+        success: false,
+        redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=already_connected`,
+        error: "Salesloft is already connected for your company",
+      };
+    }
+
+    logger.info("Validation for required parameters passed");
+
+    // Exchange code for tokens
+    const tokenResponse = await exchangeSalesloftCode(code, redirectUri);
+
+    if (!tokenResponse.refresh_token) {
+      logger.warn("No refresh token received from Salesloft", { userId, provider: "salesloft" });
+    }
+
+    // Encrypt tokens before storing
+    const encryptedAccessToken = encryptToken(tokenResponse.access_token);
+    const encryptedRefreshToken = tokenResponse.refresh_token
+      ? encryptToken(tokenResponse.refresh_token)
+      : null;
+
+    // Parse granted scopes
+    const grantedScopes = tokenResponse.scope.split(" ");
+
+    // Calculate token expiration (typically 2 hours for Salesloft)
+    const expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
+
+    // Store company-level credential if it doesn't exist
+    if (!existingIntegration) {
+      await db.insert(integrationCredential).values({
+        id: `company_${teamId}_salesloft_${Date.now()}`,
+        userId, // Manager who set it up
+        teamId,
+        companyId: teamId, // Use teamId as companyId for now
+        provider: "salesloft",
+        scope: "company",
+        encryptedAccessToken,
+        encryptedRefreshToken,
+        tokenExpiresAt: expiresAt,
+        scopes: JSON.stringify(grantedScopes),
+        status: "active",
+        metadata: JSON.stringify({
+          setup_by: userId,
+          setup_at: new Date().toISOString(),
+        }),
+        lastSyncedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    } else {
+      // Update the existing integration
+      await db.update(integrationCredential).set({
+        encryptedAccessToken,
+        encryptedRefreshToken,
+        tokenExpiresAt: expiresAt,
+        scopes: JSON.stringify(grantedScopes),
+        status: "active",
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(integrationCredential.id, existingIntegration.id));
+    }
+
+    logger.info("Salesloft integration created or updated", { userId, teamId });
+
+    return {
+      success: true,
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?connected=salesloft`,
+    };
+  } catch (error) {
+    logger.error("Salesloft OAuth callback failed", { error, userId });
+    return {
+      success: false,
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=connection_failed`,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Check if a team has Salesloft access.
+ */
+export async function hasSalesloftAccess(teamId: string | null): Promise<boolean> {
+  try {
+    if (!teamId) {
+      return false;
+    }
+    // Check if company-level Salesloft integration exists for the team
+    const integration = await hasCompanySalesloftIntegration(teamId);
+    return !!integration;
+  } catch (error) {
+    logger.error("Failed to check Salesloft access", { error, teamId });
+    return false;
+  }
+}
+

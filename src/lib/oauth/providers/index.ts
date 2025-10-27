@@ -7,9 +7,10 @@ import { handleGmailCallback, handleCalendarCallback } from "./google";
 import { handleSalesforceCallback } from "./salesforce";
 import { handleSlackCallback } from "./slack";
 import { handleZoomCallback } from "./zoom";
+import { handleSalesloftCallback } from "./salesloft";
 import type { OAuthCallbackParams, OAuthCallbackParamsWithPKCE, OAuthCallbackResult } from "../oauth-utils";
-import { IntegrationIdSchema } from "~/server/validators/integrations";
-import { z } from "zod";
+import type { IntegrationIdSchema } from "~/server/validators/integrations";
+import type { z } from "zod";
 
 type IntegrationId = z.infer<typeof IntegrationIdSchema>;
 
@@ -29,6 +30,7 @@ export const oauthProviders = {
   salesforce: handleSalesforceCallback as OAuthProviderHandler<OAuthCallbackParamsWithPKCE>,
   slack: handleSlackCallback as OAuthProviderHandler<OAuthCallbackParams>,
   zoom: handleZoomCallback as OAuthProviderHandler<OAuthCallbackParams>,
+  salesloft: handleSalesloftCallback as OAuthProviderHandler<OAuthCallbackParams>,
   // Add more providers here as they're implemented:
   // hubspot: handleHubspotCallback as OAuthProviderHandler<OAuthCallbackParams>,
 } as const;

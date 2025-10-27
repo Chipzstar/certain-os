@@ -271,6 +271,51 @@ export async function validateZoomToken(accessToken: string): Promise<Validation
 }
 
 /**
+ * Validate Salesloft access token with a minimal API call.
+ */
+export async function validateSalesloftToken(accessToken: string): Promise<ValidationResult> {
+  try {
+    const response = await fetch(
+      "https://api.salesloft.com/v2/me",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    if (response.ok) {
+      logger.info("Salesloft token validation successful");
+      logger.debug("Salesloft token validation response", { response });
+      return { isValid: true };
+    }
+
+    const statusCode = response.status;
+    if (statusCode === 401 || statusCode === 403) {
+      return {
+        isValid: false,
+        error: "Token expired or revoked",
+        statusCode,
+      };
+    }
+
+    return {
+      isValid: false,
+      error: `Unexpected status: ${statusCode}`,
+      statusCode,
+    };
+  } catch (error) {
+    logger.error("Salesloft token validation error", { error });
+    return {
+      isValid: false,
+      error: error instanceof Error ? error.message : "Network error",
+    };
+  }
+}
+
+/**
  * Validate an integration token based on provider type.
  */
 export async function validateProviderToken(
@@ -306,6 +351,9 @@ export async function validateProviderToken(
       
     case "zoom":
       return validateZoomToken(accessToken);
+      
+    case "salesloft":
+      return validateSalesloftToken(accessToken);
       
     default:
       logger.warn("Unsupported provider for validation", { provider });

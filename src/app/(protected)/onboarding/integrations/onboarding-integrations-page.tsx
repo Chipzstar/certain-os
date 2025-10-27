@@ -19,7 +19,7 @@ import Image from "next/image";
 import { logger } from "~/lib/logger";
 
 interface Integration {
-  id: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom";
+  id: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom" | "salesloft";
   name: string;
   icon: string;
   iconBg: string;
@@ -67,6 +67,14 @@ const requiredIntegrations: Integration[] = [
     iconBg: "bg-indigo-50",
     description: "Track your meetings and participants",
     required: false,
+  },
+  {
+    id: "salesloft",
+    name: "Salesloft",
+    icon: "https://www.salesloft.com/wp-content/themes/salesloft/assets/images/favicon.ico",
+    iconBg: "bg-green-50",
+    description: "Sync call data and activity history",
+    required: true,
   },
 ];
 

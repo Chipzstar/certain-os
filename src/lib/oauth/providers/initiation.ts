@@ -122,6 +122,42 @@ export function initiateZoomOAuth(
 }
 
 /**
+ * Generate Salesloft OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+function generateSalesloftOAuthUrl(config: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+}): string {
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    state: config.state,
+  });
+
+  return `https://accounts.salesloft.com/oauth/authorize?${params.toString()}`;
+}
+
+/**
+ * Salesloft OAuth initiation handler.
+ */
+export function initiateSalesloftOAuth(
+  params: OAuthInitiationParams
+): OAuthInitiationResult {
+  const authUrl = generateSalesloftOAuthUrl({
+    clientId: env.SALESLOFT_OAUTH_CLIENT_ID,
+    redirectUri: params.redirectUri,
+    state: params.state,
+  });
+
+  return { authUrl };
+}
+
+/**
  * Registry of OAuth initiation handlers.
  */
 export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
@@ -130,6 +166,7 @@ export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
   salesforce: initiateSalesforceOAuth,
   slack: initiateSlackOAuth,
   zoom: initiateZoomOAuth,
+  salesloft: initiateSalesloftOAuth,
   // Add more providers here as they're implemented:
   // hubspot: initiateHubspotOAuth,
 };

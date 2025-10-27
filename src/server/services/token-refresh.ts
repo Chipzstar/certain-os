@@ -6,7 +6,7 @@
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and, lt } from "drizzle-orm";
-import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken } from "~/lib/oauth/oauth-utils";
+import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken, refreshSalesloftToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
 import { ONE_DAY_IN_MS } from "~/lib/constants";
@@ -127,6 +127,18 @@ async function refreshCredential(
         break;
       }
 
+      case "salesloft": {
+        // Use Salesloft token refresh
+        const tokenResponse = await refreshSalesloftToken(refreshToken);
+        newAccessToken = tokenResponse.access_token;
+        // Salesloft returns a new refresh token
+        if (tokenResponse.refresh_token) {
+          newRefreshToken = tokenResponse.refresh_token;
+        }
+        expiresIn = tokenResponse.expires_in;
+        break;
+      }
+
       case "slack": {
         // Slack bot tokens don't expire, no refresh needed
         logger.info("Slack bot tokens are long-lived, no refresh needed");
@@ -228,7 +240,7 @@ export async function refreshExpiringTokens(
  */
 export async function refreshUserToken(
   userId: string,
-  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom"
+  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom" | "salesloft"
 ): Promise<boolean> {
   try {
     // Find the user's credential for this provider

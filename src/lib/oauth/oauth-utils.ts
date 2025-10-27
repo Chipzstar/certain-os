@@ -529,6 +529,90 @@ export async function refreshZoomToken(
   return data as ZoomTokenResponse;
 }
 
+interface SalesloftTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  scope: string;
+  token_type: string;
+}
+
+/**
+ * Exchange Salesloft OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeSalesloftCode(
+  code: string,
+  redirectUri: string
+): Promise<SalesloftTokenResponse> {
+  logger.info("Exchanging Salesloft code", { code, redirectUri });
+  
+  const { SALESLOFT_OAUTH_CLIENT_ID, SALESLOFT_OAUTH_CLIENT_SECRET } = env;
+  
+  const params = new URLSearchParams({
+    code,
+    client_id: SALESLOFT_OAUTH_CLIENT_ID,
+    client_secret: SALESLOFT_OAUTH_CLIENT_SECRET,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+
+  const response = await fetch("https://accounts.salesloft.com/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesloft token exchange failed: ${errorText}`);
+  }
+
+  const data = await response.json() as SalesloftTokenResponse;
+  logger.info("Salesloft token exchange successful", { data });
+  return data;
+}
+
+/**
+ * Refresh a Salesloft OAuth access token.
+ * 
+ * @param refreshToken - The refresh token
+ * @returns New token response
+ */
+export async function refreshSalesloftToken(
+  refreshToken: string
+): Promise<SalesloftTokenResponse> {
+  const { SALESLOFT_OAUTH_CLIENT_ID, SALESLOFT_OAUTH_CLIENT_SECRET } = env;
+  
+  const params = new URLSearchParams({
+    refresh_token: refreshToken,
+    client_id: SALESLOFT_OAUTH_CLIENT_ID,
+    client_secret: SALESLOFT_OAUTH_CLIENT_SECRET,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetch("https://accounts.salesloft.com/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesloft token refresh failed: ${errorText}`);
+  }
+
+  const data = await response.json() as SalesloftTokenResponse;
+  return data;
+}
+
 /**
  * Get the appropriate redirect URI for the current environment.
  * 

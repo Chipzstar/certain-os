@@ -49,7 +49,7 @@ export const onboardingRouter = createTRPCRouter({
     }
 
     // Required integrations for BDRs
-    const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack"] as const;
+    const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack", "salesloft"] as const;
     const connectedCount = requiredIntegrations.filter(provider =>
       connectedProviders.includes(provider)
     ).length;
@@ -144,7 +144,7 @@ export const onboardingRouter = createTRPCRouter({
   // Disconnect an integration
   disconnectIntegration: protectedProcedure
     .input(z.object({
-      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack", "zoom"])
+      provider: z.enum(["gmail", "calendar", "hubspot", "salesforce", "slack", "zoom", "salesloft"])
     }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
