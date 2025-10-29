@@ -60,14 +60,14 @@ const requiredIntegrations: Integration[] = [
     description: "Sync your Slack messages and channels",
     required: true,
   },
-  {
-    id: "zoom",
-    name: "Zoom",
-    icon: "https://upload.wikimedia.org/wikipedia/commons/7/7b/Zoom_Communications_Logo.svg",
-    iconBg: "bg-indigo-50",
-    description: "Track your meetings and participants",
-    required: false,
-  },
+  // {
+  //   id: "zoom",
+  //   name: "Zoom",
+  //   icon: "https://upload.wikimedia.org/wikipedia/commons/7/7b/Zoom_Communications_Logo.svg",
+  //   iconBg: "bg-indigo-50",
+  //   description: "Track your meetings and participants",
+  //   required: false,
+  // },
   {
     id: "salesloft",
     name: "Salesloft",
