@@ -71,7 +71,7 @@ const requiredIntegrations: Integration[] = [
   {
     id: "salesloft",
     name: "Salesloft",
-    icon: "https://www.salesloft.com/wp-content/themes/salesloft/assets/images/favicon.ico",
+    icon: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Salesloft-logo.png",
     iconBg: "bg-green-50",
     description: "Sync call data and activity history",
     required: true,
