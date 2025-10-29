@@ -300,7 +300,7 @@ export function OnboardingIntegrationsPage() {
                       </CardTitle>
                       {integration.required && (
                         <span className="text-xs font-medium text-orange-600">
-                          Required&nbps;
+                          Required{'\u00A0'}
                         </span>
                       )}
                       {(isSalesforce || isSlack) && (

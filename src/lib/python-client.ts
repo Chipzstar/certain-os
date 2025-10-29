@@ -8,7 +8,7 @@ const pythonClient = axios.create({
     baseURL: PYTHON_BACKEND_URL,
     headers: {
         "Content-Type": "application/json",
-        "X-API-Key": String(API_KEY),
+        "X-API-Key": API_KEY,
     },
 });
 
