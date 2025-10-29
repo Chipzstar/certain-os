@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { hasSlackAccess, getTeamSlackIntegration, lookupSlackUserByEmail, hasSlackUserIdLinked } from "~/lib/oauth/providers/slack";
+import { hasSalesloftAccess, getTeamSalesloftIntegration, lookupSalesloftUserByEmail, hasSalesloftUserIdLinked } from "~/lib/oauth/providers/salesloft";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import { integrationCredential, user } from "~/server/db/schema";
@@ -48,6 +49,13 @@ export const onboardingRouter = createTRPCRouter({
       connectedProviders.push("slack");
     }
 
+    // Check for company-level Salesloft access AND if user has linked their Salesloft user ID
+    const hasSalesloft = await hasSalesloftAccess(teamId);
+    const hasSalesloftUserId = await hasSalesloftUserIdLinked(userId);
+    if (hasSalesloft && hasSalesloftUserId) {
+      connectedProviders.push("salesloft");
+    }
+
     // Required integrations for BDRs
     const requiredIntegrations = ["gmail", "calendar", "salesforce", "slack", "salesloft"] as const;
     const connectedCount = requiredIntegrations.filter(provider =>
@@ -64,7 +72,9 @@ export const onboardingRouter = createTRPCRouter({
       isManager,
       hasSalesforceAccess: hasSalesforce,
       hasSlackAccess: hasSlack,
+      hasSalesloftAccess: hasSalesloft,
       hasSlackUserId,
+      hasSalesloftUserId,
     };
   }),
 
@@ -230,6 +240,74 @@ export const onboardingRouter = createTRPCRouter({
       return {
         success: true,
         slackUserId,
+      };
+    }),
+
+  // Link Salesloft user ID by email lookup
+  linkSalesloftUser: protectedProcedure
+    .input(z.object({
+      email: z.string().email("Please enter a valid email address"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { user: { id: userId }, teamId } = ctx;
+
+      if (!teamId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "You must be part of a team to link Salesloft",
+        });
+      }
+
+      // Get company-level Salesloft integration for the team
+      const salesloftIntegration = await getTeamSalesloftIntegration(teamId);
+
+      if (!salesloftIntegration) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Your team hasn't connected Salesloft yet. Please ask your manager to connect Salesloft first.",
+        });
+      }
+
+      // Decrypt the access token
+      const accessToken = decryptToken(salesloftIntegration.encryptedAccessToken);
+
+      // Look up the user by email
+      const salesloftUserId = await lookupSalesloftUserByEmail(accessToken, input.email);
+
+      if (!salesloftUserId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: `No Salesloft user found with email ${input.email}. Make sure you're using the email associated with your Salesloft account.`,
+        });
+      }
+
+      // Update user metadata with Salesloft user ID
+      const currentUserData = await db
+        .select({ metadata: user.metadata })
+        .from(user)
+        .where(eq(user.id, userId))
+        .limit(1);
+
+      const currentMetadata = currentUserData[0]?.metadata
+        ? JSON.parse(currentUserData[0].metadata) as Record<string, unknown>
+        : {};
+
+      const updatedMetadata = {
+        ...currentMetadata,
+        salesloft_user_id: salesloftUserId,
+      };
+
+      await db
+        .update(user)
+        .set({
+          metadata: JSON.stringify(updatedMetadata),
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, userId));
+
+      return {
+        success: true,
+        salesloftUserId,
       };
     }),
 });

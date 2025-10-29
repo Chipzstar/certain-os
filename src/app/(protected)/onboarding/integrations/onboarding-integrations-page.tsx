@@ -82,6 +82,7 @@ export function OnboardingIntegrationsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [slackEmail, setSlackEmail] = useState("");
+  const [salesloftEmail, setSalesloftEmail] = useState("");
 
   const { data: progress, refetch } = api.onboarding.getProgress.useQuery();
   const {
@@ -102,6 +103,8 @@ export function OnboardingIntegrationsPage() {
     api.onboarding.disconnectIntegration.useMutation();
   const { mutateAsync: linkSlackUser, isPending: linkSlackUserPending } =
     api.onboarding.linkSlackUser.useMutation();
+  const { mutateAsync: linkSalesloftUser, isPending: linkSalesloftUserPending } =
+    api.onboarding.linkSalesloftUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -150,6 +153,19 @@ export function OnboardingIntegrationsPage() {
         }
       }
 
+      // Special handling for Salesloft - check if company-level integration already exists
+      if (integration.id === "salesloft") {
+        if (progress?.hasSalesloftAccess) {
+          toast.info("Salesloft is already connected for your company");
+          return;
+        }
+
+        if (!progress?.isManager) {
+          toast.error("Only team managers can connect Salesloft for the company");
+          return;
+        }
+      }
+
       toast.info(`Connecting to ${integration.name}...`);
 
       // Each integration has its own OAuth flow
@@ -176,6 +192,24 @@ export function OnboardingIntegrationsPage() {
     } catch (error) {
       // Error is already shown by tRPC error handler
       console.error("Slack linking error:", error);
+    }
+  };
+
+  const handleLinkSalesloft = async () => {
+    if (!salesloftEmail?.includes("@")) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      const result = await linkSalesloftUser({ email: salesloftEmail });
+      logger.info("Salesloft linking result:", result);
+      toast.success(`Successfully linked Salesloft account!`);
+      setSalesloftEmail("");
+      void refetch();
+    } catch (error) {
+      // Error is already shown by tRPC error handler
+      console.error("Salesloft linking error:", error);
     }
   };
 
@@ -280,6 +314,18 @@ export function OnboardingIntegrationsPage() {
             const slackNotManager =
               isSlack && !progress.isManager && !hasSlackWorkspace;
 
+            // Special handling for Salesloft
+            const isSalesloft = integration.id === "salesloft";
+            const hasSalesloftWorkspace = Boolean(progress.hasSalesloftAccess);
+            const hasSalesloftUserId = Boolean(progress.hasSalesloftUserId);
+            const needsSalesloftLinking =
+              isSalesloft && hasSalesloftWorkspace && !hasSalesloftUserId;
+            const canConnectSalesloftWorkspace = Boolean(
+              progress.isManager && !hasSalesloftWorkspace,
+            );
+            const salesloftNotManager =
+              isSalesloft && !progress.isManager && !hasSalesloftWorkspace;
+
             return (
               <Card key={integration.id} className="relative">
                 <CardHeader className="pb-4">
@@ -303,7 +349,7 @@ export function OnboardingIntegrationsPage() {
                           Required{'\u00A0'}
                         </span>
                       )}
-                      {(isSalesforce || isSlack) && (
+                      {(isSalesforce || isSlack || isSalesloft) && (
                         <span className="text-xs font-medium text-blue-600">
                           Company-wide
                         </span>
@@ -324,7 +370,13 @@ export function OnboardingIntegrationsPage() {
                             ? "Link your Slack account using your email"
                             : isSlack && slackNotManager
                               ? "Your team manager needs to connect the workspace first"
-                              : integration.description}
+                              : isSalesloft && isConnected
+                                ? "Workspace connected - ready to use"
+                                : isSalesloft && needsSalesloftLinking
+                                  ? "Link your Salesloft account using your email"
+                                  : isSalesloft && salesloftNotManager
+                                    ? "Your team manager needs to connect Salesloft first"
+                                    : integration.description}
                   </CardDescription>
                 </CardHeader>
 
@@ -333,11 +385,11 @@ export function OnboardingIntegrationsPage() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle className="h-4 w-4" />
-                        {isSalesforce || isSlack
+                        {isSalesforce || isSlack || isSalesloft
                           ? "Connected (Company)"
                           : "Connected"}
                       </div>
-                      {!isSalesforce && !isSlack && (
+                      {!isSalesforce && !isSlack && !isSalesloft && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -378,7 +430,32 @@ export function OnboardingIntegrationsPage() {
                         )}
                       </Button>
                     </div>
-                  ) : salesforceNotManager || slackNotManager ? (
+                  ) : needsSalesloftLinking ? (
+                    <div className="space-y-2">
+                      <Input
+                        type="email"
+                        placeholder="your.email@company.com"
+                        value={salesloftEmail}
+                        onChange={(e) => setSalesloftEmail(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            void handleLinkSalesloft();
+                          }
+                        }}
+                      />
+                      <Button
+                        onClick={handleLinkSalesloft}
+                        disabled={linkSalesloftUserPending ?? !salesloftEmail}
+                        className="w-full"
+                      >
+                        {linkSalesloftUserPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Link Salesloft Account"
+                        )}
+                      </Button>
+                    </div>
+                  ) : salesforceNotManager || slackNotManager || salesloftNotManager ? (
                     <div className="space-y-2">
                       <div className="text-center text-sm text-gray-500">
                         Ask your team manager to connect
@@ -390,7 +467,8 @@ export function OnboardingIntegrationsPage() {
                       disabled={
                         isConnecting ||
                         (isSalesforce && !canConnectSalesforce) ||
-                        (isSlack && !canConnectSlackWorkspace)
+                        (isSlack && !canConnectSlackWorkspace) ||
+                        (isSalesloft && !canConnectSalesloftWorkspace)
                       }
                       className="w-full"
                     >
@@ -398,7 +476,7 @@ export function OnboardingIntegrationsPage() {
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          {isSalesforce || isSlack
+                          {isSalesforce || isSlack || isSalesloft
                             ? "Connect for Company"
                             : "Connect"}
                           <ExternalLink className="ml-2 h-4 w-4" />
