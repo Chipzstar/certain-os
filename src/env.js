@@ -28,6 +28,7 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_ID: z.string(),
     SALESLOFT_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
+    WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
@@ -65,6 +66,7 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_ID: process.env.SALESLOFT_OAUTH_CLIENT_ID,
     SALESLOFT_OAUTH_CLIENT_SECRET: process.env.SALESLOFT_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
+    WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
   },
   /**
