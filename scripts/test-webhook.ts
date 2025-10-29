@@ -12,7 +12,7 @@
 
 import crypto from "crypto";
 
-const WEBHOOK_URL = process.env.WEBHOOK_URL || "http://localhost:3000/api/webhooks/agent-sync";
+const WEBHOOK_URL = process.env.WEBHOOK_URL ?? "http://localhost:3000/api/webhooks/agent-sync";
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET;
 
 if (!WEBHOOK_SECRET) {
@@ -46,7 +46,7 @@ async function testWebhook(
   };
 
   const payloadStr = JSON.stringify(payload);
-  const signature = generateSignature(payloadStr, WEBHOOK_SECRET);
+  const signature = generateSignature(payloadStr, WEBHOOK_SECRET!);
 
   console.log(`\n🔔 Testing webhook: ${eventType}`);
   console.log(`📤 Payload:`, payload);
@@ -62,7 +62,7 @@ async function testWebhook(
       body: payloadStr,
     });
 
-    const responseData = await response.json();
+    const responseData = await response.json() as unknown;
 
     if (response.ok) {
       console.log(`✅ Success (${response.status}):`, responseData);
@@ -104,7 +104,7 @@ async function testInvalidSignature(): Promise<void> {
       body: payloadStr,
     });
 
-    const responseData = await response.json();
+    const responseData = await response.json() as unknown;
 
     if (response.status === 401) {
       console.log(`✅ Correctly rejected (${response.status}):`, responseData);
@@ -195,7 +195,7 @@ async function runTests(): Promise<void> {
       body: JSON.stringify(payload),
     });
 
-    const responseData = await response.json();
+    const responseData = await response.json() as unknown;
 
     if (response.status === 401) {
       console.log(`✅ Correctly rejected (${response.status}):`, responseData);

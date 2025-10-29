@@ -15,9 +15,9 @@ Cloud Scheduler → Vercel App → OAuth Token Refresh Service
 ```
 
 **Environment URLs:**
-- **Dev**: `https://certain-os-git-dev-omnicentra.vercel.app/api/cron/refresh-tokens`
-- **Staging**: `https://certain-os-git-staging-omnicentra.vercel.app/api/cron/refresh-tokens`
-- **Production**: `https://certain-os.vercel.app/api/cron/refresh-tokens`
+- **Dev**: `https://dev.withcertain.ai/api/cron/refresh-tokens`
+- **Staging**: `https://stg.withcertain.ai/api/cron/refresh-tokens`
+- **Production**: `https://app.withcertain.ai/api/cron/refresh-tokens`
 
 ## Terraform Configuration
 
