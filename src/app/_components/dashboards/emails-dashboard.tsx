@@ -1,8 +1,9 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import {
   getDateRangeFromFilter,
@@ -42,6 +43,7 @@ export function EmailsDashboard({
     | "out-of-office"
     | undefined
   >(undefined);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Get date range from time filter - memoize to prevent recreating Date objects
   const { startDate, endDate } = useMemo(
@@ -81,6 +83,56 @@ export function EmailsDashboard({
       },
     );
 
+  // Mutation for triggering email sync
+  const triggerSyncMutation = api.emails.triggerSync.useMutation();
+
+  // tRPC utils for invalidating queries
+  const utils = api.useUtils();
+
+  // Handler for syncing all team members
+  async function handleSyncAllEmails() {
+    if (isSyncing || teamMembers.length === 0) return;
+
+    setIsSyncing(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    toast.info(`Starting email sync for ${teamMembers.length} team member${teamMembers.length > 1 ? "s" : ""}...`);
+
+    // Sync each team member sequentially
+    for (const member of teamMembers) {
+      try {
+        await triggerSyncMutation.mutateAsync({
+          bdrId: member.id,
+        });
+        successCount++;
+        toast.success(`Synced emails for ${member.name ?? member.email}`);
+      } catch (error) {
+        failCount++;
+        toast.error(
+          `Failed to sync emails for ${member.name ?? member.email}: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+      }
+    }
+
+    setIsSyncing(false);
+
+    // Show final summary
+    if (successCount > 0) {
+      toast.success(
+        `Email sync complete! ${successCount} successful, ${failCount} failed`
+      );
+
+      // Invalidate queries to fetch fresh data
+      await utils.emails.getConversations.invalidate();
+      await utils.emails.getEmailStats.invalidate();
+    } else {
+      toast.error("All email syncs failed");
+    }
+  }
+
   return (
     <main className="relative min-h-screen w-full p-8">
       <div className="flex items-center justify-between">
@@ -100,6 +152,14 @@ export function EmailsDashboard({
       />
 
       <div className="mb-8 flex items-center justify-end gap-3">
+        <Button
+          variant="outline"
+          onClick={handleSyncAllEmails}
+          disabled={isSyncing || teamMembers.length === 0}
+        >
+          <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
+          {isSyncing ? "Syncing..." : "Sync Emails"}
+        </Button>
         <Link href="/emails/reports">
           <Button variant="outline">
             <FileText className="mr-2 h-4 w-4" />
