@@ -2,12 +2,11 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
+import { calculatePercentageChange } from "~/lib/utils";
 import { meeting, user } from "~/server/db/schema";
 import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { calculatePercentageChange } from "~/lib/utils";
-import { logger } from "~/lib/logger";
 
 /**
  * Meetings tRPC Router

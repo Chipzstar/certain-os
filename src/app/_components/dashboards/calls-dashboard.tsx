@@ -1,8 +1,9 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import { Button } from "~/components/ui/button";
 import { type TimeRange } from "~/lib/types";
@@ -33,6 +34,7 @@ export function CallsDashboard({
 }: CallsDashboardProps) {
   const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Get date range from time filter - memoize to prevent recreating Date objects
   const { startDate, endDate } = useMemo(
@@ -71,6 +73,56 @@ export function CallsDashboard({
       },
     );
 
+  // Mutation for triggering call sync
+  const triggerSyncMutation = api.calls.triggerSync.useMutation();
+
+  // tRPC utils for invalidating queries
+  const utils = api.useUtils();
+
+  // Handler for syncing all team members' calls
+  async function handleSyncAllCalls() {
+    if (isSyncing || teamMembers.length === 0) return;
+
+    setIsSyncing(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    toast.info(`Starting call sync for ${teamMembers.length} team member${teamMembers.length > 1 ? "s" : ""}...`);
+
+    // Sync each team member sequentially
+    for (const member of teamMembers) {
+      try {
+        await triggerSyncMutation.mutateAsync({
+          bdrId: member.id,
+        });
+        successCount++;
+        toast.success(`Synced calls for ${member.name ?? member.email}`);
+      } catch (error) {
+        failCount++;
+        toast.error(
+          `Failed to sync calls for ${member.name ?? member.email}: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+      }
+    }
+
+    setIsSyncing(false);
+
+    // Show final summary
+    if (successCount > 0) {
+      toast.success(
+        `Call sync complete! ${successCount} successful, ${failCount} failed`
+      );
+
+      // Invalidate queries to fetch fresh data
+      await utils.calls.getCalls.invalidate();
+      await utils.calls.getCallStats.invalidate();
+    } else {
+      toast.error("All call syncs failed");
+    }
+  }
+
   return (
     <main className="relative min-h-screen w-full p-8">
       <div className="flex items-center justify-between">
@@ -89,6 +141,14 @@ export function CallsDashboard({
       />
 
       <div className="mb-8 flex items-center justify-end gap-3">
+        <Button
+          variant="outline"
+          onClick={handleSyncAllCalls}
+          disabled={isSyncing || teamMembers.length === 0}
+        >
+          <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
+          {isSyncing ? "Syncing..." : "Sync Calls"}
+        </Button>
         <Link href="/calls/reports">
           <Button variant="outline">
             <FileText className="mr-2 h-4 w-4" />

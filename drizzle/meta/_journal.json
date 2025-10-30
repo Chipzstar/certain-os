@@ -50,6 +50,13 @@
       "when": 1761229181223,
       "tag": "0006_dear_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1761781867172,
+      "tag": "0007_demonic_the_fallen",
+      "breakpoints": true
     }
   ]
 }

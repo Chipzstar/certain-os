@@ -14,7 +14,7 @@ const pythonClient = axios.create({
 
 export async function triggerBDRSync(
     bdrId: string,
-    syncType: "email" | "calendar" | "all"
+    syncType: "email" | "calendar" | "calls" | "all"
 ) {
     try {
         const response = await pythonClient.post("/api/sync/trigger", {
@@ -44,7 +44,7 @@ export async function syncCalendar(bdrId: string) {
  * Note: Calls are synced at company level, but we can trigger for specific BDR
  */
 export async function syncCalls(bdrId: string) {
-    return triggerBDRSync(bdrId, "all"); // Triggers comprehensive sync including calls
+    return triggerBDRSync(bdrId, "calls"); // Triggers Salesloft call sync
 }
 
 /**

@@ -262,6 +262,7 @@ export const call = createTable("call", {
   index("call_bdr_idx").on(t.bdrId),
   index("call_team_idx").on(t.teamId),
   index("call_salesforce_idx").on(t.salesforceId),
+  index("call_salesloft_idx").on(t.salesloftId),
   index("call_start_time_idx").on(t.startTime),
 ]);
 
