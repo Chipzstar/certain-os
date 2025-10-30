@@ -174,6 +174,20 @@ export const meeting = createTable("meeting", {
   probability: real("probability").default(50), // Show-up probability (0-100)
   suggestedActions: text("suggestedActions"), // JSON array: [{action, priority, dueDate?}]
   
+  // Recall.ai recording fields
+  recallBotId: text("recallBotId"),
+  recordingStatus: text("recordingStatus", { 
+    enum: ["idle", "scheduled", "joining", "recording", "processing", "completed", "failed"] 
+  }).default("idle"),
+  recordingUrl: text("recordingUrl"),
+  transcriptUrl: text("transcriptUrl"),
+  transcriptData: text("transcriptData"), // JSON: full transcript with timestamps
+  hasRecording: boolean("hasRecording").notNull().default(false),
+  recordingStartedAt: timestamp("recordingStartedAt"),
+  recordingCompletedAt: timestamp("recordingCompletedAt"),
+  recordingDuration: integer("recordingDuration"), // seconds
+  recordingError: text("recordingError"),
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -183,6 +197,8 @@ export const meeting = createTable("meeting", {
   index("meeting_start_time_idx").on(t.startTime),
   index("meeting_booked_idx").on(t.booked),
   index("meeting_probability_idx").on(t.probability),
+  index("meeting_recall_bot_idx").on(t.recallBotId),
+  index("meeting_recording_status_idx").on(t.recordingStatus),
 ]);
 
 // Meeting feedback (discovery calls, demos, etc.)

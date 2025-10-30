@@ -68,7 +68,7 @@ export async function updateCredentialAfterRefresh({
  * @param credential - The credential to refresh
  * @returns true if refreshed successfully, false otherwise
  */
-async function refreshCredential(
+export async function refreshCredential(
   credential: typeof integrationCredential.$inferSelect
 ): Promise<boolean> {
   try {

@@ -203,7 +203,17 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       try {
         const result = await validateIntegrations();
 
-        // Show toast if any integrations failed validation
+        // Show success toast if any integrations were automatically refreshed
+        if (result.refreshedIntegrations && result.refreshedIntegrations.length > 0) {
+          toast.success(
+            `${result.refreshedIntegrations.length} integration(s) automatically refreshed`,
+            {
+              description: `Refreshed: ${result.refreshedIntegrations.join(", ")}`,
+            },
+          );
+        }
+
+        // Show toast if any integrations failed validation after refresh attempt
         if (result.failedIntegrations.length > 0) {
           toast.error(
             `${result.failedIntegrations.length} integration(s) need reconnection`,
@@ -211,7 +221,10 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
               description: `Please reconnect: ${result.failedIntegrations.join(", ")}`,
             },
           );
-          // Refresh to show updated statuses
+        }
+
+        // Refresh to show updated statuses
+        if (result.failedIntegrations.length > 0 || result.refreshedIntegrations?.length > 0) {
           void refetchIntegrations();
         }
       } catch (error) {
