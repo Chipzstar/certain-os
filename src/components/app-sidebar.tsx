@@ -46,8 +46,8 @@ const mainNavItems = [
     title: "Home",
     url: "/",
     icon: RiHomeLine,
-    adminOnly: true,
-    hidden: true,
+    adminOnly: false,
+    hidden: false,
   },
   {
     title: "Forecasts",
