@@ -4,6 +4,7 @@ import type { IntegrationData } from "~/app/_components/integrations/types";
 import { logger } from "~/lib/logger";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { hasSlackAccess } from "~/lib/oauth/providers/slack";
+import { getRecallAIClient } from "~/lib/recall-ai-client";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { decryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
@@ -11,6 +12,7 @@ import { integrationCredential } from "~/server/db/schema";
 import { validateProviderToken } from "~/server/services/integration-validation";
 import { refreshCredential } from "~/server/services/token-refresh";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
+import { TRPCError } from "@trpc/server";
 
 /**
  * Extended validation result that includes refresh information
@@ -751,6 +753,204 @@ export const integrationsRouter = createTRPCRouter({
           isValid: false,
           error: error instanceof Error ? error.message : "Validation error",
         };
+      }
+    }),
+
+  // ============================================================================
+  // Calendar Recording Management (Recall.ai Calendar V2)
+  // ============================================================================
+
+  /**
+   * Connect calendar for automatic meeting recording via Recall.ai
+   */
+  connectCalendarForRecording: protectedProcedure
+    .input(z.object({
+      provider: z.enum(["google", "microsoft"]).default("google"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { user: { id: userId, email: userEmail } } = ctx;
+      
+      logger.info("Connecting calendar for recording", { userId, provider: input.provider });
+
+      try {
+        // Check if user has Google Calendar connected
+        const [calendarCredential] = await db
+          .select()
+          .from(integrationCredential)
+          .where(
+            and(
+              eq(integrationCredential.userId, userId),
+              eq(integrationCredential.provider, "calendar"),
+              eq(integrationCredential.status, "active")
+            )
+          )
+          .limit(1);
+
+        if (!calendarCredential) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Please connect Google Calendar first before enabling recording",
+          });
+        }
+
+        // Check if already connected for recording
+        if (calendarCredential.recallCalendarId) {
+          return {
+            success: true,
+            alreadyConnected: true,
+            calendarId: calendarCredential.recallCalendarId,
+            message: "Calendar is already connected for recording",
+          };
+        }
+
+        // Decrypt OAuth access token
+        const accessToken = decryptToken(calendarCredential.encryptedAccessToken);
+
+        // Call Recall.ai directly to create calendar
+        const recallClient = getRecallAIClient();
+        const calendarData = await recallClient.createCalendar(
+          accessToken,
+          input.provider,
+          userEmail ?? undefined
+        );
+
+        // Update database with Recall calendar ID
+        await db
+          .update(integrationCredential)
+          .set({
+            recallCalendarId: calendarData.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(integrationCredential.id, calendarCredential.id));
+
+        logger.info("Calendar connected for recording successfully", {
+          userId,
+          calendarId: calendarData.id,
+        });
+
+        return {
+          success: true,
+          alreadyConnected: false,
+          calendarId: calendarData.id,
+          message: "Calendar connected successfully to Recall.ai for automatic meeting recording",
+        };
+      } catch (error) {
+        logger.error("Failed to connect calendar for recording", {
+          userId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to connect calendar for recording: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
+    }),
+
+  /**
+   * Disconnect calendar from automatic recording
+   */
+  disconnectCalendarRecording: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const { user: { id: userId } } = ctx;
+      
+      logger.info("Disconnecting calendar recording", { userId });
+
+      try {
+        // Check if calendar is connected for recording
+        const [calendarCredential] = await db
+          .select()
+          .from(integrationCredential)
+          .where(
+            and(
+              eq(integrationCredential.userId, userId),
+              eq(integrationCredential.provider, "calendar"),
+              eq(integrationCredential.status, "active")
+            )
+          )
+          .limit(1);
+
+        if (!calendarCredential?.recallCalendarId) {
+          return {
+            success: true,
+            message: "Calendar recording is not connected",
+          };
+        }
+
+        // Call Recall.ai directly to delete calendar
+        const recallClient = getRecallAIClient();
+        await recallClient.deleteCalendar(calendarCredential.recallCalendarId);
+
+        // Clear recallCalendarId from database
+        await db
+          .update(integrationCredential)
+          .set({
+            recallCalendarId: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(integrationCredential.id, calendarCredential.id));
+
+        logger.info("Calendar recording disconnected successfully", { userId });
+
+        return {
+          success: true,
+          message: "Calendar disconnected from Recall.ai. Automatic recording has been disabled.",
+        };
+      } catch (error) {
+        logger.error("Failed to disconnect calendar recording", {
+          userId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to disconnect calendar recording: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
+    }),
+
+  /**
+   * Get calendar recording connection status
+   */
+  getCalendarRecordingStatus: protectedProcedure
+    .query(async ({ ctx }) => {
+      const { user: { id: userId, email: userEmail } } = ctx;
+      
+      try {
+        // Query database for calendar credential
+        const [calendarCredential] = await db
+          .select({
+            recallCalendarId: integrationCredential.recallCalendarId,
+            provider: integrationCredential.provider,
+          })
+          .from(integrationCredential)
+          .where(
+            and(
+              eq(integrationCredential.userId, userId),
+              eq(integrationCredential.provider, "calendar"),
+              eq(integrationCredential.status, "active")
+            )
+          )
+          .limit(1);
+
+        const isConnected = Boolean(calendarCredential?.recallCalendarId);
+
+        return {
+          isConnected,
+          calendarId: calendarCredential?.recallCalendarId ?? null,
+          calendarEmail: isConnected ? (userEmail ?? null) : null,
+          provider: isConnected ? (calendarCredential?.provider ?? "google") : null,
+        };
+      } catch (error) {
+        logger.error("Failed to get calendar recording status", {
+          userId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to get calendar recording status: ${error instanceof Error ? error.message : String(error)}`,
+        });
       }
     }),
 });

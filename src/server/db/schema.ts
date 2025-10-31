@@ -130,6 +130,9 @@ export const integrationCredential = createTable("integration_credential", {
   tokenExpiresAt: timestamp("tokenExpiresAt"),
   scopes: text("scopes"), // JSON array of granted scopes
   
+  // Recall.ai Calendar V2 integration
+  recallCalendarId: text("recallCalendarId"), // Recall.ai calendar ID when connected for recording
+  
   // Status and metadata
   status: text("status", { enum: ["active", "inactive", "expired", "revoked", "error"] }).notNull().default("active"),
   lastSyncedAt: timestamp("lastSyncedAt"),

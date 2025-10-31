@@ -37,12 +37,21 @@ export const RecordingEventSchema = z.enum([
 ]);
 
 /**
+ * Calendar event schemas (Calendar V2)
+ */
+export const CalendarEventSchema = z.enum([
+  "calendar.sync_events",
+  "calendar.deleted",
+]);
+
+/**
  * Combined event schema
  */
 export const WebhookEventSchema = z.union([
   BotEventSchema,
   TranscriptEventSchema,
   RecordingEventSchema,
+  CalendarEventSchema,
 ]);
 
 /**
@@ -109,21 +118,39 @@ export const RecordingDataSchema = z.object({
 });
 
 /**
+ * Calendar webhook data schema (Calendar V2)
+ * Based on: https://docs.recall.ai/docs/scheduling-guide
+ */
+export const CalendarDataSchema = z.object({
+  id: z.string(), // Calendar ID
+  platform: z.string().optional(), // 'google_calendar' or 'microsoft_outlook'
+  last_updated_ts: z.string().optional(), // ISO timestamp for incremental sync
+  status: z.string().optional(), // Calendar status
+});
+
+/**
  * Webhook payload schema
  */
 export const WebhookPayloadSchema = z.object({
   event: WebhookEventSchema,
-  data: z.union([BotDataSchema, TranscriptDataSchema, RecordingDataSchema]),
+  data: z.union([
+    BotDataSchema, 
+    TranscriptDataSchema, 
+    RecordingDataSchema,
+    CalendarDataSchema,
+  ]),
 });
 
 export type MeetingUpdateData = Partial<typeof meeting.$inferInsert>;
 export type BotEvent = z.infer<typeof BotEventSchema>;
 export type TranscriptEvent = z.infer<typeof TranscriptEventSchema>;
 export type RecordingEvent = z.infer<typeof RecordingEventSchema>;
+export type CalendarEvent = z.infer<typeof CalendarEventSchema>;
 export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
 export type BotData = z.infer<typeof BotDataSchema>;
 export type TranscriptData = z.infer<typeof TranscriptDataSchema>;
 export type RecordingData = z.infer<typeof RecordingDataSchema>;
+export type CalendarData = z.infer<typeof CalendarDataSchema>;
 export type WebhookPayload = z.infer<typeof WebhookPayloadSchema>;
 
 

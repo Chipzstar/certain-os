@@ -5,6 +5,7 @@ import { verifyWebhookSignature } from "./utils";
 import {
   handleEmailSyncComplete,
   handleCalendarSyncComplete,
+  handleCalendarV2SyncComplete,
   handleCallSyncComplete,
   handleAgentError,
   handleRecordingStarted,
@@ -91,6 +92,9 @@ export async function POST(request: NextRequest) {
         break;
       case "calendar_sync_complete":
         await handleCalendarSyncComplete(payload.data);
+        break;
+      case "calendar_v2_sync_complete":
+        await handleCalendarV2SyncComplete(payload.data);
         break;
       case "calls_sync_complete":
         await handleCallSyncComplete(payload.data);

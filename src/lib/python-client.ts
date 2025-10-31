@@ -4,7 +4,7 @@ import { env } from "~/env";
 const { PYTHON_BACKEND_URL, PYTHON_BACKEND_API_KEY } = env;
 
 // Create a custom axios instance for the Python backend
-const pythonClient = axios.create({
+export const pythonClient = axios.create({
     baseURL: PYTHON_BACKEND_URL,
     headers: {
         "Content-Type": "application/json",

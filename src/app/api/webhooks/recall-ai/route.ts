@@ -2,10 +2,17 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Webhook } from 'svix';
 import { env } from "~/env";
 import { logger } from "~/lib/logger";
-import { handleBotEvent, handleTranscriptEvent, handleRecordingEvent } from "./handlers";
+import {
+  handleBotEvent,
+  handleTranscriptEvent,
+  handleRecordingEvent,
+  handleCalendarEvent,
+} from "./handlers";
 import {
   type BotData,
   BotEventSchema,
+  type CalendarData,
+  CalendarEventSchema,
   type RecordingData,
   RecordingEventSchema,
   type TranscriptData,
@@ -15,7 +22,7 @@ import {
 } from "./schemas";
 
 /**
- * Webhook endpoint for Recall.ai to push bot, transcript, and recording status updates.
+ * Webhook endpoint for Recall.ai to push bot, transcript, recording, and calendar updates.
  * 
  * POST /api/webhooks/recall-ai
  * 
@@ -44,6 +51,10 @@ import {
  * - recording.done: Recording completed and available
  * - recording.failed: Recording failed
  * - recording.deleted: Recording deleted from Recall systems
+ * 
+ * Calendar Events (Calendar V2):
+ * - calendar.sync_events: Calendar events updated (forwarded to Python backend)
+ * - calendar.deleted: Calendar disconnected (forwarded to Python backend)
  */
 
 /**
@@ -57,7 +68,7 @@ export async function POST(request: NextRequest) {
     const secret = env.RECALL_AI_WEBHOOK_SECRET;
 
     const wh = new Webhook(secret);
-    
+
     // Verify webhook signature
     let verifiedPayload: unknown;
     try {
@@ -96,18 +107,45 @@ export async function POST(request: NextRequest) {
     });
 
     // Route to appropriate handler based on event type
-    if (BotEventSchema.safeParse(payload.event).success) {
-      await handleBotEvent(payload.event, payload.data as BotData);
-    } else if (TranscriptEventSchema.safeParse(payload.event).success) {
-      await handleTranscriptEvent(payload.event, payload.data as TranscriptData);
-    } else if (RecordingEventSchema.safeParse(payload.event).success) {
-      await handleRecordingEvent(payload.event, payload.data as RecordingData);
-    } else {
-      logger.warn("Unknown Recall.ai webhook event type", { event: payload.event });
-      return NextResponse.json(
-        { error: "Unknown event type" },
-        { status: 400 }
-      );
+    const eventType = payload.event.split(".")[0];
+
+    switch (eventType) {
+      case "bot":
+        const botValidation = BotEventSchema.safeParse(payload.event);
+        if (botValidation.success) {
+          await handleBotEvent(botValidation.data, payload.data as BotData);
+        }
+        break;
+
+      case "transcript":
+        const transcriptValidation = TranscriptEventSchema.safeParse(payload.event);
+        if (transcriptValidation.success) {
+          await handleTranscriptEvent(transcriptValidation.data, payload.data as TranscriptData);
+        }
+        break;
+
+      case "recording":
+        const recordingValidation = RecordingEventSchema.safeParse(payload.event);
+        if (recordingValidation.success) {
+          await handleRecordingEvent(recordingValidation.data, payload.data as RecordingData);
+        }
+        break;
+
+      case "calendar":
+        const calendarValidation = CalendarEventSchema.safeParse(payload.event);
+        if (calendarValidation.success) {
+          await handleCalendarEvent(calendarValidation.data, payload.data as CalendarData);
+        } else {
+          logger.error("Invalid calendar event payload", { error: calendarValidation.error });
+        }
+        break;
+
+      default:
+        logger.warn("Unknown Recall.ai webhook event type", { event: payload.event });
+        return NextResponse.json(
+          { error: "Unknown event type" },
+          { status: 400 }
+        );
     }
 
     logger.info("Recall.ai webhook processed successfully", {

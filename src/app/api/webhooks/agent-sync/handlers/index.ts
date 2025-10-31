@@ -9,6 +9,7 @@
 export {
   handleEmailSyncComplete,
   handleCalendarSyncComplete,
+  handleCalendarV2SyncComplete,
   handleCallSyncComplete,
   handleAgentError,
 } from "./agent-run-handlers";

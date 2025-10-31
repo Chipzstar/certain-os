@@ -30,6 +30,8 @@ export const env = createEnv({
     WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
     PYTHON_BACKEND_API_KEY: z.string(), // API key for calling Python backend
     RECALL_AI_WEBHOOK_SECRET: z.string(), // Recall.ai webhook signature verification
+    RECALL_AI_API_KEY: z.string(), // Recall.ai API key
+    RECALL_AI_BASE_URL: z.string().url(), // Recall.ai API base URL
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
@@ -69,6 +71,8 @@ export const env = createEnv({
     WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
     PYTHON_BACKEND_API_KEY: process.env.PYTHON_BACKEND_API_KEY,
     RECALL_AI_WEBHOOK_SECRET: process.env.RECALL_AI_WEBHOOK_SECRET,
+    RECALL_AI_API_KEY: process.env.RECALL_AI_API_KEY,
+    RECALL_AI_BASE_URL: process.env.RECALL_AI_BASE_URL,
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
   },
   /**

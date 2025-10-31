@@ -6,6 +6,7 @@ import { z } from "zod";
 export const WebhookEventSchema = z.enum([
   "email_sync_complete",
   "calendar_sync_complete",
+  "calendar_v2_sync_complete", // Calendar V2 webhook-driven sync
   "calls_sync_complete",
   "agent_error",
   "recording_started",
@@ -26,6 +27,10 @@ export const WebhookPayloadSchema = z.object({
     agent_run_id: z.string().uuid().optional(),
     meeting_id: z.string().uuid().optional(),
     bot_id: z.string().uuid().optional(),
+    calendar_id: z.string().optional(), // Recall.ai calendar ID for Calendar V2 events
+    events_processed: z.number().optional(), // Calendar V2 events processed count
+    bots_scheduled: z.number().optional(), // Calendar V2 bots scheduled count
+    bots_removed: z.number().optional(), // Calendar V2 bots removed count
     processed: z.number().optional(),
     failed: z.number().optional(),
     error_message: z.string().optional(),
