@@ -7,7 +7,6 @@ export const env = createEnv({
    * isn't built with invalid env vars.
    */
   server: {
-    API_KEY: z.string(),
     DATABASE_URL: z.string().url(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -29,6 +28,8 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
     WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
+    PYTHON_BACKEND_API_KEY: z.string(), // API key for calling Python backend
+    RECALL_AI_WEBHOOK_SECRET: z.string(), // Recall.ai webhook signature verification
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
@@ -46,7 +47,6 @@ export const env = createEnv({
    * middlewares) or client-side so we need to destruct manually.
    */
   runtimeEnv: {
-    API_KEY: process.env.API_KEY,
     DATABASE_URL: process.env.DATABASE_URL,
     NODE_ENV: process.env.NODE_ENV,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
@@ -67,6 +67,8 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_SECRET: process.env.SALESLOFT_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
     WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
+    PYTHON_BACKEND_API_KEY: process.env.PYTHON_BACKEND_API_KEY,
+    RECALL_AI_WEBHOOK_SECRET: process.env.RECALL_AI_WEBHOOK_SECRET,
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
   },
   /**

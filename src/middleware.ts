@@ -4,7 +4,6 @@ import { auth } from "./lib/auth";
 
 // Routes that require admin role
 const adminOnlyRoutes = [
-  "/",
   "/pipeline-health",
   "/forecasts",
   "/recovery-alerts",
@@ -24,7 +23,7 @@ const publicInvitePaths = [
 const publicPaths = [
   "/zoom-integration",
   "/api/cron/refresh-tokens",
-  '/api/webhooks/agent-sync',
+  '/api/webhooks'
 ];
 
 const authPages = [

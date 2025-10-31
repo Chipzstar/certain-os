@@ -37,6 +37,12 @@ import { MeetingDetailDrawer } from "./meeting-detail-drawer";
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
+interface Attendee {
+  email: string;
+  name: string;
+  responseStatus: string;
+}
+
 interface Meeting {
   rep: {
     name: string;
@@ -48,6 +54,7 @@ interface Meeting {
   meetingType: string;
   showProbability: string;
   participants: string;
+  attendees: Attendee[];
   location: string;
   aiRecommendations: string[];
   booked: Date | null;
@@ -143,6 +150,7 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
       : "Meeting",
     showProbability,
     participants,
+    attendees: dbMeeting.attendees,
     location: dbMeeting.location ?? dbMeeting.meetingLink ?? "Virtual Meeting",
     aiRecommendations,
     booked: dbMeeting.booked,

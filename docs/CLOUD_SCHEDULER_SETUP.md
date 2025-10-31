@@ -255,8 +255,8 @@ OAUTH_ENCRYPTION_KEY=your-fernet-key
 # Database
 DATABASE_URL=your-database-url
 
-# API Key (for backward compatibility)
-API_KEY=your-api-key
+# Python Backend API Key
+PYTHON_BACKEND_API_KEY=your-api-key
 ```
 
 ## Support

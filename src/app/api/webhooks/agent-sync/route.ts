@@ -1,11 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "crypto";
-import { z } from "zod";
-import { env } from "~/env";
-import { db } from "~/server/db";
-import { agentRun } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
-import { eq } from "drizzle-orm";
+import { WebhookPayloadSchema, type WebhookPayload } from "./schemas";
+import { verifyWebhookSignature } from "./utils";
+import {
+  handleEmailSyncComplete,
+  handleCalendarSyncComplete,
+  handleCallSyncComplete,
+  handleAgentError,
+  handleRecordingStarted,
+  handleRecordingProcessing,
+  handleRecordingInsightsReady,
+  handleRecordingFailed,
+} from "./handlers";
 
 /**
  * Webhook endpoint for Python agents to push real-time updates to the dashboard.
@@ -15,216 +21,18 @@ import { eq } from "drizzle-orm";
  * Authentication: HMAC SHA-256 signature verification
  * Header: x-webhook-signature
  * 
- * Events:
+ * Agent Run Events:
  * - email_sync_complete: Email processing finished
  * - calendar_sync_complete: Calendar sync finished
  * - call_sync_complete: Call data synced
  * - agent_error: Agent encountered error
+ * 
+ * Recording Events:
+ * - recording_started: Recording bot started for meeting
+ * - recording_processing: Recording is being processed
+ * - recording_insights_ready: AI insights generated from recording
+ * - recording_failed: Recording failed
  */
-
-// Define webhook event types
-const WebhookEventSchema = z.enum([
-  "email_sync_complete",
-  "calendar_sync_complete", 
-  "call_sync_complete",
-  "agent_error"
-]);
-
-// Base webhook payload schema
-const WebhookPayloadSchema = z.object({
-  event: WebhookEventSchema,
-  data: z.object({
-    bdr_id: z.string().uuid().optional(),
-    team_id: z.string().uuid().optional(),
-    company_id: z.string().uuid().optional(),
-    agent_run_id: z.string().uuid().optional(),
-    processed: z.number().optional(),
-    failed: z.number().optional(),
-    error_message: z.string().optional(),
-    timestamp: z.string().datetime(),
-    metadata: z.record(z.unknown()).optional(),
-  }),
-});
-
-type WebhookPayload = z.infer<typeof WebhookPayloadSchema>;
-
-/**
- * Verify webhook signature using HMAC SHA-256
- */
-function verifyWebhookSignature(
-  payload: string,
-  signature: string | null
-): boolean {
-  if (!signature) {
-    return false;
-  }
-
-  try {
-    // Create HMAC using the webhook secret
-    const hmac = createHmac("sha256", env.WEBHOOK_SECRET);
-    hmac.update(payload);
-    const expectedSignature = hmac.digest("hex");
-
-    // Use timing-safe comparison to prevent timing attacks
-    const signatureBuffer = Buffer.from(signature, "hex");
-    const expectedBuffer = Buffer.from(expectedSignature, "hex");
-
-    if (signatureBuffer.length !== expectedBuffer.length) {
-      return false;
-    }
-
-    return timingSafeEqual(signatureBuffer, expectedBuffer);
-  } catch (error) {
-    logger.error("Webhook signature verification failed", { error });
-    return false;
-  }
-}
-
-/**
- * Map webhook event to agent type for database
- */
-function getAgentTypeFromEvent(event: string): string {
-  const eventMap: Record<string, string> = {
-    email_sync_complete: "gmail_monitor",
-    calendar_sync_complete: "calendar_sync",
-    call_sync_complete: "salesforce_sync",
-    agent_error: "unknown", // Will be overridden by metadata if available
-  };
-  return eventMap[event] ?? "unknown";
-}
-
-/**
- * Handle email sync complete event
- */
-async function handleEmailSyncComplete(data: WebhookPayload["data"]) {
-  logger.info("Handling email sync complete event", {
-    bdrId: data.bdr_id,
-    processed: data.processed,
-  });
-
-  if (data.agent_run_id) {
-    // Update existing agent run
-    await db
-      .update(agentRun)
-      .set({
-        status: "completed",
-        completedAt: new Date(data.timestamp),
-        itemsProcessed: data.processed ?? 0,
-        itemsFailed: data.failed ?? 0,
-        metadata: data.metadata ? JSON.stringify(data.metadata) : null,
-      })
-      .where(eq(agentRun.id, data.agent_run_id));
-
-    logger.info("Updated agent run status", {
-      agentRunId: data.agent_run_id,
-      status: "completed",
-    });
-  } else {
-    logger.warn("No agent_run_id provided for email sync complete event", {
-      data,
-    });
-  }
-}
-
-/**
- * Handle calendar sync complete event
- */
-async function handleCalendarSyncComplete(data: WebhookPayload["data"]) {
-  logger.info("Handling calendar sync complete event", {
-    bdrId: data.bdr_id,
-    processed: data.processed,
-  });
-
-  if (data.agent_run_id) {
-    // Update existing agent run
-    await db
-      .update(agentRun)
-      .set({
-        status: "completed",
-        completedAt: new Date(data.timestamp),
-        itemsProcessed: data.processed ?? 0,
-        itemsFailed: data.failed ?? 0,
-        metadata: data.metadata ? JSON.stringify(data.metadata) : null,
-      })
-      .where(eq(agentRun.id, data.agent_run_id));
-
-    logger.info("Updated agent run status", {
-      agentRunId: data.agent_run_id,
-      status: "completed",
-    });
-  } else {
-    logger.warn("No agent_run_id provided for calendar sync complete event", {
-      data,
-    });
-  }
-}
-
-/**
- * Handle call sync complete event
- */
-async function handleCallSyncComplete(data: WebhookPayload["data"]) {
-  logger.info("Handling call sync complete event", {
-    bdrId: data.bdr_id,
-    processed: data.processed,
-  });
-
-  if (data.agent_run_id) {
-    // Update existing agent run
-    await db
-      .update(agentRun)
-      .set({
-        status: "completed",
-        completedAt: new Date(data.timestamp),
-        itemsProcessed: data.processed ?? 0,
-        itemsFailed: data.failed ?? 0,
-        metadata: data.metadata ? JSON.stringify(data.metadata) : null,
-      })
-      .where(eq(agentRun.id, data.agent_run_id));
-
-    logger.info("Updated agent run status", {
-      agentRunId: data.agent_run_id,
-      status: "completed",
-    });
-  } else {
-    logger.warn("No agent_run_id provided for call sync complete event", {
-      data,
-    });
-  }
-}
-
-/**
- * Handle agent error event
- */
-async function handleAgentError(data: WebhookPayload["data"]) {
-  logger.error("Handling agent error event", {
-    bdrId: data.bdr_id,
-    errorMessage: data.error_message,
-  });
-
-  if (data.agent_run_id) {
-    // Update existing agent run with error status
-    await db
-      .update(agentRun)
-      .set({
-        status: data.processed && data.processed > 0 ? "partial" : "failed",
-        completedAt: new Date(data.timestamp),
-        itemsProcessed: data.processed ?? 0,
-        itemsFailed: data.failed ?? 0,
-        errorMessage: data.error_message ?? "Unknown error",
-        metadata: data.metadata ? JSON.stringify(data.metadata) : null,
-      })
-      .where(eq(agentRun.id, data.agent_run_id));
-
-    logger.info("Updated agent run with error status", {
-      agentRunId: data.agent_run_id,
-      status: data.processed && data.processed > 0 ? "partial" : "failed",
-    });
-  } else {
-    logger.warn("No agent_run_id provided for agent error event", {
-      data,
-    });
-  }
-}
 
 /**
  * POST handler for webhook events
@@ -289,6 +97,18 @@ export async function POST(request: NextRequest) {
         break;
       case "agent_error":
         await handleAgentError(payload.data);
+        break;
+      case "recording_started":
+        await handleRecordingStarted(payload.data);
+        break;
+      case "recording_processing":
+        await handleRecordingProcessing(payload.data);
+        break;
+      case "recording_insights_ready":
+        await handleRecordingInsightsReady(payload.data);
+        break;
+      case "recording_failed":
+        await handleRecordingFailed(payload.data);
         break;
       default:
         logger.warn("Unknown webhook event type", { event: payload.event });

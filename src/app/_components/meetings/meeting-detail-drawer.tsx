@@ -2,9 +2,12 @@
 
 import {
   RiBellLine,
+  RiCheckLine,
+  RiCloseFill,
   RiCloseLine,
   RiInformationLine,
   RiMagicLine,
+  RiQuestionLine,
 } from "@remixicon/react";
 import Link from "next/link";
 import { Badge } from "~/components/ui/badge";
@@ -24,6 +27,12 @@ import {
 } from "~/components/ui/tooltip";
 import { labelize } from "~/lib/utils";
 
+interface Attendee {
+  email: string;
+  name: string;
+  responseStatus: string;
+}
+
 interface Meeting {
   rep: {
     name: string;
@@ -35,6 +44,7 @@ interface Meeting {
   meetingType: string;
   showProbability: string;
   participants: string;
+  attendees: Attendee[];
   location: string;
   aiRecommendations: string[];
   booked: Date | null;
@@ -203,12 +213,52 @@ export function MeetingDetailDrawer({
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                      Participants
-                    </p>
-                    <p className="text-sm text-gray-900">
-                      {meeting.participants}
-                    </p>
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Participants
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {meeting.attendees.filter((a) => a.responseStatus === "accepted").length}/
+                        {meeting.attendees.length} accepted
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {meeting.attendees.map((attendee, idx) => {
+                        const responseStatus = attendee.responseStatus.toLowerCase();
+                        let badgeVariant: "success" | "error" | "warning" | "default" = "default";
+                        let statusIcon = <RiQuestionLine className="h-3 w-3" />;
+                        let statusLabel = "No response";
+                        
+                        if (responseStatus === "accepted") {
+                          badgeVariant = "success";
+                          statusIcon = <RiCheckLine className="h-3 w-3" />;
+                          statusLabel = "Accepted";
+                        } else if (responseStatus === "declined") {
+                          badgeVariant = "error";
+                          statusIcon = <RiCloseFill className="h-3 w-3" />;
+                          statusLabel = "Declined";
+                        } else if (responseStatus === "tentative") {
+                          badgeVariant = "warning";
+                          statusIcon = <RiQuestionLine className="h-3 w-3" />;
+                          statusLabel = "Tentative";
+                        }
+
+                        return (
+                          <div key={idx} className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+                              <span className="text-sm text-gray-900">
+                                {attendee.name || attendee.email}
+                              </span>
+                            </div>
+                            <Badge variant={badgeVariant} className="flex items-center gap-1">
+                              {statusIcon}
+                              {statusLabel}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div>
                     <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">

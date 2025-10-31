@@ -12,7 +12,7 @@ import { env } from "~/env";
  * 
  * Authentication: 
  * - GET: Uses OIDC token from Cloud Scheduler
- * - POST: Uses API_KEY header for security
+ * - POST: Uses PYTHON_BACKEND_API_KEY header for security
  */
 
 // GET handler for Cloud Scheduler (OIDC authentication) - kept for backward compatibility
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
   try {
     // Verify API key for cron authentication
     const apiKey = request.headers.get("X-API-Key");
-    if (apiKey !== env.API_KEY) {
+    if (apiKey !== env.PYTHON_BACKEND_API_KEY) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
