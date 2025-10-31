@@ -11,7 +11,7 @@ import { ActionCard } from "./action-card";
 import { AIChatInterface } from "./ai-chat-interface";
 import type { User } from "better-auth";
 
-export function AIHomeDashboard({ isAdmin, user }: { isAdmin: boolean, user: User }) {
+export function AIHomeDashboard({ user }: { isAdmin: boolean, user: User }) {
   const [showChat, setShowChat] = useState(false);
 
   const handleActionClick = (action: string) => {

@@ -103,7 +103,12 @@ export function parseActionItems(actionItemsJson: string | null): Array<{
   if (!actionItemsJson) return [];
 
   try {
-    const items = JSON.parse(actionItemsJson);
+    const items = JSON.parse(actionItemsJson) as Array<{
+      task: string;
+      owner: string;
+      priority: string;
+      due_date?: string;
+    }>;
     return Array.isArray(items) ? items : [];
   } catch {
     return [];
@@ -125,7 +130,13 @@ export function parseTranscript(transcriptJson: string | null): {
   if (!transcriptJson) return null;
 
   try {
-    const transcript = JSON.parse(transcriptJson);
+    const transcript = JSON.parse(transcriptJson) as {
+      utterances: Array<{
+        start: number;
+        speaker: string;
+        text: string;
+      }>;
+    };
     return transcript?.utterances ? transcript : null;
   } catch {
     return null;

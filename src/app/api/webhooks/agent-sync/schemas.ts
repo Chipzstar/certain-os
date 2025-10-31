@@ -29,7 +29,7 @@ export const WebhookPayloadSchema = z.object({
     processed: z.number().optional(),
     failed: z.number().optional(),
     error_message: z.string().optional(),
-    timestamp: z.string().optional(),
+    timestamp: z.string().datetime(),
     metadata: z.record(z.unknown()).optional(),
   }),
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
   Select,
   SelectContent,

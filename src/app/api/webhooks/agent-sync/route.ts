@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       case "calendar_sync_complete":
         await handleCalendarSyncComplete(payload.data);
         break;
-      case "call_sync_complete":
+      case "calls_sync_complete":
         await handleCallSyncComplete(payload.data);
         break;
       case "agent_error":
