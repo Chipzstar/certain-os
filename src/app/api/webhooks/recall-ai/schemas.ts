@@ -27,41 +27,85 @@ export const TranscriptEventSchema = z.enum([
 ]);
 
 /**
- * Combined event schema
+ * Recording event schemas
  */
-export const WebhookEventSchema = z.union([BotEventSchema, TranscriptEventSchema]);
+export const RecordingEventSchema = z.enum([
+  "recording.processing",
+  "recording.done",
+  "recording.failed",
+  "recording.deleted",
+]);
 
 /**
- * Bot status data schema
+ * Combined event schema
  */
-export const BotDataSchema = z.object({
-  id: z.string().uuid(),
-  status_changes: z.array(z.object({
-    code: z.string(),
-    message: z.string().optional(),
-    created_at: z.string().datetime(),
-    sub_code: z.string().optional(),
-  })).optional(),
-  meeting_url: z.string().url().optional(),
-  bot_name: z.string().optional(),
-  created_at: z.string().datetime().optional(),
-  media_retention_end: z.string().datetime().optional(),
+export const WebhookEventSchema = z.union([
+  BotEventSchema,
+  TranscriptEventSchema,
+  RecordingEventSchema,
+]);
+
+/**
+ * Status change data schema (nested "data" field)
+ */
+const StatusChangeDataSchema = z.object({
+  code: z.string(),
+  sub_code: z.string().nullable(),
+  updated_at: z.string(),
 });
 
 /**
- * Transcript data schema
+ * Bot metadata schema
+ */
+const BotMetadataSchema = z.object({
+  id: z.string(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+/**
+ * Transcript metadata schema
+ */
+const TranscriptMetadataSchema = z.object({
+  id: z.string(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+/**
+ * Recording metadata schema
+ */
+const RecordingMetadataSchema = z.object({
+  id: z.string(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+/**
+ * Bot webhook data schema
+ * Based on: https://docs.recall.ai/docs/bot-status-change-events
+ */
+export const BotDataSchema = z.object({
+  data: StatusChangeDataSchema,
+  bot: BotMetadataSchema,
+});
+
+/**
+ * Transcript webhook data schema
+ * Based on: https://docs.recall.ai/docs/recording-webhooks
  */
 export const TranscriptDataSchema = z.object({
-  id: z.string().uuid(),
-  bot_id: z.string().uuid(),
-  status: z.string(),
-  transcript_url: z.string().url().optional(),
-  video_url: z.string().url().optional(),
-  audio_url: z.string().url().optional(),
-  created_at: z.string().datetime().optional(),
-  completed_at: z.string().datetime().optional(),
-  error_message: z.string().optional(),
-  sub_code: z.string().optional(),
+  data: StatusChangeDataSchema,
+  transcript: TranscriptMetadataSchema,
+  recording: RecordingMetadataSchema,
+  bot: BotMetadataSchema,
+});
+
+/**
+ * Recording webhook data schema
+ * Based on: https://docs.recall.ai/docs/recording-webhooks
+ */
+export const RecordingDataSchema = z.object({
+  data: StatusChangeDataSchema,
+  recording: RecordingMetadataSchema,
+  bot: BotMetadataSchema,
 });
 
 /**
@@ -69,15 +113,17 @@ export const TranscriptDataSchema = z.object({
  */
 export const WebhookPayloadSchema = z.object({
   event: WebhookEventSchema,
-  data: z.union([BotDataSchema, TranscriptDataSchema]),
+  data: z.union([BotDataSchema, TranscriptDataSchema, RecordingDataSchema]),
 });
 
 export type MeetingUpdateData = Partial<typeof meeting.$inferInsert>;
 export type BotEvent = z.infer<typeof BotEventSchema>;
 export type TranscriptEvent = z.infer<typeof TranscriptEventSchema>;
+export type RecordingEvent = z.infer<typeof RecordingEventSchema>;
 export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
 export type BotData = z.infer<typeof BotDataSchema>;
 export type TranscriptData = z.infer<typeof TranscriptDataSchema>;
+export type RecordingData = z.infer<typeof RecordingDataSchema>;
 export type WebhookPayload = z.infer<typeof WebhookPayloadSchema>;
 
 

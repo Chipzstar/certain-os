@@ -8,17 +8,30 @@ import type { BotData, MeetingUpdateData } from "../schemas";
 
 /**
  * Handle bot lifecycle events
+ * 
+ * Webhook structure from Recall.ai:
+ * {
+ *   event: "bot.joining_call",
+ *   data: {
+ *     data: { code: string, sub_code: string | null, updated_at: string },
+ *     bot: { id: string, metadata: object }
+ *   }
+ * }
  */
 export async function handleBotEvent(event: string, data: BotData) {
+  const botId = data.bot.id;
+  
   logger.info("Handling bot event", {
     event,
-    botId: data.id,
+    botId,
+    code: data.data.code,
+    subCode: data.data.sub_code,
   });
 
-  const meetingRecord = await findMeetingByBotId(data.id);
+  const meetingRecord = await findMeetingByBotId(botId);
 
   if (!meetingRecord) {
-    logger.warn("No meeting found for bot ID", { botId: data.id });
+    logger.warn("No meeting found for bot ID", { botId });
     return;
   }
 
@@ -50,16 +63,17 @@ export async function handleBotEvent(event: string, data: BotData) {
         .where(eq(meeting.id, meetingRecord.id));
       
       // Trigger Python backend processing
-      await triggerTranscriptProcessing(meetingRecord.id, data.id);
+      await triggerTranscriptProcessing(meetingRecord.id, botId);
       return;
     }
   }
 
-  // Handle errors
+  // Handle errors - use sub_code from the nested data field
   if (event === "bot.fatal" || event === "bot.recording_permission_denied") {
-    const statusChanges = data.status_changes ?? [];
-    const latestStatus = statusChanges[statusChanges.length - 1];
-    updateData.recordingError = latestStatus?.message ?? `Recording ${event === "bot.fatal" ? "failed" : "permission denied"}`;
+    const errorMessage = data.data.sub_code 
+      ? `Recording ${event === "bot.fatal" ? "failed" : "permission denied"}: ${data.data.sub_code}`
+      : `Recording ${event === "bot.fatal" ? "failed" : "permission denied"}`;
+    updateData.recordingError = errorMessage;
     updateData.recordingStatus = "failed";
   }
 
@@ -76,7 +90,7 @@ export async function handleBotEvent(event: string, data: BotData) {
 
   // Trigger Python backend processing when recording is done
   if (event === "bot.done") {
-    await triggerTranscriptProcessing(meetingRecord.id, data.id);
+    await triggerTranscriptProcessing(meetingRecord.id, botId);
   }
 }
 

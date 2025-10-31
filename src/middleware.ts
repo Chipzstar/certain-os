@@ -23,7 +23,8 @@ const publicInvitePaths = [
 const publicPaths = [
   "/zoom-integration",
   "/api/cron/refresh-tokens",
-  '/api/webhooks'
+  '/api/webhooks/agent-sync',
+  '/api/webhooks/recall-ai',
 ];
 
 const authPages = [

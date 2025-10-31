@@ -9,18 +9,36 @@ import type { TranscriptData, MeetingUpdateData } from "../schemas";
 
 /**
  * Handle transcript events
+ * 
+ * Webhook structure from Recall.ai:
+ * {
+ *   event: "transcript.processing",
+ *   data: {
+ *     data: { code: string, sub_code: string | null, updated_at: string },
+ *     transcript: { id: string, metadata: object },
+ *     recording: { id: string, metadata: object },
+ *     bot: { id: string, metadata: object }
+ *   }
+ * }
  */
 export async function handleTranscriptEvent(event: string, data: TranscriptData) {
+  const botId = data.bot.id;
+  const transcriptId = data.transcript.id;
+  const recordingId = data.recording.id;
+  
   logger.info("Handling transcript event", {
     event,
-    botId: data.bot_id,
-    transcriptId: data.id,
+    botId,
+    transcriptId,
+    recordingId,
+    code: data.data.code,
+    subCode: data.data.sub_code,
   });
 
-  const meetingRecord = await findMeetingByBotId(data.bot_id);
+  const meetingRecord = await findMeetingByBotId(botId);
 
   if (!meetingRecord) {
-    logger.warn("No meeting found for bot ID", { botId: data.bot_id });
+    logger.warn("No meeting found for bot ID", { botId });
     return;
   }
 
@@ -35,8 +53,8 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
 
     case "transcript.done":
       updateData.recordingStatus = "completed";
-      updateData.recordingUrl = data.video_url ?? data.audio_url ?? undefined;
-      updateData.transcriptUrl = data.transcript_url;
+      // Store transcript and recording IDs in metadata if available
+      // Note: URLs would need to be fetched via Recall.ai API using these IDs
       
       // Update database first
       await db
@@ -47,19 +65,24 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
       logger.info("Updated meeting transcript status", {
         meetingId: meetingRecord.id,
         event,
+        transcriptId,
+        recordingId,
       });
       
       // Trigger Python backend to fetch transcript and generate AI insights
-      await triggerTranscriptProcessing(meetingRecord.id, data.bot_id);
+      await triggerTranscriptProcessing(meetingRecord.id, botId);
       return;
 
     case "transcript.failed":
       updateData.recordingStatus = "failed";
-      updateData.recordingError = data.error_message ?? `Transcript failed: ${data.sub_code ?? "unknown"}`;
+      const errorMessage = data.data.sub_code 
+        ? `Transcript failed: ${data.data.sub_code}`
+        : "Transcript failed: unknown";
+      updateData.recordingError = errorMessage;
       break;
 
     case "transcript.deleted":
-      logger.info("Transcript deleted", { meetingId: meetingRecord.id });
+      logger.info("Transcript deleted", { meetingId: meetingRecord.id, transcriptId });
       // Don't update status - keep existing data
       return;
   }

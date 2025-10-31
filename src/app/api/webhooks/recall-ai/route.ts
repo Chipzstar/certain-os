@@ -1,18 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { Webhook } from 'svix';
+import { env } from "~/env";
 import { logger } from "~/lib/logger";
+import { handleBotEvent, handleTranscriptEvent, handleRecordingEvent } from "./handlers";
 import {
-  WebhookPayloadSchema,
+  type BotData,
   BotEventSchema,
+  type RecordingData,
+  RecordingEventSchema,
+  type TranscriptData,
   TranscriptEventSchema,
   type WebhookPayload,
-  type BotData,
-  type TranscriptData,
+  WebhookPayloadSchema,
 } from "./schemas";
-import { verifyRecallSignature } from "./utils";
-import { handleBotEvent, handleTranscriptEvent } from "./handlers";
 
 /**
- * Webhook endpoint for Recall.ai to push bot and transcript status updates.
+ * Webhook endpoint for Recall.ai to push bot, transcript, and recording status updates.
  * 
  * POST /api/webhooks/recall-ai
  * 
@@ -35,6 +38,12 @@ import { handleBotEvent, handleTranscriptEvent } from "./handlers";
  * - transcript.done: Transcript completed and available
  * - transcript.failed: Transcript failed
  * - transcript.deleted: Transcript deleted from Recall systems
+ * 
+ * Recording Events:
+ * - recording.processing: Recording capture started
+ * - recording.done: Recording completed and available
+ * - recording.failed: Recording failed
+ * - recording.deleted: Recording deleted from Recall systems
  */
 
 /**
@@ -44,18 +53,18 @@ export async function POST(request: NextRequest) {
   try {
     // Get raw body for signature verification
     const body = await request.text();
-    const signature = request.headers.get("Recall-Signature");
+    const headers = Object.fromEntries(request.headers.entries());
+    const secret = env.RECALL_AI_WEBHOOK_SECRET;
 
-    logger.info("Recall.ai webhook request received", {
-      hasSignature: !!signature,
-      bodyLength: body.length,
-      userAgent: request.headers.get("user-agent"),
-    });
-
+    const wh = new Webhook(secret);
+    
     // Verify webhook signature
-    if (!verifyRecallSignature(body, signature)) {
+    let verifiedPayload: unknown;
+    try {
+      verifiedPayload = wh.verify(body, headers);
+    } catch (error) {
       logger.error("Recall.ai webhook signature verification failed", {
-        signature,
+        error: error instanceof Error ? error.message : "Unknown error",
       });
       return NextResponse.json(
         { error: "Invalid signature" },
@@ -66,13 +75,13 @@ export async function POST(request: NextRequest) {
     // Parse and validate webhook payload
     let payload: WebhookPayload;
     try {
-      const jsonPayload = JSON.parse(body) as WebhookPayload;
       logger.debug("Parsed Recall.ai webhook payload", {
-        event: jsonPayload.event,
+        event: (verifiedPayload as WebhookPayload).event,
       });
-      payload = WebhookPayloadSchema.parse(jsonPayload);
+      payload = WebhookPayloadSchema.parse(verifiedPayload);
     } catch (error) {
-      logger.error("Invalid Recall.ai webhook payload", { error, body });
+      logger.error("Invalid Recall.ai webhook payload", { error });
+      logger.debug("Invalid Recall.ai webhook payload", JSON.stringify(verifiedPayload, null, 2));
       return NextResponse.json(
         {
           error: "Invalid payload",
@@ -91,6 +100,8 @@ export async function POST(request: NextRequest) {
       await handleBotEvent(payload.event, payload.data as BotData);
     } else if (TranscriptEventSchema.safeParse(payload.event).success) {
       await handleTranscriptEvent(payload.event, payload.data as TranscriptData);
+    } else if (RecordingEventSchema.safeParse(payload.event).success) {
+      await handleRecordingEvent(payload.event, payload.data as RecordingData);
     } else {
       logger.warn("Unknown Recall.ai webhook event type", { event: payload.event });
       return NextResponse.json(
