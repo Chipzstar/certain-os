@@ -6,11 +6,16 @@ import {
   isToday as isTodayFn,
   isTomorrow as isTomorrowFn,
 } from "date-fns";
+import { CircleDot, Clock, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import {
+  getRecordingStatusColor,
+  getRecordingStatusLabel,
+} from "~/lib/utils/meeting-utils";
 import {
   Pagination,
   PaginationContent,
@@ -70,6 +75,16 @@ interface Meeting {
     priority: "low" | "medium" | "high";
     dueDate?: Date;
   }>;
+  // Recording fields
+  hasRecording?: boolean;
+  recordingStatus?: string;
+  recordingUrl?: string | null;
+  recordingDuration?: number | null;
+  transcriptData?: string | null;
+  // AI insights fields
+  aiSummary?: string | null;
+  aiActionItems?: string | null;
+  sentiment?: string | null;
 }
 
 interface UpcomingMeetingsSectionProps {
@@ -126,6 +141,7 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
     .join(", ");
 
   // Use AI action items as recommendations, or generate default ones
+  // Note: aiActionItems is already parsed as string[] in the tRPC router
   const aiRecommendations =
     dbMeeting.aiActionItems.length > 0
       ? dbMeeting.aiActionItems
@@ -157,6 +173,18 @@ function transformMeeting(dbMeeting: DatabaseMeeting): Meeting {
     alerts: dbMeeting.alerts,
     probability: dbMeeting.probability,
     suggestedActions: dbMeeting.suggestedActions,
+    // Recording fields
+    hasRecording: dbMeeting.hasRecording,
+    recordingStatus: dbMeeting.recordingStatus ?? undefined,
+    recordingUrl: dbMeeting.recordingUrl,
+    recordingDuration: dbMeeting.recordingDuration,
+    transcriptData: dbMeeting.transcriptData,
+    // AI insights fields
+    aiSummary: dbMeeting.aiSummary,
+    aiActionItems: 
+      // Convert back to JSON string for the Meeting interface (already parsed by tRPC router)
+      dbMeeting.aiActionItems.length > 0 ? JSON.stringify(dbMeeting.aiActionItems) : null,
+    sentiment: dbMeeting.sentiment,
   };
 }
 
@@ -319,6 +347,9 @@ export function UpcomingMeetingsSection({
                     Show Probability
                   </th>
                   <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
+                    Recording
+                  </th>
+                  <th className="pb-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Alerts
                   </th>
                 </tr>
@@ -326,7 +357,7 @@ export function UpcomingMeetingsSection({
               <tbody className="divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center">
+                    <td colSpan={8} className="py-8 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
                         <p className="text-sm text-gray-500">
@@ -369,6 +400,24 @@ export function UpcomingMeetingsSection({
                         {meeting.showProbability}
                       </td>
                       <td className="py-4">
+                        {meeting.recordingStatus && meeting.recordingStatus !== "idle" ? (
+                          <Badge variant={getRecordingStatusColor(meeting.recordingStatus)}>
+                            {meeting.recordingStatus === "recording" && (
+                              <CircleDot className="mr-1 h-3 w-3 animate-pulse" />
+                            )}
+                            {meeting.recordingStatus === "scheduled" && (
+                              <Clock className="mr-1 h-3 w-3" />
+                            )}
+                            {meeting.hasRecording && (
+                              <Video className="mr-1 h-3 w-3" />
+                            )}
+                            {getRecordingStatusLabel(meeting.recordingStatus)}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-4">
                         {meeting.alerts.length > 0 ? (
                           <div className="flex items-center gap-1">
                             <div className="h-2 w-2 rounded-full bg-red-500"></div>
@@ -387,7 +436,7 @@ export function UpcomingMeetingsSection({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-gray-500">
+                    <td colSpan={8} className="py-8 text-center text-gray-500">
                       No upcoming meetings found
                     </td>
                   </tr>

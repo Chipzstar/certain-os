@@ -12,6 +12,96 @@ import { validateProviderToken } from "~/server/services/integration-validation"
 import { refreshCredential } from "~/server/services/token-refresh";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
 
+/**
+ * Extended validation result that includes refresh information
+ */
+interface ExtendedValidationResult {
+  isValid: boolean;
+  error?: string;
+  refreshed: boolean;
+}
+
+/**
+ * Helper function to handle token refresh and re-validation flow
+ * @param integration The integration record to refresh and validate
+ * @param userId The user ID for logging purposes
+ * @returns Validation result with isValid, error, and refreshed flags
+ */
+async function refreshAndRevalidateToken(
+  integration: typeof integrationCredential.$inferSelect,
+  userId: string
+): Promise<ExtendedValidationResult> {
+  logger.warn("Integration validation failed, attempting token refresh", {
+    provider: integration.provider,
+    userId,
+  });
+
+  // Attempt token refresh
+  const refreshSuccess = await refreshCredential(integration);
+
+  if (!refreshSuccess) {
+    logger.error("Token refresh failed", {
+      provider: integration.provider,
+      userId,
+    });
+    
+    return {
+      isValid: false,
+      error: "Token refresh failed",
+      refreshed: false,
+    };
+  }
+
+  logger.info("Token refreshed successfully, re-validating", {
+    provider: integration.provider,
+    userId,
+  });
+
+  // Fetch the updated credential to get the new token
+  const updatedCredentials = await db
+    .select()
+    .from(integrationCredential)
+    .where(eq(integrationCredential.id, integration.id))
+    .limit(1);
+
+  if (updatedCredentials.length === 0) {
+    logger.error("Failed to fetch updated credential after refresh", {
+      provider: integration.provider,
+      userId,
+    });
+    
+    return {
+      isValid: false,
+      error: "Failed to fetch updated credential",
+      refreshed: true,
+    };
+  }
+
+  const updatedCredential = updatedCredentials[0]!;
+  const accessToken = decryptToken(updatedCredential.encryptedAccessToken);
+
+  // Re-validate with the refreshed token
+  const result = await validateProviderToken(
+    integration.provider,
+    accessToken,
+    integration.metadata
+  );
+
+  if (!result.isValid) {
+    logger.error("Re-validation failed after token refresh", {
+      provider: integration.provider,
+      userId,
+      error: result.error,
+    });
+  }
+
+  return {
+    isValid: result.isValid,
+    error: result.error,
+    refreshed: true,
+  };
+}
+
 export const integrationsRouter = createTRPCRouter({
   // Get all integrations status for the current user
   getIntegrations: protectedProcedure.query(async ({ ctx }) => {
@@ -480,10 +570,10 @@ export const integrationsRouter = createTRPCRouter({
       for (const integration of userIntegrations) {
         try {
           // Decrypt the access token
-          let accessToken = decryptToken(integration.encryptedAccessToken);
+          const accessToken = decryptToken(integration.encryptedAccessToken);
 
           // Validate the token with provider-specific API call
-          let result = await validateProviderToken(
+          const result = await validateProviderToken(
             integration.provider,
             accessToken,
             integration.metadata
@@ -491,68 +581,26 @@ export const integrationsRouter = createTRPCRouter({
 
           // If validation failed, attempt to refresh the token
           if (!result.isValid) {
-            logger.warn("Integration validation failed, attempting token refresh", {
-              provider: integration.provider,
-              userId,
-              error: result.error,
-            });
+            const refreshResult = await refreshAndRevalidateToken(integration, userId);
 
-            // Attempt token refresh
-            const refreshSuccess = await refreshCredential(integration);
-
-            if (refreshSuccess) {
-              logger.info("Token refreshed successfully, re-validating", {
-                provider: integration.provider,
-                userId,
-              });
-
+            if (refreshResult.refreshed) {
               refreshedIntegrations.push(integration.provider);
+            }
 
-              // Fetch the updated credential to get the new token
-              const updatedCredentials = await db
-                .select()
-                .from(integrationCredential)
-                .where(eq(integrationCredential.id, integration.id))
-                .limit(1);
-
-              if (updatedCredentials.length > 0) {
-                const updatedCredential = updatedCredentials[0]!;
-                accessToken = decryptToken(updatedCredential.encryptedAccessToken);
-
-                // Re-validate with the refreshed token
-                result = await validateProviderToken(
-                  integration.provider,
-                  accessToken,
-                  integration.metadata
-                );
-
-                if (result.isValid) {
-                  validationResults[integration.provider] = {
-                    isValid: true,
-                    refreshed: true,
-                  };
-                  continue; // Success! Move to next integration
-                } else {
-                  logger.error("Re-validation failed after token refresh", {
-                    provider: integration.provider,
-                    userId,
-                    error: result.error,
-                  });
-                }
-              }
-            } else {
-              logger.error("Token refresh failed", {
-                provider: integration.provider,
-                userId,
-              });
+            if (refreshResult.isValid) {
+              validationResults[integration.provider] = {
+                isValid: true,
+                refreshed: true,
+              };
+              continue; // Success! Move to next integration
             }
 
             // If we reach here, either refresh failed or re-validation failed
             failedIntegrations.push(integration.provider);
             validationResults[integration.provider] = {
               isValid: false,
-              error: result.error,
-              refreshed: refreshSuccess,
+              error: refreshResult.error,
+              refreshed: refreshResult.refreshed,
             };
 
             // Update status to error (if not already updated by refreshCredential)
@@ -650,10 +698,10 @@ export const integrationsRouter = createTRPCRouter({
 
       try {
         // Decrypt the access token
-        let accessToken = decryptToken(integration.encryptedAccessToken);
+        const accessToken = decryptToken(integration.encryptedAccessToken);
 
         // Validate the token
-        let result = await validateProviderToken(
+        const result = await validateProviderToken(
           integration.provider,
           accessToken,
           integration.metadata
@@ -661,73 +709,23 @@ export const integrationsRouter = createTRPCRouter({
 
         // If validation failed, attempt to refresh the token
         if (!result.isValid) {
-          logger.warn("Integration validation failed, attempting token refresh", {
-            provider: input.provider,
-            userId,
-            error: result.error,
-          });
+          const refreshResult = await refreshAndRevalidateToken(integration, userId);
 
-          // Attempt token refresh
-          const refreshSuccess = await refreshCredential(integration);
-
-          if (refreshSuccess) {
-            logger.info("Token refreshed successfully, re-validating", {
-              provider: input.provider,
-              userId,
-            });
-
-            // Fetch the updated credential to get the new token
-            const updatedCredentials = await db
-              .select()
-              .from(integrationCredential)
-              .where(eq(integrationCredential.id, integration.id))
-              .limit(1);
-
-            if (updatedCredentials.length > 0) {
-              const updatedCredential = updatedCredentials[0]!;
-              accessToken = decryptToken(updatedCredential.encryptedAccessToken);
-
-              // Re-validate with the refreshed token
-              result = await validateProviderToken(
-                integration.provider,
-                accessToken,
-                integration.metadata
-              );
-
-              if (result.isValid) {
-                return {
-                  isValid: true,
-                  refreshed: true,
-                };
-              } else {
-                logger.error("Re-validation failed after token refresh", {
-                  provider: input.provider,
-                  userId,
-                  error: result.error,
-                });
-              }
-            }
-          } else {
-            logger.error("Token refresh failed", {
-              provider: input.provider,
-              userId,
-            });
+          // If refresh and re-validation failed, update status to error
+          if (!refreshResult.isValid) {
+            await db
+              .update(integrationCredential)
+              .set({
+                status: "error",
+                updatedAt: new Date(),
+              })
+              .where(eq(integrationCredential.id, integration.id));
           }
 
-          // If we reach here, either refresh failed or re-validation failed
-          // Update status to error (if not already updated by refreshCredential)
-          await db
-            .update(integrationCredential)
-            .set({
-              status: "error",
-              updatedAt: new Date(),
-            })
-            .where(eq(integrationCredential.id, integration.id));
-
           return {
-            isValid: false,
-            error: result.error,
-            refreshed: refreshSuccess,
+            isValid: refreshResult.isValid,
+            error: refreshResult.error,
+            refreshed: refreshResult.refreshed,
           };
         }
 

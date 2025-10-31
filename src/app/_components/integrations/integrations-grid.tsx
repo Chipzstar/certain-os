@@ -222,11 +222,6 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
             },
           );
         }
-
-        // Refresh to show updated statuses
-        if (result.failedIntegrations.length > 0 || result.refreshedIntegrations?.length > 0) {
-          void refetchIntegrations();
-        }
       } catch (error) {
         console.error("Integration validation error:", error);
         // Silently fail - don't show error to user
