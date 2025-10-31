@@ -6,7 +6,7 @@ import { z } from "zod";
 export const WebhookEventSchema = z.enum([
   "email_sync_complete",
   "calendar_sync_complete",
-  "call_sync_complete",
+  "calls_sync_complete",
   "agent_error",
   "recording_started",
   "recording_processing",
@@ -20,8 +20,8 @@ export const WebhookEventSchema = z.enum([
 export const WebhookPayloadSchema = z.object({
   event: WebhookEventSchema,
   data: z.object({
-    bdr_id: z.string().uuid().optional(),
-    team_id: z.string().uuid().optional(),
+    bdr_id: z.string().optional(),
+    team_id: z.string().optional(),
     company_id: z.string().uuid().optional(),
     agent_run_id: z.string().uuid().optional(),
     meeting_id: z.string().uuid().optional(),
@@ -29,7 +29,7 @@ export const WebhookPayloadSchema = z.object({
     processed: z.number().optional(),
     failed: z.number().optional(),
     error_message: z.string().optional(),
-    timestamp: z.string().datetime(),
+    timestamp: z.string().optional(),
     metadata: z.record(z.unknown()).optional(),
   }),
 });
