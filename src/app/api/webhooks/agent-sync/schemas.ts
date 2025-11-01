@@ -33,6 +33,7 @@ export const WebhookPayloadSchema = z.object({
     bots_removed: z.number().optional(), // Calendar V2 bots removed count
     processed: z.number().optional(),
     failed: z.number().optional(),
+    meetings_synced: z.number().optional(), // Calendar V2 meetings synced count
     error_message: z.string().optional(),
     timestamp: z.string().datetime(),
     metadata: z.record(z.unknown()).optional(),

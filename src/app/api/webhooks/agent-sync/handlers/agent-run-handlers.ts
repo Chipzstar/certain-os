@@ -77,20 +77,15 @@ export async function handleCalendarSyncComplete(data: WebhookPayload["data"]) {
  * not by agent runs, so it doesn't update agent_run records.
  */
 export async function handleCalendarV2SyncComplete(data: WebhookPayload["data"]) {
-  logger.info("Handling Calendar V2 sync complete event", {
-    calendarId: data.calendar_id,
-    eventsProcessed: data.events_processed,
-    botsScheduled: data.bots_scheduled,
-    botsRemoved: data.bots_removed,
-  });
-
   // Log sync metrics for monitoring
   // Note: Calendar V2 sync is not tied to agent_run records since it's webhook-driven
   logger.info("Calendar V2 sync completed", {
     calendar_id: data.calendar_id,
+    bdr_id: data.bdr_id,
     events_processed: data.events_processed ?? 0,
     bots_scheduled: data.bots_scheduled ?? 0,
     bots_removed: data.bots_removed ?? 0,
+    meetings_synced: data.meetings_synced ?? 0,
     timestamp: data.timestamp,
   });
 
