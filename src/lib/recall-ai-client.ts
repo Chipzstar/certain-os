@@ -52,7 +52,7 @@ export class RecallAIClient {
    * @returns Calendar object with 'id' and 'provider' fields
    */
   async createCalendar(
-    oauthAccessToken: string,
+    refreshToken: string,
     provider: "google" | "microsoft" = "google",
     userEmail?: string
   ): Promise<{ id: string; provider: string }> {
@@ -64,7 +64,7 @@ export class RecallAIClient {
         platform: platformMap[provider],
         oauth_client_id: env.GOOGLE_OAUTH_CLIENT_ID,
         oauth_client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET,
-        oauth_refresh_token: oauthAccessToken,
+        oauth_refresh_token: refreshToken,
       });
 
       const calendarData = response.data as { id: string; platform: string };

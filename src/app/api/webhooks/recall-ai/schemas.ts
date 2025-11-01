@@ -42,6 +42,7 @@ export const RecordingEventSchema = z.enum([
 export const CalendarEventSchema = z.enum([
   "calendar.sync_events",
   "calendar.deleted",
+  "calendar.update",
 ]);
 
 /**
@@ -122,7 +123,7 @@ export const RecordingDataSchema = z.object({
  * Based on: https://docs.recall.ai/docs/scheduling-guide
  */
 export const CalendarDataSchema = z.object({
-  id: z.string(), // Calendar ID
+  calendar_id: z.string(), // Calendar ID
   platform: z.string().optional(), // 'google_calendar' or 'microsoft_outlook'
   last_updated_ts: z.string().optional(), // ISO timestamp for incremental sync
   status: z.string().optional(), // Calendar status

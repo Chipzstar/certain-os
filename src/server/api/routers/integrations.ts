@@ -803,13 +803,20 @@ export const integrationsRouter = createTRPCRouter({
           };
         }
 
+        if(!calendarCredential.encryptedRefreshToken) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Please connect Google Calendar first before enabling recording",
+          });
+        }
+
         // Decrypt OAuth access token
-        const accessToken = decryptToken(calendarCredential.encryptedAccessToken);
+        const refreshToken = decryptToken(calendarCredential.encryptedRefreshToken);
 
         // Call Recall.ai directly to create calendar
         const recallClient = getRecallAIClient();
         const calendarData = await recallClient.createCalendar(
-          accessToken,
+          refreshToken,
           input.provider,
           userEmail ?? undefined
         );

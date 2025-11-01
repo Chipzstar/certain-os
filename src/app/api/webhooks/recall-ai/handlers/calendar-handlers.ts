@@ -23,7 +23,7 @@ export async function handleCalendarEvent(
   event: CalendarEvent,
   data: CalendarData
 ): Promise<void> {
-  const calendarId = data.id;
+  const calendarId = data.calendar_id;
   const lastUpdatedTs = data.last_updated_ts;
 
   logger.info("Processing calendar webhook event", {

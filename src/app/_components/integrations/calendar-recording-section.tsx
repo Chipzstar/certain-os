@@ -57,7 +57,7 @@ export function CalendarRecordingSection() {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       
-      // Check if it's the precondition error
+      // Check if it is the precondition error
       if (errorMessage.includes("connect Google Calendar first")) {
         toast.error("Please connect Google Calendar first", {
           description: "You need to connect your Google Calendar before enabling recording",
