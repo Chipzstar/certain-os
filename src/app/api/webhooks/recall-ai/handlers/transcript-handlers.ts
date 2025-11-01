@@ -74,12 +74,14 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
       return;
 
     case "transcript.failed":
+      {
       updateData.recordingStatus = "failed";
       const errorMessage = data.data.sub_code 
         ? `Transcript failed: ${data.data.sub_code}`
         : "Transcript failed: unknown";
       updateData.recordingError = errorMessage;
       break;
+      }
 
     case "transcript.deleted":
       logger.info("Transcript deleted", { meetingId: meetingRecord.id, transcriptId });

@@ -806,7 +806,7 @@ export const integrationsRouter = createTRPCRouter({
         if(!calendarCredential.encryptedRefreshToken) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: "Please connect Google Calendar first before enabling recording",
+            message: "Please connect your calendar first before enabling recording",
           });
         }
 

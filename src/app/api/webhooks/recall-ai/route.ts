@@ -110,28 +110,31 @@ export async function POST(request: NextRequest) {
     const eventType = payload.event.split(".")[0];
 
     switch (eventType) {
-      case "bot":
+      case "bot": {
         const botValidation = BotEventSchema.safeParse(payload.event);
         if (botValidation.success) {
           await handleBotEvent(botValidation.data, payload.data as BotData);
         }
         break;
+      }
 
-      case "transcript":
+      case "transcript": {
         const transcriptValidation = TranscriptEventSchema.safeParse(payload.event);
         if (transcriptValidation.success) {
           await handleTranscriptEvent(transcriptValidation.data, payload.data as TranscriptData);
         }
         break;
+      }
 
-      case "recording":
+      case "recording": {
         const recordingValidation = RecordingEventSchema.safeParse(payload.event);
         if (recordingValidation.success) {
           await handleRecordingEvent(recordingValidation.data, payload.data as RecordingData);
         }
         break;
+      }
 
-      case "calendar":
+      case "calendar": {
         const calendarValidation = CalendarEventSchema.safeParse(payload.event);
         if (calendarValidation.success) {
           await handleCalendarEvent(calendarValidation.data, payload.data as CalendarData);
@@ -139,6 +142,7 @@ export async function POST(request: NextRequest) {
           logger.error("Invalid calendar event payload", { error: calendarValidation.error });
         }
         break;
+      }
 
       default:
         logger.warn("Unknown Recall.ai webhook event type", { event: payload.event });

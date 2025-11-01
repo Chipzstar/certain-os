@@ -80,17 +80,20 @@ export class RecallAIClient {
       // Return with 'provider' key for consistency with our codebase
       return {
         id: calendarData.id,
-        provider: 'google',
+        provider: provider,
       };
     } catch (error) {
       logger.error("Failed to create Recall.ai calendar", {
         error: error instanceof AxiosError ? error.message : String(error),
         userEmail,
       });
-      console.log((error as AxiosError)?.response?.data);
-      throw new Error(
-        `Failed to create calendar in Recall.ai: ${error instanceof Error ? error.message : String(error)}`
-      );
+     logger.error("Failed to create Recall.ai calendar", {
+       error: error instanceof AxiosError ? error.message : String(error),
+       userEmail,
+     });
+     throw new Error(
+       `Failed to create calendar in Recall.ai: ${error instanceof Error ? error.message : String(error)}`
+     );
     }
   }
 

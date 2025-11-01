@@ -68,13 +68,14 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
       await triggerTranscriptProcessing(meetingRecord.id, botId);
       return;
 
-    case "recording.failed":
+    case "recording.failed": {
       updateData.recordingStatus = "failed";
       const errorMessage = data.data.sub_code 
         ? `Recording failed: ${data.data.sub_code}`
         : "Recording failed: unknown";
       updateData.recordingError = errorMessage;
       break;
+    }
 
     case "recording.deleted":
       logger.info("Recording deleted", { meetingId: meetingRecord.id, recordingId });
