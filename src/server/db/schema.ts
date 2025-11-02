@@ -111,6 +111,128 @@ export const teamInvite = createTable("team_invite", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
+// Account entities (unified accounts from Salesforce/Salesloft)
+export const accountEntity = createTable("account_entity", {
+  id: text("id").primaryKey(),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // Account identifiers
+  name: text("name").notNull(),
+  domain: text("domain"), // Primary email domain for auto-mapping
+  
+  // External IDs
+  salesforceAccountId: text("salesforceAccountId"),
+  salesloftAccountId: text("salesloftAccountId"),
+  
+  // Lightweight metadata
+  industry: text("industry"),
+  website: text("website"),
+  employeeCount: integer("employeeCount"),
+  annualRevenue: integer("annualRevenue"),
+  location: text("location"),
+  
+  // Engagement metrics
+  totalTouchpoints: integer("totalTouchpoints").notNull().default(0),
+  lastTouchedAt: timestamp("lastTouchedAt"),
+  engagementScore: real("engagementScore"), // 0-100
+  engagementTrend: text("engagementTrend", { enum: ["increasing", "steady", "decreasing"] }),
+  
+  // Status
+  status: text("status", { enum: ["active", "inactive", "archived"] }).notNull().default("active"),
+  
+  // Full Salesforce/Salesloft data (on-demand)
+  salesforceData: text("salesforceData"), // JSON: fetched on-demand
+  salesloftData: text("salesloftData"), // JSON: fetched on-demand
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("account_team_idx").on(t.teamId),
+  index("account_domain_idx").on(t.domain),
+  index("account_sf_idx").on(t.salesforceAccountId),
+  index("account_sl_idx").on(t.salesloftAccountId),
+  index("account_engagement_idx").on(t.engagementScore),
+]);
+
+// Prospects (unified contacts from Salesforce/Salesloft)
+export const prospect = createTable("prospect", {
+  id: text("id").primaryKey(),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  
+  // Contact identifiers
+  email: text("email").notNull(),
+  name: text("name"),
+  firstName: text("firstName"),
+  lastName: text("lastName"),
+  
+  // External IDs
+  salesforceContactId: text("salesforceContactId"),
+  salesloftPersonId: text("salesloftPersonId"),
+  
+  // Contact details
+  title: text("title"),
+  phone: text("phone"),
+  mobilePhone: text("mobilePhone"),
+  
+  // Engagement metrics
+  totalTouchpoints: integer("totalTouchpoints").notNull().default(0),
+  lastTouchedAt: timestamp("lastTouchedAt"),
+  engagementScore: real("engagementScore"), // 0-100
+  responseRate: real("responseRate"), // % of emails responded to
+  averageResponseTime: integer("averageResponseTime"), // hours
+  
+  // Meeting behavior
+  meetingsScheduled: integer("meetingsScheduled").notNull().default(0),
+  meetingsAttended: integer("meetingsAttended").notNull().default(0),
+  meetingsNoShow: integer("meetingsNoShow").notNull().default(0),
+  showUpRate: real("showUpRate"), // %
+  
+  // Status
+  status: text("status", { enum: ["active", "inactive", "archived"] }).notNull().default("active"),
+  
+  // Full data (on-demand)
+  salesforceData: text("salesforceData"),
+  salesloftData: text("salesloftData"),
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("prospect_team_idx").on(t.teamId),
+  index("prospect_account_idx").on(t.accountId),
+  index("prospect_email_idx").on(t.email),
+  index("prospect_sf_idx").on(t.salesforceContactId),
+  index("prospect_sl_idx").on(t.salesloftPersonId),
+  index("prospect_engagement_idx").on(t.engagementScore),
+]);
+
+// Touchpoint mapping overrides (manual account/prospect mapping)
+export const touchpointMapping = createTable("touchpoint_mapping", {
+  id: text("id").primaryKey(),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // Email domain or contact email
+  identifier: text("identifier").notNull(), // domain or email
+  identifierType: text("identifierType", { enum: ["domain", "email"] }).notNull(),
+  
+  // Manual mapping
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "cascade" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "cascade" }),
+  
+  // Override metadata
+  source: text("source", { enum: ["auto", "manual"] }).notNull(),
+  createdBy: text("createdBy").references(() => user.id),
+  confidence: real("confidence"), // 0-1 for auto mappings
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("mapping_team_idx").on(t.teamId),
+  index("mapping_identifier_idx").on(t.identifier),
+  index("mapping_account_idx").on(t.accountId),
+  index("mapping_prospect_idx").on(t.prospectId),
+]);
+
 // OAuth Integration Credentials (encrypted at rest)
 export const integrationCredential = createTable("integration_credential", {
   id: text("id").primaryKey(),
@@ -177,6 +299,10 @@ export const meeting = createTable("meeting", {
   probability: real("probability").default(50), // Show-up probability (0-100)
   suggestedActions: text("suggestedActions"), // JSON array: [{action, priority, dueDate?}]
   
+  // Account/Prospect mapping
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
+  
   // Recall.ai recording fields
   recallBotId: text("recallBotId"),
   recordingStatus: text("recordingStatus", { 
@@ -202,6 +328,8 @@ export const meeting = createTable("meeting", {
   index("meeting_probability_idx").on(t.probability),
   index("meeting_recall_bot_idx").on(t.recallBotId),
   index("meeting_recording_status_idx").on(t.recordingStatus),
+  index("meeting_account_idx").on(t.accountId),
+  index("meeting_prospect_idx").on(t.prospectId),
 ]);
 
 // Meeting feedback (discovery calls, demos, etc.)
@@ -275,6 +403,10 @@ export const call = createTable("call", {
   // Salesforce metadata
   salesforceData: text("salesforceData"), // JSON: full SF data for reference
   
+  // Account/Prospect mapping
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -283,6 +415,8 @@ export const call = createTable("call", {
   index("call_salesforce_idx").on(t.salesforceId),
   index("call_salesloft_idx").on(t.salesloftId),
   index("call_start_time_idx").on(t.startTime),
+  index("call_account_idx").on(t.accountId),
+  index("call_prospect_idx").on(t.prospectId),
 ]);
 
 // Email conversations (from Gmail)
@@ -312,6 +446,10 @@ export const emailConversation = createTable("email_conversation", {
     enum: ["high", "medium", "low"] 
   }),
   
+  // Account/Prospect mapping
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -319,6 +457,8 @@ export const emailConversation = createTable("email_conversation", {
   index("email_conversation_team_idx").on(t.teamId),
   index("email_conversation_thread_idx").on(t.threadId),
   index("email_conversation_last_message_idx").on(t.lastMessageAt),
+  index("email_conversation_account_idx").on(t.accountId),
+  index("email_conversation_prospect_idx").on(t.prospectId),
 ]);
 
 // Individual email messages

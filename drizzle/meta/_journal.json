@@ -71,6 +71,13 @@
       "when": 1761937206178,
       "tag": "0009_yummy_flatman",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1762103208496,
+      "tag": "0010_wise_santa_claus",
+      "breakpoints": true
     }
   ]
 }
