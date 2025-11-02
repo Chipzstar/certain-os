@@ -149,7 +149,7 @@ export function CallsDashboard({
           <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
           {isSyncing ? "Syncing..." : "Sync Calls"}
         </Button>
-        <Link href="/calls/reports">
+        <Link href="/reports">
           <Button variant="outline">
             <FileText className="mr-2 h-4 w-4" />
             View Reports

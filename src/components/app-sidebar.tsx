@@ -13,7 +13,8 @@ import {
   RiShieldLine,
   RiShieldUserLine,
   RiTeamLine,
-  RiVidiconLine
+  RiVidiconLine,
+  RiFileTextLine
 } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -107,6 +108,12 @@ const settingsItems = [
     icon: RiRobotLine,
     adminOnly: true,
     hidden: true,
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    icon: RiFileTextLine,
+    adminOnly: false,
   },
   {
     title: "Teams",
