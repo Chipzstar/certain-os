@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "prospect_team_sf_unique_idx" ON "certain-os_prospect" USING btree ("teamId","salesforceContactId");

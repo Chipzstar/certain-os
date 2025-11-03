@@ -50,6 +50,7 @@ import {
   parseTranscript,
   getPriorityVariant,
 } from "~/lib/utils/meeting-utils";
+import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
 
 interface Attendee {
   email: string;
@@ -58,11 +59,13 @@ interface Attendee {
 }
 
 interface Meeting {
+  id?: string; // Meeting ID for linking
   rep: {
     name: string;
     avatar: string;
   };
   account: string | undefined;
+  accountId?: string | null; // For touchpoints section
   time: string;
   status: "accepted" | "pending" | "declined";
   meetingType: string;
@@ -584,6 +587,20 @@ export function MeetingDetailDrawer({
                   </div>
                 ) : null;
               })()}
+
+              {/* Account Touchpoints */}
+              {meeting.accountId && (
+                <div>
+                  <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                    Related Touchpoints
+                  </h3>
+                  <AccountTouchpointsSection
+                    accountId={meeting.accountId}
+                    accountName={meeting.account}
+                    currentTouchpointId={meeting.id}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

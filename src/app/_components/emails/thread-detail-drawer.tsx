@@ -12,6 +12,7 @@ import {
 } from "~/components/ui/drawer";
 import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
+import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
 
 interface ThreadDetailDrawerProps {
   conversationId: string | null;
@@ -270,6 +271,20 @@ export function ThreadDetailDrawer({
                     </div>
                   )}
                 </div>
+
+                {/* Account Touchpoints */}
+                {conversation.accountId && (
+                  <div>
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Related Touchpoints
+                    </h3>
+                    <AccountTouchpointsSection
+                      accountId={conversation.accountId}
+                      accountName={conversation.accountName}
+                      currentTouchpointId={conversation.id}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>

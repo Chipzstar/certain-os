@@ -1,7 +1,7 @@
 // Example model schema from the Drizzle docs
 // https://orm.drizzle.team/docs/sql-schema-declaration
 
-import { index, pgTableCreator, timestamp, text, boolean, integer, real } from "drizzle-orm/pg-core";
+import { index, uniqueIndex, pgTableCreator, timestamp, text, boolean, integer, real } from "drizzle-orm/pg-core";
 
 /**
  * This is an example of how to use the multi-project schema feature of Drizzle ORM. Use the same
@@ -73,6 +73,7 @@ export const verification = createTable("verification", {
 export const team = createTable("team", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  status: text("status", { enum: ["active", "inactive", "archived"] }).notNull().default("active"),
   managerId: text("managerId")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -152,6 +153,8 @@ export const accountEntity = createTable("account_entity", {
   index("account_sf_idx").on(t.salesforceAccountId),
   index("account_sl_idx").on(t.salesloftAccountId),
   index("account_engagement_idx").on(t.engagementScore),
+  // Unique constraint: one Salesforce account per team
+  uniqueIndex("account_team_sf_unique_idx").on(t.teamId, t.salesforceAccountId),
 ]);
 
 // Prospects (unified contacts from Salesforce/Salesloft)
@@ -204,6 +207,8 @@ export const prospect = createTable("prospect", {
   index("prospect_sf_idx").on(t.salesforceContactId),
   index("prospect_sl_idx").on(t.salesloftPersonId),
   index("prospect_engagement_idx").on(t.engagementScore),
+  // Unique constraint: one Salesforce contact per team
+  uniqueIndex("prospect_team_sf_unique_idx").on(t.teamId, t.salesforceContactId),
 ]);
 
 // Touchpoint mapping overrides (manual account/prospect mapping)
@@ -373,7 +378,6 @@ export const call = createTable("call", {
   contactEmail: text("contactEmail"),
   contactName: text("contactName"),
   contactPhone: text("contactPhone"),
-  accountName: text("accountName"), // Salesforce Account
   opportunityId: text("opportunityId"), // Related opportunity
   
   // Call details

@@ -21,6 +21,7 @@ import {
 import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import type { RouterOutputs } from "~/trpc/react";
+import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
 
 type CallDetail = RouterOutputs["calls"]["getCallById"];
 
@@ -438,6 +439,20 @@ export function CallDetailDrawer({
                       })()}
                   </div>
                 </div>
+
+                {/* Account Touchpoints */}
+                {call.accountId && (
+                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Related Touchpoints
+                    </h3>
+                    <AccountTouchpointsSection
+                      accountId={call.accountId}
+                      accountName={call.accountName}
+                      currentTouchpointId={call.id}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>

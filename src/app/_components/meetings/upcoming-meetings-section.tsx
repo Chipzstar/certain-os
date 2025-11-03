@@ -228,13 +228,18 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
   const accountName = dbMeeting.account && typeof dbMeeting.account === 'object' && 'name' in dbMeeting.account && typeof dbMeeting.account.name === 'string'
     ? dbMeeting.account.name
     : "Unknown Account";
+  const accountId = dbMeeting.account && typeof dbMeeting.account === 'object' && 'id' in dbMeeting.account && typeof dbMeeting.account.id === 'string'
+    ? dbMeeting.account.id
+    : null;
   
   return {
+    id: dbMeeting.id,
     rep: {
       name: bdrName,
       avatar: bdrImage ?? `https://ui-avatars.com/api/?name=${bdrName}`,
     },
     account: accountName,
+    accountId,
     time: timeDisplay,
     status: uiStatus,
     meetingType: dbMeeting.meetingType

@@ -253,10 +253,31 @@ export function MeetingsDataTable({
       ),
       cell: ({ row }) => {
         const probability = row.original.probability;
+        const alerts = row.original.alerts;
+        const hasRiskAlert = alerts.some((alert) => alert.severity === "critical");
+        
+        if (probability === null || probability === undefined) {
+          return <span className="text-gray-400 text-sm">N/A</span>;
+        }
+
+        let variant: "success" | "warning" | "error" = "success";
+        if (probability < 50) {
+          variant = "error";
+        } else if (probability < 70) {
+          variant = "warning";
+        }
+
         return (
-          <span className="text-gray-700">
-            {probability !== null ? `${Math.round(probability)}%` : "—"}
-          </span>
+          <div className="flex items-center gap-2">
+            <Badge variant={variant}>
+              {probability.toFixed(0)}%
+            </Badge>
+            {hasRiskAlert && (
+              <span className="text-red-500 text-lg" title="Risk alert">
+                ⚠️
+              </span>
+            )}
+          </div>
         );
       },
     },
@@ -267,11 +288,16 @@ export function MeetingsDataTable({
         const alerts = row.original.alerts;
         
         if (alerts.length > 0) {
+          const criticalCount = alerts.filter((a) => a.severity === "critical").length;
+          const warningCount = alerts.filter((a) => a.severity === "warning").length;
+          
           return (
             <div className="flex items-center gap-1">
               <div className="h-2 w-2 rounded-full bg-red-500"></div>
               <span className="text-xs font-medium text-red-600">
-                {alerts.length} alert{alerts.length > 1 ? "s" : ""}
+                {criticalCount > 0 && `${criticalCount} critical`}
+                {criticalCount > 0 && warningCount > 0 && ", "}
+                {warningCount > 0 && `${warningCount} warning`}
               </span>
             </div>
           );

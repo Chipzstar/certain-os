@@ -22,6 +22,8 @@
     "db:drop:prod": "doppler run -p certain-os -c prd -- drizzle-kit drop",
     "db:seed": "pnpm with-env tsx scripts/seed-dummy-data.ts",
     "db:seed:prod": "doppler run -p certain-os -c prd -- tsx scripts/seed-dummy-data.ts",
+    "db:seed:touchpoints": "pnpm with-env tsx scripts/seed-touchpoint-assignments-runner.ts",
+    "db:seed:touchpoints:prod": "doppler run -p certain-os -c prd -- tsx scripts/seed-touchpoint-assignments-runner.ts",
     "dev": "next dev --turbo",
     "dev:tls": "next dev --turbo --experimental-https",
     "dev:ngrok": "BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app NEXT_PUBLIC_BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app next dev --turbo",
