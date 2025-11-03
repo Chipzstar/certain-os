@@ -111,21 +111,21 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
   ];
 
   return (
-    <section className="px-4 rounded-t-lg bg-white py-4 border-gray-200 border">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <section className="px-4 rounded-t-lg bg-white py-3 border-gray-200 border">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
         {kpiData.map((kpi, index) => (
           <div
             key={index}
-            className="relative overflow-hidden rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+            className="relative overflow-hidden rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
           >
-            <div className="mb-3 flex items-start justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-gray-500">
+            <div className="mb-2 flex items-start justify-between">
+              <h3 className="text-sm font-medium text-gray-700">
                 {kpi.title}
               </h3>
               <HoverCard openDelay={200} closeDelay={100}>
                 <HoverCardTrigger asChild>
                   <button className="rounded-full p-0.5 hover:bg-gray-100">
-                    <RiInformationLine className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600" />
+                    <RiInformationLine className="h-3 w-3 text-gray-400 hover:text-gray-600" />
                   </button>
                 </HoverCardTrigger>
                 <HoverCardContent className="w-80" align="end">
@@ -146,25 +146,25 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-2">
+            <div className="mb-1.5">
               {isLoading ? (
-                <div className="h-8 w-20 animate-pulse rounded bg-gray-200" />
+                <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
               ) : (
-                <span className="text-2xl font-bold text-gray-900">{kpi.value}</span>
+                <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
               )}
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-400">{kpi.subtitle}</span>
+              <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
               {isLoading ? (
-                <div className="h-4 w-12 animate-pulse rounded bg-gray-200" />
+                <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
               ) : (
-                <div className={`flex items-center text-xs font-medium ${
+                <div className={`flex items-center text-[10px] font-medium ${
                   kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
                 }`}>
                   {kpi.changeType === "positive" ? (
-                    <RiArrowUpLine className="mr-0.5 h-3 w-3" />
+                    <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
                   ) : (
-                    <RiArrowDownLine className="mr-0.5 h-3 w-3" />
+                    <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
                   )}
                   <span>{kpi.change.replace(/^[+-]/, "")}</span>
                 </div>
