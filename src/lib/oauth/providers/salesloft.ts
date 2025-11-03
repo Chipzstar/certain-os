@@ -11,13 +11,11 @@ import { encryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential, user } from "~/server/db/schema";
 
-type IntegrationCredential = typeof integrationCredential.$inferSelect;
-
 /**
  * Check if company-level Salesloft integration already exists for the team.
  */
-async function hasCompanySalesloftIntegration(teamId: string): Promise<IntegrationCredential | null> {
-  const [existing] = await db
+async function hasCompanySalesloftIntegration(teamId: string): Promise<boolean> {
+  const existing = await db
     .select()
     .from(integrationCredential)
     .where(
@@ -25,11 +23,12 @@ async function hasCompanySalesloftIntegration(teamId: string): Promise<Integrati
         eq(integrationCredential.teamId, teamId),
         eq(integrationCredential.provider, "salesloft"),
         eq(integrationCredential.scope, "company"),
+        eq(integrationCredential.status, "active")
       )
     )
     .limit(1);
 
-  return existing ?? null;
+  return existing.length > 0;
 }
 
 /**
@@ -68,9 +67,7 @@ export async function handleSalesloftCallback(
 
     // Check if company-level Salesloft already exists
     const existingIntegration = await hasCompanySalesloftIntegration(teamId);
-
-    // If the integration is active, return an error
-    if (existingIntegration && existingIntegration.status === "active") {
+    if (existingIntegration) {
       logger.warn("Company Salesloft integration already exists", { teamId });
       return {
         success: false,
@@ -100,40 +97,27 @@ export async function handleSalesloftCallback(
     // Calculate token expiration (typically 2 hours for Salesloft)
     const expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
 
-    // Store company-level credential if it doesn't exist
-    if (!existingIntegration) {
-      await db.insert(integrationCredential).values({
-        id: `company_${teamId}_salesloft_${Date.now()}`,
-        userId, // Manager who set it up
-        teamId,
-        companyId: teamId, // Use teamId as companyId for now
-        provider: "salesloft",
-        scope: "company",
-        encryptedAccessToken,
-        encryptedRefreshToken,
-        tokenExpiresAt: expiresAt,
-        scopes: JSON.stringify(grantedScopes),
-        status: "active",
-        metadata: JSON.stringify({
-          setup_by: userId,
-          setup_at: new Date().toISOString(),
-        }),
-        lastSyncedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    } else {
-      // Update the existing integration
-      await db.update(integrationCredential).set({
-        encryptedAccessToken,
-        encryptedRefreshToken,
-        tokenExpiresAt: expiresAt,
-        scopes: JSON.stringify(grantedScopes),
-        status: "active",
-        lastSyncedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(integrationCredential.id, existingIntegration.id));
-    }
+    // Store company-level credential
+    await db.insert(integrationCredential).values({
+      id: `company_${teamId}_salesloft_${Date.now()}`,
+      userId, // Manager who set it up
+      teamId,
+      companyId: teamId, // Use teamId as companyId for now
+      provider: "salesloft",
+      scope: "company",
+      encryptedAccessToken,
+      encryptedRefreshToken,
+      tokenExpiresAt: expiresAt,
+      scopes: JSON.stringify(grantedScopes),
+      status: "active",
+      metadata: JSON.stringify({
+        setup_by: userId,
+        setup_at: new Date().toISOString(),
+      }),
+      lastSyncedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
 
     logger.info("Salesloft integration created or updated", { userId, teamId });
 
@@ -160,8 +144,7 @@ export async function hasSalesloftAccess(teamId: string | null): Promise<boolean
       return false;
     }
     // Check if company-level Salesloft integration exists for the team
-    const integration = await hasCompanySalesloftIntegration(teamId);
-    return !!integration;
+    return await hasCompanySalesloftIntegration(teamId);
   } catch (error) {
     logger.error("Failed to check Salesloft access", { error, teamId });
     return false;
@@ -173,7 +156,21 @@ export async function hasSalesloftAccess(teamId: string | null): Promise<boolean
  */
 export async function getTeamSalesloftIntegration(teamId: string) {
   try {
-    return await hasCompanySalesloftIntegration(teamId);
+    // Get company-level Salesloft integration
+    const integration = await db
+      .select()
+      .from(integrationCredential)
+      .where(
+        and(
+          eq(integrationCredential.teamId, teamId),
+          eq(integrationCredential.provider, "salesloft"),
+          eq(integrationCredential.scope, "company"),
+          eq(integrationCredential.status, "active")
+        )
+      )
+      .limit(1);
+
+    return integration.length > 0 ? integration[0] : null;
   } catch (error) {
     logger.error("Failed to get team Salesloft integration", { error, teamId });
     return null;

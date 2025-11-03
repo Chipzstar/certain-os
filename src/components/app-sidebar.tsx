@@ -162,6 +162,12 @@ export function AppSidebar() {
             onClick={() => {
               router.replace("/");
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.replace("/");
+              }
+            }}
             role="button"
             tabIndex={0}
           >

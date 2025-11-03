@@ -12,12 +12,11 @@ import { encryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
 
-type IntegrationCredential = typeof integrationCredential.$inferSelect;
 /**
  * Check if company-level Salesforce integration already exists for the team.
  */
-async function hasCompanySalesforceIntegration(teamId: string): Promise<IntegrationCredential | null> {
-  const [existing] = await db
+async function hasCompanySalesforceIntegration(teamId: string): Promise<boolean> {
+  const existing = await db
     .select()
     .from(integrationCredential)
     .where(
@@ -25,11 +24,12 @@ async function hasCompanySalesforceIntegration(teamId: string): Promise<Integrat
         eq(integrationCredential.teamId, teamId),
         eq(integrationCredential.provider, "salesforce"),
         eq(integrationCredential.scope, "company"),
+        eq(integrationCredential.status, "active")
       )
     )
     .limit(1);
 
-  return existing ?? null;
+  return existing.length > 0;
 }
 
 /**
@@ -68,9 +68,7 @@ export async function handleSalesforceCallback(
 
     // Check if company-level Salesforce already exists
     const existingIntegration = await hasCompanySalesforceIntegration(teamId);
-
-    // If the integration is active, return an error
-    if (existingIntegration && existingIntegration.status === "active") {
+    if (existingIntegration) {
       logger.warn("Company Salesforce integration already exists", { teamId });
       return {
         success: false,
@@ -107,9 +105,8 @@ export async function handleSalesforceCallback(
     // Parse granted scopes
     const grantedScopes = tokenResponse.scope.split(" ");
 
-    // Store company-level credential if it doesn't exist
-    if (!existingIntegration) {
-      await db.insert(integrationCredential).values({
+    // Store company-level credential
+    await db.insert(integrationCredential).values({
       id: `company_${teamId}_salesforce_${Date.now()}`,
       userId, // Manager who set it up
       teamId,
@@ -128,21 +125,9 @@ export async function handleSalesforceCallback(
         setup_at: new Date().toISOString(),
       }),
       lastSyncedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    } else {
-      // Update the existing integration
-      await db.update(integrationCredential).set({
-        encryptedAccessToken,
-        encryptedRefreshToken,
-        tokenExpiresAt: new Date(Date.now() + ONE_DAY_IN_MS), // 24 hours
-        scopes: JSON.stringify(grantedScopes),
-        status: "active",
-        lastSyncedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(integrationCredential.id, existingIntegration.id));
-    }
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
 
     logger.info("Salesforce integration created or updated", { userId, teamId });
 
@@ -169,8 +154,7 @@ export async function hasSalesforceAccess(teamId: string | null): Promise<boolea
       return false;
     }
     // Check if company-level Salesforce integration exists for the team
-    const integration = await hasCompanySalesforceIntegration(teamId);
-    return !!integration;
+    return await hasCompanySalesforceIntegration(teamId);
   } catch (error) {
     logger.error("Failed to check Salesforce access", { error, teamId });
     return false;

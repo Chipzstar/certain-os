@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     try {
       const jsonPayload = JSON.parse(body) as WebhookPayload;
       logger.debug("Parsed webhook payload");
-      console.log(JSON.stringify(jsonPayload, null, 2));
+      logger.debug("Webhook payload details", { payload: jsonPayload });
       payload = WebhookPayloadSchema.parse(jsonPayload);
     } catch (error) {
       logger.error("Invalid webhook payload", { error, body });
