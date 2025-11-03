@@ -148,33 +148,35 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r border-gray-200">
       <SidebarHeader
-        className={cn("border-b border-gray-100 py-6 pl-4 pr-2", {
+        className={cn("border-b border-gray-100 py-6 pr-2 pl-4", {
           "p-4": state === "collapsed",
         })}
       >
         {state === "collapsed" ? (
-          <div className="flex items-center justify-center w-full">
+          <div className="flex w-full items-center justify-center">
             <SidebarTrigger />
           </div>
         ) : (
           <div
             className="flex cursor-pointer items-center space-x-2"
-            onClick={() => {
-              router.replace("/");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                router.replace("/");
-              }
-            }}
-            role="button"
-            tabIndex={0}
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-lg"
+              onClick={() => {
+                router.replace("/");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  router.replace("/");
+                }
+              }}
+              role="button"
+              tabIndex={0}
+            >
               <Image src="/logo.svg" alt="CertainOS" width={32} height={32} />
             </div>
-            <div className="flex items-center justify-between space-x-2 w-full">
+            <div className="flex w-full items-center justify-between space-x-2">
               <div className="group-data-[collapsible=icon]:hidden">
                 <Image
                   src="/logo_text.png"
