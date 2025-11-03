@@ -90,7 +90,9 @@ export function CallsDataTable({
       const name = call.account?.name ?? "Unknown";
       uniqueAccounts.add(name);
     });
-    return Array.from(uniqueAccounts).sort();
+    return Array.from(uniqueAccounts)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
   }, [data]);
 
   const prospectOptions = useMemo(() => {
@@ -99,7 +101,9 @@ export function CallsDataTable({
       const name = call.prospect?.name ?? call.contactName ?? "Unknown";
       uniqueProspects.add(name);
     });
-    return Array.from(uniqueProspects).sort();
+    return Array.from(uniqueProspects)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
   }, [data]);
 
   const repOptions = useMemo(() => {
@@ -108,18 +112,39 @@ export function CallsDataTable({
       const name = call.bdr?.name ?? "Unknown";
       uniqueReps.add(name);
     });
-    return Array.from(uniqueReps).sort();
+    return Array.from(uniqueReps)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
   }, [data]);
 
-  const sentimentOptions = ["Positive", "Neutral", "Negative"];
-  const outcomeOptions = [
-    "Meeting Scheduled",
-    "Qualified",
-    "Follow Up Needed",
-    "Not Interested",
-    "Objection",
-  ];
-  const intentOptions = ["Interested", "Not Interested", "Reschedule", "No Contact"];
+  const sentimentOptions = useMemo(
+    () => [
+      { label: "Positive", value: "positive" },
+      { label: "Neutral", value: "neutral" },
+      { label: "Negative", value: "negative" },
+    ],
+    [],
+  );
+  const outcomeOptions = useMemo(
+    () => [
+      { label: "Meeting Scheduled", value: "meeting-scheduled" },
+      { label: "Qualified", value: "qualified" },
+      { label: "Follow Up Needed", value: "follow-up-needed" },
+      { label: "Not Interested", value: "not-interested" },
+      { label: "Objection", value: "objection" },
+    ],
+    [],
+  );
+
+  const intentOptions = useMemo(
+    () => [
+      { label: "Interested", value: "interested" },
+      { label: "Not Interested", value: "not-interested" },
+      { label: "Reschedule", value: "reschedule" },
+      { label: "No Contact", value: "no-contact" },
+    ],
+    [],
+  );
 
   const columns: ColumnDef<DatabaseCall>[] = useMemo(
     () => [
@@ -173,14 +198,21 @@ export function CallsDataTable({
           );
         },
         filterFn: (row, id, value) => {
-          const prospectName = row.original.prospect?.name ?? row.original.contactName ?? "Unknown";
+          const prospectName =
+            row.original.prospect?.name ??
+            row.original.contactName ??
+            "Unknown";
           return prospectName === value;
         },
       },
       {
         accessorKey: "bdr",
         header: ({ column }) => (
-          <DataTableFilterHeader column={column} title="Rep" filterOptions={repOptions} />
+          <DataTableFilterHeader
+            column={column}
+            title="Rep"
+            filterOptions={repOptions}
+          />
         ),
         cell: ({ row }) => {
           const bdr = row.original.bdr;
@@ -189,12 +221,17 @@ export function CallsDataTable({
               <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={bdr?.image ?? `https://ui-avatars.com/api/?name=${bdr?.name ?? "Rep"}`}
+                  src={
+                    bdr?.image ??
+                    `https://ui-avatars.com/api/?name=${bdr?.name ?? "Rep"}`
+                  }
                   alt={bdr?.name ?? "Rep"}
                   className="h-full w-full object-cover"
                 />
               </div>
-              <span className="font-medium text-gray-900">{bdr?.name ?? "Unknown"}</span>
+              <span className="font-medium text-gray-900">
+                {bdr?.name ?? "Unknown"}
+              </span>
             </div>
           );
         },
@@ -233,12 +270,12 @@ export function CallsDataTable({
               variant="outline"
               className={`border ${
                 intent === "interested"
-                  ? "bg-green-50 text-green-700 border-green-100"
+                  ? "border-green-100 bg-green-50 text-green-700"
                   : intent === "not-interested"
-                    ? "bg-red-50 text-red-700 border-red-100"
+                    ? "border-red-100 bg-red-50 text-red-700"
                     : intent === "reschedule"
-                      ? "bg-yellow-50 text-yellow-700 border-yellow-100"
-                      : "bg-gray-50 text-gray-700 border-gray-100"
+                      ? "border-yellow-100 bg-yellow-50 text-yellow-700"
+                      : "border-gray-100 bg-gray-50 text-gray-700"
               }`}
             >
               {labelize(intent)}
@@ -301,7 +338,14 @@ export function CallsDataTable({
         },
       },
     ],
-    [accountOptions, prospectOptions, repOptions, sentimentOptions, outcomeOptions, intentOptions]
+    [
+      accountOptions,
+      prospectOptions,
+      repOptions,
+      sentimentOptions,
+      outcomeOptions,
+      intentOptions,
+    ],
   );
 
   const table = useReactTable({
@@ -349,7 +393,7 @@ export function CallsDataTable({
                       ? null
                       : flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
                   </TableHead>
                 ))}
@@ -367,14 +411,20 @@ export function CallsDataTable({
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
                   No results.
                 </TableCell>
               </TableRow>
@@ -386,4 +436,3 @@ export function CallsDataTable({
     </div>
   );
 }
-

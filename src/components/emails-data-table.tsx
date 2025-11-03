@@ -25,6 +25,7 @@ import {
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
 import { type RouterOutputs } from "~/trpc/react";
+import { labelize } from "~/lib/utils";
 
 type DatabaseEmailConversation = RouterOutputs["emails"]["getConversations"][number];
 
@@ -81,7 +82,7 @@ export function EmailsDataTable({
       const name = conv.account?.name ?? "Unknown";
       uniqueAccounts.add(name);
     });
-    return Array.from(uniqueAccounts).sort();
+    return Array.from(uniqueAccounts).sort().map((name) => ({ label: name, value: name }));;
   }, [data]);
 
   const prospectOptions = useMemo(() => {
@@ -90,7 +91,7 @@ export function EmailsDataTable({
       const name = conv.prospect?.name ?? conv.participants?.[0]?.name ?? "Unknown";
       uniqueProspects.add(name);
     });
-    return Array.from(uniqueProspects).sort();
+    return Array.from(uniqueProspects).sort().map((name) => ({ label: name, value: name }));;
   }, [data]);
 
   const repOptions = useMemo(() => {
@@ -99,11 +100,21 @@ export function EmailsDataTable({
       const name = conv.bdr?.name ?? "Unknown";
       uniqueReps.add(name);
     });
-    return Array.from(uniqueReps).sort();
+    return Array.from(uniqueReps).sort().map((name) => ({ label: name, value: name }));;
   }, [data]);
 
-  const sentimentOptions = ["Positive", "Neutral", "Negative"];
-  const intentOptions = ["Interested", "Question", "Reschedule", "Not Interested", "Out Of Office"];
+  const sentimentOptions = useMemo(() => [
+    { label: "Positive", value: "positive" },
+    { label: "Neutral", value: "neutral" },
+    { label: "Negative", value: "negative" },
+  ], []);
+  const intentOptions = useMemo(() => [
+    { label: "Interested", value: "interested" },
+    { label: "Question", value: "question" },
+    { label: "Reschedule", value: "reschedule" },
+    { label: "Not Interested", value: "not-interested" },
+    { label: "Out Of Office", value: "out-of-office" },
+  ], []);
 
   const columns: ColumnDef<DatabaseEmailConversation>[] = useMemo(
     () => [
@@ -228,13 +239,13 @@ export function EmailsDataTable({
           const intent = row.original.latestIntent;
           return (
             <Badge variant={getIntentVariant(intent)}>
-              {intent ?? "Unknown"}
+              {labelize(intent ?? "unknown")}
             </Badge>
           );
         },
         filterFn: (row, id, value) => {
           const intent = row.original.latestIntent ?? "unknown";
-          return intent.toLowerCase().replace(/-/g, " ") === value.toLowerCase().replace(/-/g, " ");
+          return labelize(intent) === value;
         },
       },
       {
@@ -250,13 +261,13 @@ export function EmailsDataTable({
           const sentiment = row.original.latestSentiment;
           return (
             <Badge variant={getSentimentVariant(sentiment)}>
-              {sentiment ?? "Unknown"}
+              {labelize(sentiment ?? "unknown")}
             </Badge>
           );
         },
         filterFn: (row, id, value) => {
           const sentiment = row.original.latestSentiment ?? "unknown";
-          return sentiment.toLowerCase() === value.toLowerCase();
+          return labelize(sentiment) === value;
         },
       },
     ],
