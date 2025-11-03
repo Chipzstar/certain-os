@@ -1,0 +1,380 @@
+"use client";
+
+import * as React from "react";
+import {
+  type ColumnDef,
+  type ColumnFiltersState,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  type SortingState,
+  useReactTable,
+  type VisibilityState,
+} from "@tanstack/react-table";
+import { formatDistanceToNow } from "date-fns";
+
+import { Badge } from "~/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
+import { DataTablePagination } from "~/components/data-table/data-table-pagination";
+import type { RouterOutputs } from "~/trpc/react";
+
+type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
+
+interface MeetingsDataTableProps {
+  data: DatabaseMeeting[];
+  isLoading?: boolean;
+  onRowClick?: (meeting: DatabaseMeeting) => void;
+}
+
+const statusConfig = {
+  scheduled: { label: "Scheduled", variant: "warning" as const },
+  completed: { label: "Completed", variant: "success" as const },
+  cancelled: { label: "Cancelled", variant: "error" as const },
+  "no-show": { label: "No Show", variant: "error" as const },
+};
+
+export function MeetingsDataTable({
+  data,
+  isLoading = false,
+  onRowClick,
+}: MeetingsDataTableProps) {
+  const [sorting, setSorting] = React.useState<SortingState>([
+    { id: "startTime", desc: false }, // Sort by start time ascending (upcoming first)
+  ]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+    [],
+  );
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
+
+  // Generate unique filter options from data
+  const accountOptions = React.useMemo(() => {
+    const uniqueAccounts = new Set<string>();
+    data.forEach((meeting) => {
+      if (meeting.account?.name) {
+        uniqueAccounts.add(meeting.account.name);
+      }
+    });
+    return Array.from(uniqueAccounts)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
+  }, [data]);
+
+  const prospectOptions = React.useMemo(() => {
+    const uniqueProspects = new Set<string>();
+    data.forEach((meeting) => {
+      if (meeting.prospect?.name) {
+        uniqueProspects.add(meeting.prospect.name);
+      }
+    });
+    return Array.from(uniqueProspects)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
+  }, [data]);
+
+  const repOptions = React.useMemo(() => {
+    const uniqueReps = new Set<string>();
+    data.forEach((meeting) => {
+      if (meeting.bdr?.name) {
+        uniqueReps.add(meeting.bdr.name);
+      }
+    });
+    return Array.from(uniqueReps)
+      .sort()
+      .map((name) => ({ label: name, value: name }));
+  }, [data]);
+
+  const columns: ColumnDef<DatabaseMeeting>[] = [
+    {
+      accessorKey: "account",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Account"
+          filterOptions={accountOptions}
+        />
+      ),
+      cell: ({ row }) => {
+        const account = row.original.account;
+        return (
+          <div className="font-medium text-gray-900">
+            {account?.name ?? "Unknown"}
+          </div>
+        );
+      },
+      filterFn: (row, id, value: string) => {
+        const account = row.original.account;
+        return account?.name === value;
+      },
+    },
+    {
+      accessorKey: "prospect",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Prospect"
+          filterOptions={prospectOptions}
+        />
+      ),
+      cell: ({ row }) => {
+        const prospect = row.original.prospect;
+        return (
+          <div className="flex flex-col">
+            <span className="font-medium text-gray-900">
+              {prospect?.name ?? "Unknown"}
+            </span>
+            {prospect?.title && (
+              <span className="text-muted-foreground text-xs">
+                {prospect.title}
+              </span>
+            )}
+          </div>
+        );
+      },
+      filterFn: (row, id, value: string) => {
+        const prospect = row.original.prospect;
+        return prospect?.name === value;
+      },
+    },
+    {
+      accessorKey: "bdr",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Rep"
+          filterOptions={repOptions}
+        />
+      ),
+      cell: ({ row }) => {
+        const bdr = row.original.bdr;
+        return (
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bdr?.image ?? `https://ui-avatars.com/api/?name=${bdr?.name}`}
+              alt={bdr?.name ?? "Unknown"}
+              className="h-8 w-8 rounded-full"
+            />
+            <span className="font-medium text-gray-900">
+              {bdr?.name ?? "Unknown Rep"}
+            </span>
+          </div>
+        );
+      },
+      filterFn: (row, id, value: string) => {
+        const bdr = row.original.bdr;
+        return bdr?.name === value;
+      },
+    },
+    {
+      accessorKey: "meetingType",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Meeting Type"
+          filterOptions={[
+            { label: "Discovery", value: "discovery" },
+            { label: "Demo", value: "demo" },
+            { label: "Follow-up", value: "follow-up" },
+            { label: "Check-in", value: "check-in" },
+          ]}
+        />
+      ),
+      cell: ({ row }) => {
+        const type = row.original.meetingType;
+        return (
+          <span className="text-gray-700">
+            {type
+              ? `${type.charAt(0).toUpperCase() + type.slice(1)} Call`
+              : "Meeting"}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "startTime",
+      header: ({ column }) => (
+        <DataTableFilterHeader column={column} title="Time" />
+      ),
+      cell: ({ row }) => {
+        const startTime = new Date(row.getValue("startTime"));
+        const now = new Date();
+        const isPast = startTime < now;
+        
+        return (
+          <span className="text-gray-700">
+            {isPast ? (
+              formatDistanceToNow(startTime, { addSuffix: true })
+            ) : (
+              `in ${formatDistanceToNow(startTime)}`
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Status"
+          filterOptions={[
+            { label: "Scheduled", value: "scheduled" },
+            { label: "Completed", value: "completed" },
+            { label: "Cancelled", value: "cancelled" },
+            { label: "No Show", value: "no-show" },
+          ]}
+        />
+      ),
+      cell: ({ row }) => {
+        const status = row.original.status;
+        return (
+          <Badge variant={statusConfig[status].variant}>
+            {statusConfig[status].label}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "probability",
+      header: ({ column }) => (
+        <DataTableFilterHeader column={column} title="Show Probability" />
+      ),
+      cell: ({ row }) => {
+        const probability = row.original.probability;
+        return (
+          <span className="text-gray-700">
+            {probability !== null ? `${Math.round(probability)}%` : "—"}
+          </span>
+        );
+      },
+    },
+    {
+      id: "alerts",
+      header: "Alerts",
+      cell: ({ row }) => {
+        const alerts = row.original.alerts;
+        
+        if (alerts.length > 0) {
+          return (
+            <div className="flex items-center gap-1">
+              <div className="h-2 w-2 rounded-full bg-red-500"></div>
+              <span className="text-xs font-medium text-red-600">
+                {alerts.length} alert{alerts.length > 1 ? "s" : ""}
+              </span>
+            </div>
+          );
+        }
+        
+        return <span className="text-xs text-gray-400">No alerts</span>;
+      },
+    },
+  ];
+
+  const table = useReactTable({
+    data,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    initialState: {
+      pagination: {
+        pageSize: 10,
+      },
+    },
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      rowSelection,
+    },
+  });
+
+  return (
+    <div className="w-full space-y-4">
+      <div className="overflow-hidden rounded-md border border-gray-200">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  return (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                    <p className="text-sm text-gray-500">Loading meetings...</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  className="cursor-pointer hover:bg-gray-50"
+                  onClick={() => onRowClick?.(row.original)}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  No meetings found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <DataTablePagination table={table} />
+    </div>
+  );
+}
+
+

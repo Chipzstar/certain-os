@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
 import { calculatePercentageChange } from "~/lib/utils";
-import { meeting, user } from "~/server/db/schema";
+import { accountEntity, meeting, prospect, user } from "~/server/db/schema";
 import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
@@ -88,9 +88,23 @@ export const meetingsRouter = createTRPCRouter({
             email: user.email,
             image: user.image,
           },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
         })
         .from(meeting)
         .leftJoin(user, eq(meeting.bdrId, user.id))
+        .leftJoin(accountEntity, eq(meeting.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(meeting.prospectId, prospect.id))
         .where(and(...conditions))
         .orderBy(desc(meeting.startTime))
         .limit(limit)
@@ -98,9 +112,11 @@ export const meetingsRouter = createTRPCRouter({
 
       // logger.info(`Number of meetings: ${meetings.length}`);
 
-      return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr }) => ({
+      return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr, account, prospect: prospectData }) => ({
         ...m,
         bdr,
+        account: account ?? undefined,
+        prospect: prospectData ?? undefined,
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
         aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
         alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],

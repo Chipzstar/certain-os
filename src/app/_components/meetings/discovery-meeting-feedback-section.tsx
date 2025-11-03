@@ -13,7 +13,6 @@ import {
   RiDownloadLine,
   RiMagicLine,
 } from "@remixicon/react";
-import { CustomCard } from "~/components/CustomCard";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { AIWorkflowDialog, type WorkflowContext } from "../modals/ai-workflow-dialog";
@@ -239,8 +238,7 @@ export function DiscoveryMeetingFeedbackSection({ initialMeetings }: DiscoveryMe
         workflowDescription={selectedFeedback?.feedback ?? "AI-powered coaching recommendations"}
         context={workflowContext}
       />
-      <section className="mb-8">
-        <CustomCard>
+      <div>
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <RiMessage3Line className="h-5 w-5 text-indigo-600" />
@@ -517,8 +515,7 @@ export function DiscoveryMeetingFeedbackSection({ initialMeetings }: DiscoveryMe
             )}
           </div>
         </div>
-      </CustomCard>
-    </section>
+      </div>
     </>
   );
 }
