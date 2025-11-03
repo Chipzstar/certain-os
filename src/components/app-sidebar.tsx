@@ -159,25 +159,27 @@ export function AppSidebar() {
         ) : (
           <div
             className="flex cursor-pointer items-center space-x-2"
+            role="button"
+            tabIndex={0}
           >
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-lg"
-              onClick={() => {
-                router.replace("/");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  router.replace("/");
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg">
               <Image src="/logo.svg" alt="CertainOS" width={32} height={32} />
             </div>
             <div className="flex w-full items-center justify-between space-x-2">
-              <div className="group-data-[collapsible=icon]:hidden">
+              <div
+                className="group-data-[collapsible=icon]:hidden"
+                onClick={() => {
+                  router.replace("/");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.replace("/");
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
                 <Image
                   src="/logo_text.png"
                   alt="CertainOS"
