@@ -14,8 +14,8 @@ import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
 
 interface AccountTouchpointsSectionProps {
-  accountId: string | null;
-  accountName?: string | null;
+  accountId: string;
+  accountName: string;
   currentTouchpointId?: string; // To exclude current touchpoint from list
 }
 

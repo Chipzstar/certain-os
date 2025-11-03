@@ -43,7 +43,14 @@ export const teamsRouter = createTRPCRouter({
   }),
   removeMember: managerProcedure.input(z.object({ memberId: z.string() })).mutation(async ({ ctx, input }) => {
     logger.debug("Removing member:", input.memberId);
-    await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId));
+    const result = await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId)).returning();
+    logger.debug("Result:", result);
+    if (result.length === 0) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Team member not found",
+      });
+    }
     return { success: true, memberId: input.memberId };
   }),
 

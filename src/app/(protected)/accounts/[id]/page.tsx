@@ -1,20 +1,25 @@
 import { redirect } from "next/navigation";
-import { auth } from "~/server/auth";
+import { auth } from "~/lib/auth";
 import { AccountDetailView } from "~/app/_components/accounts/account-detail-view";
+import { headers } from "next/headers";
+import { HydrateClient } from "~/trpc/server";
 
-interface AccountDetailPageProps {
-  params: {
-    id: string;
-  };
-}
+export default async function AccountDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const paramsData = await params;
+  const id = paramsData.id;
 
-export default async function AccountDetailPage({ params }: AccountDetailPageProps) {
-  const session = await auth();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
   if (!session) {
     redirect("/sign-in");
   }
 
-  return <AccountDetailView accountId={params.id} />;
+  return (
+    <HydrateClient>
+      <AccountDetailView accountId={id} />
+    </HydrateClient>
+  );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { RiBuilding2Line, RiTrendUpLine, RiFlashlightLine, RiArrowDownLine } from "@remixicon/react";
-import { KPICard } from "~/components/KPICard";
+import { RiBuilding2Line, RiLineChartLine, RiFlashlightLine, RiArrowDownLine } from "@remixicon/react";
+import { KPICard } from "~/components/kpi-card";
 
 interface AccountItem {
   account: {
@@ -32,7 +32,7 @@ export function AccountsKPISection({ accounts }: AccountsKPISectionProps) {
     : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 pl-4 mb-4">
       <KPICard
         title="Total Accounts"
         value={totalAccounts.toString()}
@@ -51,7 +51,7 @@ export function AccountsKPISection({ accounts }: AccountsKPISectionProps) {
       <KPICard
         title="Avg Engagement Score"
         value={avgEngagement.toFixed(0)}
-        icon={<RiTrendUpLine className="h-6 w-6" />}
+        icon={<RiLineChartLine className="h-6 w-6" />}
         trend={null}
         variant={avgEngagement >= 70 ? "success" : avgEngagement >= 40 ? "warning" : "error"}
       />

@@ -27,6 +27,7 @@ interface Attendee {
 }
 
 interface Meeting {
+  id?: string; // Meeting ID for linking
   rep: {
     name: string;
     avatar: string;

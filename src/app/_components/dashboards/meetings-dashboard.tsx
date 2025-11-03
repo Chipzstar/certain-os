@@ -160,8 +160,8 @@ export function MeetingsDashboard({
                   View Reports
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <RiDownloadLine className="h-4 w-4 mr-2" />
+              <DropdownMenuItem disabled>
+                <RiDownloadLine className="mr-2 h-4 w-4" />
                 Export
               </DropdownMenuItem>
             </DropdownMenuContent>
