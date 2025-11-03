@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { emailConversation, emailMessage, emailInsight, user } from "~/server/db/schema";
+import { emailConversation, emailMessage, emailInsight, user, accountEntity, prospect } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
@@ -79,7 +79,7 @@ export const emailsRouter = createTRPCRouter({
         conditions.push(lte(emailConversation.lastMessageAt, endDate));
       }
 
-      // Query conversations with BDR details
+      // Query conversations with BDR, account, and prospect details
       const conversations = await ctx.db
         .select({
           conversation: emailConversation,
@@ -89,17 +89,33 @@ export const emailsRouter = createTRPCRouter({
             email: user.email,
             image: user.image,
           },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
         })
         .from(emailConversation)
         .leftJoin(user, eq(emailConversation.bdrId, user.id))
+        .leftJoin(accountEntity, eq(emailConversation.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(emailConversation.prospectId, prospect.id))
         .where(and(...conditions))
         .orderBy(desc(emailConversation.lastMessageAt))
         .limit(limit)
         .offset(offset);
 
-      return conversations.filter(({ bdr }) => bdr).map(({ conversation, bdr }) => ({
+      return conversations.filter(({ bdr }) => bdr).map(({ conversation, bdr, account, prospect: prospectData }) => ({
         ...conversation,
         bdr,
+        account: account ?? undefined,
+        prospect: prospectData ?? undefined,
         participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
         labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
       }));

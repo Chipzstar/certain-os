@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { call, callInsight, user } from "~/server/db/schema";
+import { call, callInsight, user, accountEntity, prospect } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncCalls } from "~/lib/python-client";
@@ -93,7 +93,7 @@ export const callsRouter = createTRPCRouter({
         conditions.push(lte(call.startTime, endDate));
       }
 
-      // Query calls with BDR details
+      // Query calls with BDR, account, and prospect details
       const calls = await ctx.db
         .select({
           call: call,
@@ -103,17 +103,33 @@ export const callsRouter = createTRPCRouter({
             email: user.email,
             image: user.image,
           },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
         })
         .from(call)
         .leftJoin(user, eq(call.bdrId, user.id))
+        .leftJoin(accountEntity, eq(call.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(call.prospectId, prospect.id))
         .where(and(...conditions))
         .orderBy(desc(call.startTime))
         .limit(limit)
         .offset(offset);
 
-      return calls.filter(({ bdr }) => bdr).map(({ call: c, bdr }) => ({
+      return calls.filter(({ bdr }) => bdr).map(({ call: c, bdr, account, prospect: prospectData }) => ({
         ...c,
         bdr,
+        account: account ?? undefined,
+        prospect: prospectData ?? undefined,
         keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [] as string[],
         salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
       }));

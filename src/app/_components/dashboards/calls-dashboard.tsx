@@ -1,11 +1,17 @@
 "use client";
 
-import { FileText, RefreshCw } from "lucide-react";
-import Link from "next/link";
 import { useState, useMemo } from "react";
+import { RiMoreLine, RiRefreshLine, RiDownloadLine } from "@remixicon/react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import { Button } from "~/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { type TimeRange } from "~/lib/types";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
@@ -124,39 +130,44 @@ export function CallsDashboard({
   }
 
   return (
-    <main className="relative min-h-screen w-full p-8">
-      <div className="flex items-center justify-between">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Calls</h2>
-          <p className="mt-1 text-sm text-gray-600">
-            View and analyze all your calls and their performance metrics
-          </p>
+    <main className="relative min-h-screen w-full py-8 pr-4">
+      <div className="mb-4 flex items-center justify-between pl-4">
+        <h2 className="text-lg font-semibold text-gray-900">Your Calls</h2>
+        <div className="flex items-center gap-3">
+          <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
+          <GenerateReportDialog context="calls" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <RiMoreLine className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={handleSyncAllCalls}
+                disabled={isSyncing || teamMembers.length === 0}
+              >
+                <RiRefreshLine
+                  className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`}
+                />
+                {isSyncing ? "Syncing..." : "Sync Calls"}
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/reports">View Reports</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <RiDownloadLine className="mr-2 h-4 w-4" />
+                Export
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
       </div>
 
       <CallsKPISection
         callStats={callStats ?? initialCallStats}
         isLoading={statsLoading}
       />
-
-      <div className="mb-8 flex items-center justify-end gap-3">
-        <Button
-          variant="outline"
-          onClick={handleSyncAllCalls}
-          disabled={isSyncing || teamMembers.length === 0}
-        >
-          <RefreshCw className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
-          {isSyncing ? "Syncing..." : "Sync Calls"}
-        </Button>
-        <Link href="/reports">
-          <Button variant="outline">
-            <FileText className="mr-2 h-4 w-4" />
-            View Reports
-          </Button>
-        </Link>
-        <GenerateReportDialog context="home" />
-      </div>
 
       <CallsTable
         key={bdrFilter}
