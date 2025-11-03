@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { RiMoreLine, RiRefreshLine, RiDownloadLine } from "@remixicon/react";
+import { RiDownloadLine, RiRefreshLine } from "@remixicon/react";
+import { FileText, MoreVertical } from "lucide-react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
+import {
+  TimeFilterSelect,
+  getDateRangeFromFilter,
+} from "~/components/time-filter-select";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -12,13 +17,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import { ONE_MINUTE_IN_MS } from "~/lib/constants";
 import { type TimeRange } from "~/lib/types";
 import { api, type RouterOutputs } from "~/trpc/react";
-import {
-  TimeFilterSelect,
-  getDateRangeFromFilter,
-} from "~/components/time-filter-select";
-import { ONE_MINUTE_IN_MS } from "~/lib/constants";
 import { CallsKPISection, CallsTable } from "../calls";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
@@ -139,7 +140,8 @@ export function CallsDashboard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
-                <RiMoreLine className="h-4 w-4" />
+                <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Open actions menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -153,7 +155,10 @@ export function CallsDashboard({
                 {isSyncing ? "Syncing..." : "Sync Calls"}
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/reports">View Reports</Link>
+                <Link href="/reports" className="cursor-pointer">
+                  <FileText className="mr-2 h-4 w-4" />
+                  View Reports
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <RiDownloadLine className="mr-2 h-4 w-4" />

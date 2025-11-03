@@ -20,6 +20,7 @@ import { type TimeRange } from "~/lib/types";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { MeetingsKPISection, UpcomingMeetingsSection } from "../meetings";
 import { RiDownloadLine } from "@remixicon/react";
+import { ONE_MINUTE_IN_MS } from "~/lib/constants";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type Meetings = RouterOutputs["meetings"]["getMeetings"];
@@ -72,7 +73,7 @@ export function MeetingsDashboard({
       },
       {
         // initialData: initialMeetings,
-        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
         // gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
       },
     );
@@ -134,7 +135,7 @@ export function MeetingsDashboard({
       <div className="mb-4 flex items-center justify-between pl-4">
         <h2 className="text-lg font-semibold text-gray-900">Your Meetings</h2>
         <div className="flex items-center gap-3">
-          <GenerateReportDialog context="home" />
+          <GenerateReportDialog context="meetings" />
           <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

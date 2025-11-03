@@ -24,7 +24,7 @@ import {
 import { api } from "~/trpc/react"
 
 interface GenerateReportDialogProps {
-  context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals";
+  context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals" | "meetings" | "calls" | "emails";
 }
 
 interface SuggestedReport {
