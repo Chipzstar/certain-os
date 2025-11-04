@@ -34,7 +34,7 @@ import { api, type RouterOutputs } from "~/trpc/react";
 export function MappingsDashboard({
   teams,
 }: {
-  teams: RouterOutputs["teams"]["getTeamMembers"];
+  teams: RouterOutputs["teams"]["getTeams"];
 }) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);

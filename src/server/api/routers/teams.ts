@@ -1,5 +1,5 @@
 import { eq, inArray, desc, gte, and } from "drizzle-orm";
-import { teamMember, user, call, meeting, emailConversation, emailMessage, callInsight, meetingFeedback } from "~/server/db/schema";
+import { teamMember, user, call, meeting, emailConversation, emailMessage, callInsight, meetingFeedback, team } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
@@ -13,6 +13,15 @@ import { logger } from "~/lib/logger";
  * All endpoints enforce team-based access control.
  */
 export const teamsRouter = createTRPCRouter({
+  getTeams: managerProcedure.output(z.array(z.object({ id: z.string(), name: z.string() }))).query(async ({ ctx }) => {
+    const { managedTeamIds } = ctx;
+    const teams = await ctx.db
+      .select({ id: team.id, name: team.name, managerId: team.managerId, managerName: user.name })
+      .from(team)
+      .leftJoin(user, eq(team.managerId, user.id))
+      .where(inArray(team.id, managedTeamIds));
+    return teams.map((team) => ({ id: team.id, name: team.name }));
+  }),
   /**
    * Get team members for BDM's managed teams
    */
@@ -164,7 +173,7 @@ export const teamsRouter = createTRPCRouter({
       // Get recent email messages from these conversations
       const conversationIds = recentEmailConversations.map(conv => conv.id);
       let recentEmailMessages: typeof emailMessage.$inferSelect[] = [];
-      
+
       if (conversationIds.length > 0) {
         recentEmailMessages = await ctx.db
           .select()
@@ -220,10 +229,10 @@ export const teamsRouter = createTRPCRouter({
           duration: totalCallDuration,
           recent: recentCalls.map(c => {
             const insight = callInsights.find(i => i.callId === c.id);
-            const recommendations = insight?.recommendations 
+            const recommendations = insight?.recommendations
               ? (JSON.parse(insight.recommendations) as string[])
               : [];
-            
+
             return {
               id: c.id,
               date: c.startTime,
@@ -241,26 +250,26 @@ export const teamsRouter = createTRPCRouter({
           upcoming: upcomingMeetings,
           recent: recentMeetings.map(m => {
             const feedback = meetingFeedbacks.find(f => f.meetingId === m.id);
-            const attendeesList = m.attendees 
+            const attendeesList = m.attendees
               ? (JSON.parse(m.attendees) as Array<{ email?: string; name?: string }>)
-                  .map(a => a.name ?? a.email ?? "Unknown")
-                  .filter(Boolean)
+                .map(a => a.name ?? a.email ?? "Unknown")
+                .filter(Boolean)
               : [];
-            
+
             // Build key points from feedback
             const keyPoints: string[] = [];
             if (feedback) {
               if (feedback.nextSteps) keyPoints.push(`Next Steps: ${feedback.nextSteps}`);
-              
-              const painPoints = feedback.painPoints 
+
+              const painPoints = feedback.painPoints
                 ? (JSON.parse(feedback.painPoints) as string[])
                 : [];
               painPoints.forEach(point => keyPoints.push(point));
-              
+
               if (feedback.budgetRange) keyPoints.push(`Budget: ${feedback.budgetRange}`);
               if (feedback.timeline) keyPoints.push(`Timeline: ${feedback.timeline}`);
             }
-            
+
             return {
               id: m.id,
               title: m.title ?? "Untitled Meeting",
@@ -281,10 +290,10 @@ export const teamsRouter = createTRPCRouter({
           recent: recentEmailMessages.map(m => {
             // Parse recipients
             const toRecipients = m.to ? (JSON.parse(m.to) as Array<{ email?: string; name?: string }>) : [];
-            const recipient = m.direction === "sent" 
+            const recipient = m.direction === "sent"
               ? (toRecipients[0]?.name ?? toRecipients[0]?.email ?? undefined)
               : m.from;
-            
+
             return {
               id: m.id,
               subject: m.subject ?? "No Subject",

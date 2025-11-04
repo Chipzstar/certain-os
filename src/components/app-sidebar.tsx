@@ -152,6 +152,7 @@ export function AppSidebar() {
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
   const router = useRouter();
+
   return (
     <Sidebar collapsible="icon" className="border-r border-gray-200">
       <SidebarHeader
@@ -384,7 +385,7 @@ export function AppSidebar() {
           "p-2": state === "collapsed",
         })}
       >
-        <UserMenu collapsed={state === "collapsed"} />
+        <UserMenu isAdmin={isAdmin} collapsed={state === "collapsed"} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

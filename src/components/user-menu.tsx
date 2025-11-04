@@ -1,6 +1,6 @@
 "use client";
 
-import { RiLogoutBoxLine, RiPlugLine, RiShieldUserLine, RiFileCopyLine } from "@remixicon/react";
+import { RiFileCopyLine, RiLogoutBoxLine, RiNodeTree, RiPlugLine, RiShieldUserLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,10 +17,11 @@ import { authClient, useSession } from "~/lib/auth-client";
 import { cn } from "~/lib/utils";
 
 interface UserMenuProps {
+  isAdmin: boolean;
   collapsed?: boolean;
 }
 
-export function UserMenu({ collapsed = false }: UserMenuProps) {
+export function UserMenu({ isAdmin, collapsed = false }: UserMenuProps) {
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -42,8 +43,6 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
       toast.success("User ID copied to clipboard");
     }
   }
-
-  const isAdmin = session?.user?.role === "admin";
 
   if (!session) {
     return null;
@@ -126,6 +125,12 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
           <Link href="/integrations" className="cursor-pointer">
             <RiPlugLine className="mr-2 h-4 w-4" />
             <span>Integrations</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings/mappings" className="cursor-pointer">
+            <RiNodeTree className="mr-2 h-4 w-4" />
+            <span>Touchpoint Mappings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">

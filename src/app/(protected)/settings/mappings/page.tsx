@@ -13,7 +13,7 @@ export default async function MappingsPage() {
   if (!session) {
     redirect("/sign-in");
   }
-  const teams = await api.teams.getTeamMembers();
+  const teams = await api.teams.getTeams();
 
   return (
     <HydrateClient>
@@ -21,4 +21,3 @@ export default async function MappingsPage() {
     </HydrateClient>
   );
 }
-
