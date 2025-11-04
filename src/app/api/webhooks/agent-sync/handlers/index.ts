@@ -16,7 +16,7 @@ export {
 
 export {
   handleRecordingStarted,
-  handleRecordingProcessing,
+  handleRecordingProcessed,
   handleRecordingInsightsReady,
   handleRecordingFailed,
 } from "./recording-handlers";

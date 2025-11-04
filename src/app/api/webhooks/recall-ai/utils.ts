@@ -106,9 +106,9 @@ export function mapBotEventToStatus(event: string) {
 }
 
 /**
- * Trigger Python backend to process transcript and generate insights
+ * Trigger Python backend to generate transcript and process it
  */
-export async function triggerTranscriptProcessing(meetingId: string, botId: string) {
+export async function triggerRecordingProcessing(meetingId: string, botId: string) {
   try {
     const pythonBackendUrl = env.PYTHON_BACKEND_URL;
     const apiKey = env.PYTHON_BACKEND_API_KEY;
@@ -143,4 +143,49 @@ export async function triggerTranscriptProcessing(meetingId: string, botId: stri
     });
   }
 }
+
+/**
+ * Fetch the asynchronous transcript from the recording and update the meeting record
+ */
+export async function fetchAsynchronousTranscript(
+  botId: string,
+  transcriptId: string
+) {
+  try {
+    const pythonBackendUrl = env.PYTHON_BACKEND_URL;
+    const apiKey = env.PYTHON_BACKEND_API_KEY;
+
+    if (!pythonBackendUrl) {
+      logger.warn("Python backend URL not configured");
+      return;
+    }
+
+    const response = await fetch(`${pythonBackendUrl}/api/transcript/fetch`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+      },
+      body: JSON.stringify({
+        bot_id: botId,
+        transcript_id: transcriptId,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Python backend returned ${response.status}`);
+    }
+
+    logger.info("Asynchronous transcript fetched", { botId, transcriptId });
+    // return await response.json() as unknown as TranscriptResponse;
+  } catch (error) {
+    logger.error("Failed to fetch asynchronous transcript", {
+      error: error instanceof Error ? error.message : "Unknown error",
+      botId,
+      transcriptId,
+    });
+  }
+}
+
+
 

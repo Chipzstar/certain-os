@@ -2,7 +2,7 @@ import { db } from "~/server/db";
 import { meeting } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
 import { eq } from "drizzle-orm";
-import { findMeetingByBotId, triggerTranscriptProcessing } from "../utils";
+import { fetchAsynchronousTranscript, findMeetingByBotId } from "../utils";
 import type { TranscriptData, MeetingUpdateData } from "../schemas";
 
 
@@ -22,6 +22,7 @@ import type { TranscriptData, MeetingUpdateData } from "../schemas";
  * }
  */
 export async function handleTranscriptEvent(event: string, data: TranscriptData) {
+  logger.debug("Handling transcript event", JSON.stringify(data, null, 2));
   const botId = data.bot.id;
   const transcriptId = data.transcript.id;
   const recordingId = data.recording.id;
@@ -55,7 +56,7 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
       updateData.recordingStatus = "completed";
       // Store transcript and recording IDs in metadata if available
       // Note: URLs would need to be fetched via Recall.ai API using these IDs
-      
+
       // Update database first
       await db
         .update(meeting)
@@ -68,9 +69,9 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
         transcriptId,
         recordingId,
       });
-      
+
       // Trigger Python backend to fetch transcript and generate AI insights
-      await triggerTranscriptProcessing(meetingRecord.id, botId);
+      await fetchAsynchronousTranscript(botId, transcriptId);
       return;
 
     case "transcript.failed":

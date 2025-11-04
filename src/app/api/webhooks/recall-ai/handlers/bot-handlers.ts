@@ -2,7 +2,7 @@ import { db } from "~/server/db";
 import { meeting } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
 import { eq } from "drizzle-orm";
-import { findMeetingByBotId, mapBotEventToStatus, triggerTranscriptProcessing } from "../utils";
+import { findMeetingByBotId, mapBotEventToStatus, triggerRecordingProcessing } from "../utils";
 import type { BotData, MeetingUpdateData } from "../schemas";
 
 
@@ -63,7 +63,7 @@ export async function handleBotEvent(event: string, data: BotData) {
         .where(eq(meeting.id, meetingRecord.id));
       
       // Trigger Python backend processing
-      await triggerTranscriptProcessing(meetingRecord.id, botId);
+      await triggerRecordingProcessing(meetingRecord.id, botId);
       return;
     }
   }
@@ -90,7 +90,7 @@ export async function handleBotEvent(event: string, data: BotData) {
 
   // Trigger Python backend processing when recording is done
   if (event === "bot.done") {
-    await triggerTranscriptProcessing(meetingRecord.id, botId);
+    await triggerRecordingProcessing(meetingRecord.id, botId);
   }
 }
 

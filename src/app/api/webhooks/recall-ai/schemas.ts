@@ -130,17 +130,68 @@ export const CalendarDataSchema = z.object({
 });
 
 /**
- * Webhook payload schema
+ * Individual webhook payload schemas for each specific event
+ * Each event value maps to its corresponding data schema
  */
-export const WebhookPayloadSchema = z.object({
-  event: WebhookEventSchema,
-  data: z.union([
-    BotDataSchema, 
-    TranscriptDataSchema, 
-    RecordingDataSchema,
-    CalendarDataSchema,
-  ]),
-});
+
+// Bot event payloads
+const BotJoiningCallSchema = z.object({ event: z.literal("bot.joining_call"), data: BotDataSchema });
+const BotInWaitingRoomSchema = z.object({ event: z.literal("bot.in_waiting_room"), data: BotDataSchema });
+const BotInCallNotRecordingSchema = z.object({ event: z.literal("bot.in_call_not_recording"), data: BotDataSchema });
+const BotRecordingPermissionAllowedSchema = z.object({ event: z.literal("bot.recording_permission_allowed"), data: BotDataSchema });
+const BotRecordingPermissionDeniedSchema = z.object({ event: z.literal("bot.recording_permission_denied"), data: BotDataSchema });
+const BotInCallRecordingSchema = z.object({ event: z.literal("bot.in_call_recording"), data: BotDataSchema });
+const BotCallEndedSchema = z.object({ event: z.literal("bot.call_ended"), data: BotDataSchema });
+const BotDoneSchema = z.object({ event: z.literal("bot.done"), data: BotDataSchema });
+const BotFatalSchema = z.object({ event: z.literal("bot.fatal"), data: BotDataSchema });
+
+// Transcript event payloads
+const TranscriptProcessingSchema = z.object({ event: z.literal("transcript.processing"), data: TranscriptDataSchema });
+const TranscriptDoneSchema = z.object({ event: z.literal("transcript.done"), data: TranscriptDataSchema });
+const TranscriptFailedSchema = z.object({ event: z.literal("transcript.failed"), data: TranscriptDataSchema });
+const TranscriptDeletedSchema = z.object({ event: z.literal("transcript.deleted"), data: TranscriptDataSchema });
+
+// Recording event payloads
+const RecordingProcessingSchema = z.object({ event: z.literal("recording.processing"), data: RecordingDataSchema });
+const RecordingDoneSchema = z.object({ event: z.literal("recording.done"), data: RecordingDataSchema });
+const RecordingFailedSchema = z.object({ event: z.literal("recording.failed"), data: RecordingDataSchema });
+const RecordingDeletedSchema = z.object({ event: z.literal("recording.deleted"), data: RecordingDataSchema });
+
+// Calendar event payloads
+const CalendarSyncEventsSchema = z.object({ event: z.literal("calendar.sync_events"), data: CalendarDataSchema });
+const CalendarDeletedSchema = z.object({ event: z.literal("calendar.deleted"), data: CalendarDataSchema });
+const CalendarUpdateSchema = z.object({ event: z.literal("calendar.update"), data: CalendarDataSchema });
+
+/**
+ * Webhook payload schema using discriminated union
+ * The event field determines which data schema to validate against
+ */
+export const WebhookPayloadSchema = z.discriminatedUnion("event", [
+  // Bot events
+  BotJoiningCallSchema,
+  BotInWaitingRoomSchema,
+  BotInCallNotRecordingSchema,
+  BotRecordingPermissionAllowedSchema,
+  BotRecordingPermissionDeniedSchema,
+  BotInCallRecordingSchema,
+  BotCallEndedSchema,
+  BotDoneSchema,
+  BotFatalSchema,
+  // Transcript events
+  TranscriptProcessingSchema,
+  TranscriptDoneSchema,
+  TranscriptFailedSchema,
+  TranscriptDeletedSchema,
+  // Recording events
+  RecordingProcessingSchema,
+  RecordingDoneSchema,
+  RecordingFailedSchema,
+  RecordingDeletedSchema,
+  // Calendar events
+  CalendarSyncEventsSchema,
+  CalendarDeletedSchema,
+  CalendarUpdateSchema,
+]);
 
 export type MeetingUpdateData = Partial<typeof meeting.$inferInsert>;
 export type BotEvent = z.infer<typeof BotEventSchema>;

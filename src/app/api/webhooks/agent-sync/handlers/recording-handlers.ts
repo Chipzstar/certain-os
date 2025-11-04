@@ -35,14 +35,14 @@ export async function handleRecordingStarted(data: WebhookPayload["data"]) {
 /**
  * Handle recording processing event
  */
-export async function handleRecordingProcessing(data: WebhookPayload["data"]) {
-  logger.info("Handling recording processing event", {
+export async function handleRecordingProcessed(data: WebhookPayload["data"]) {
+  logger.info("Handling recording processed event", {
     meetingId: data.meeting_id,
     botId: data.bot_id,
   });
 
   if (!data.meeting_id) {
-    logger.warn("No meeting_id provided for recording processing event");
+    logger.warn("No meeting_id provided for recording processed event");
     return;
   }
 
@@ -54,7 +54,7 @@ export async function handleRecordingProcessing(data: WebhookPayload["data"]) {
     })
     .where(eq(meeting.id, data.meeting_id));
 
-  logger.info("Updated meeting recording status to processing", {
+  logger.info("Updated meeting recording status to processed", {
     meetingId: data.meeting_id,
   });
 }

@@ -9,7 +9,7 @@ import {
   handleCallSyncComplete,
   handleAgentError,
   handleRecordingStarted,
-  handleRecordingProcessing,
+  handleRecordingProcessed,
   handleRecordingInsightsReady,
   handleRecordingFailed,
 } from "./handlers";
@@ -30,7 +30,7 @@ import {
  * 
  * Recording Events:
  * - recording_started: Recording bot started for meeting
- * - recording_processing: Recording is being processed
+ * - recording_processed: Recording is processed
  * - recording_insights_ready: AI insights generated from recording
  * - recording_failed: Recording failed
  */
@@ -105,8 +105,8 @@ export async function POST(request: NextRequest) {
       case "recording_started":
         await handleRecordingStarted(payload.data);
         break;
-      case "recording_processing":
-        await handleRecordingProcessing(payload.data);
+      case "recording_processed":
+        await handleRecordingProcessed(payload.data);
         break;
       case "recording_insights_ready":
         await handleRecordingInsightsReady(payload.data);

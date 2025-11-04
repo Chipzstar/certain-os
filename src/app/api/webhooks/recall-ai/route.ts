@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     try {
       logger.debug("Parsed Recall.ai webhook payload", {
         event: (verifiedPayload as WebhookPayload).event,
+        data: (verifiedPayload as WebhookPayload).data,
       });
       payload = WebhookPayloadSchema.parse(verifiedPayload);
     } catch (error) {
@@ -104,6 +105,7 @@ export async function POST(request: NextRequest) {
 
     logger.info("Processing Recall.ai webhook event", {
       event: payload.event,
+      data: payload.data,
     });
 
     // Route to appropriate handler based on event type

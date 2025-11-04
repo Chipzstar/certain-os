@@ -10,9 +10,12 @@ export const WebhookEventSchema = z.enum([
   "calls_sync_complete",
   "agent_error",
   "recording_started",
-  "recording_processing",
+  "recording_processed",
   "recording_insights_ready",
   "recording_failed",
+  "transcript_processed",
+  "transcript_failed",
+  "insights_generated",
 ]);
 
 /**

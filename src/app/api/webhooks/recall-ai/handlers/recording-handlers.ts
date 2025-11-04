@@ -2,7 +2,7 @@ import { db } from "~/server/db";
 import { meeting } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
 import { eq } from "drizzle-orm";
-import { findMeetingByBotId, triggerTranscriptProcessing } from "../utils";
+import { findMeetingByBotId, triggerRecordingProcessing } from "../utils";
 import type { RecordingData, MeetingUpdateData } from "../schemas";
 
 
@@ -65,7 +65,7 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
       });
       
       // Trigger Python backend to fetch recording and generate AI insights
-      await triggerTranscriptProcessing(meetingRecord.id, botId);
+      await triggerRecordingProcessing(meetingRecord.id, botId);
       return;
 
     case "recording.failed": {

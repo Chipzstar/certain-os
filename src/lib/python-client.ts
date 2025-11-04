@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { env } from "~/env";
 
 const { PYTHON_BACKEND_URL, PYTHON_BACKEND_API_KEY } = env;
@@ -27,8 +27,13 @@ export async function triggerBDRSync(
             message: string;
         };
     } catch (error: unknown) {
-        console.error('Failed to trigger sync:', error);
-        throw new Error(`Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`);
+        if (error instanceof AxiosError) {
+            console.error('Failed to trigger sync:', error.response?.data);
+            throw new Error(`Failed to trigger sync: ${error.response?.data?.message}`);
+        } else {
+            console.error('Failed to trigger sync:', error);
+            throw new Error(`Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
 }
 
