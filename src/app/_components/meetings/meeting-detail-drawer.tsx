@@ -33,6 +33,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "~/components/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
@@ -205,14 +206,21 @@ export function MeetingDetailDrawer({
           </DrawerHeader>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="space-y-6">
-              {/* Meeting Details */}
-              <div>
-                <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                  Meeting Details
-                </h3>
-                <div className="space-y-4 rounded-lg bg-white p-4">
+          <div className="flex-1 overflow-hidden">
+            <Tabs defaultValue="details" className="flex h-full flex-col">
+              <TabsList className="mx-6 mt-4 grid w-auto grid-cols-2">
+                <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="touchpoints">Related Touchpoints</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="details" className="flex-1 overflow-y-auto p-6 mt-0">
+                <div className="space-y-6">
+                  {/* Meeting Details */}
+                  <div>
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Meeting Details
+                    </h3>
+                    <div className="space-y-4 rounded-lg bg-white p-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -587,9 +595,11 @@ export function MeetingDetailDrawer({
                   </div>
                 ) : null;
               })()}
+                </div>
+              </TabsContent>
 
-              {/* Account Touchpoints */}
-              {meeting.accountId && (
+              <TabsContent value="touchpoints" className="flex-1 overflow-y-auto p-6 mt-0">
+                {meeting.accountId ? (
                   <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                     <h3 className="mb-4 text-lg font-semibold text-gray-900">
                       Related Touchpoints
@@ -600,8 +610,13 @@ export function MeetingDetailDrawer({
                       currentTouchpointId={meeting.id}
                     />
                   </div>
+                ) : (
+                  <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                    <p className="text-sm text-gray-500">No account associated with this meeting</p>
+                  </div>
                 )}
-            </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
       </DrawerContent>

@@ -10,6 +10,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "~/components/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
@@ -131,10 +132,17 @@ export function ThreadDetailDrawer({
             </DrawerHeader>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-6">
-                {/* Thread Overview */}
-                <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
+            <div className="flex-1 overflow-hidden">
+              <Tabs defaultValue="details" className="flex h-full flex-col">
+                <TabsList className="mx-6 mt-4 grid w-auto grid-cols-2">
+                  <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="touchpoints">Related Touchpoints</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="details" className="flex-1 overflow-y-auto p-6 mt-0">
+                  <div className="space-y-6">
+                    {/* Thread Overview */}
+                    <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-200">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -271,21 +279,28 @@ export function ThreadDetailDrawer({
                     </div>
                   )}
                 </div>
-
-                {/* Account Touchpoints */}
-                {conversation.accountId && (
-                  <div>
-                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                      Related Touchpoints
-                    </h3>
-                    <AccountTouchpointsSection
-                      accountId={conversation.accountId}
-                      accountName={conversation.account?.name ?? "Unknown Account"}
-                      currentTouchpointId={conversation.id}
-                    />
                   </div>
-                )}
-              </div>
+                </TabsContent>
+
+                <TabsContent value="touchpoints" className="flex-1 overflow-y-auto p-6 mt-0">
+                  {conversation.accountId ? (
+                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                      <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                        Related Touchpoints
+                      </h3>
+                      <AccountTouchpointsSection
+                        accountId={conversation.accountId}
+                        accountName={conversation.account?.name ?? "Unknown Account"}
+                        currentTouchpointId={conversation.id}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                      <p className="text-sm text-gray-500">No account associated with this thread</p>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
         )}

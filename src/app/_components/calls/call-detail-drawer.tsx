@@ -18,6 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "~/components/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import type { RouterOutputs } from "~/trpc/react";
@@ -186,10 +187,17 @@ export function CallDetailDrawer({
             </DrawerHeader>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-6">
-                {/* Call Overview */}
-                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex-1 overflow-hidden">
+              <Tabs defaultValue="details" className="flex h-full flex-col">
+                <TabsList className="mx-6 mt-4 grid w-auto grid-cols-2">
+                  <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="touchpoints">Related Touchpoints</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="details" className="flex-1 overflow-y-auto p-6 mt-0">
+                  <div className="space-y-6">
+                    {/* Call Overview */}
+                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                   <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
                     <RiPhoneLine className="h-5 w-5" />
                     Call Overview
@@ -439,21 +447,28 @@ export function CallDetailDrawer({
                       })()}
                   </div>
                 </div>
-
-                {/* Account Touchpoints */}
-                {call.accountId && (
-                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                      Related Touchpoints
-                    </h3>
-                    <AccountTouchpointsSection
-                      accountId={call.accountId}
-                      accountName={call.account?.name ?? "Unknown Company"}
-                      currentTouchpointId={call.id}
-                    />
                   </div>
-                )}
-              </div>
+                </TabsContent>
+
+                <TabsContent value="touchpoints" className="flex-1 overflow-y-auto p-6 mt-0">
+                  {call.accountId ? (
+                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                      <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                        Related Touchpoints
+                      </h3>
+                      <AccountTouchpointsSection
+                        accountId={call.accountId}
+                        accountName={call.account?.name ?? "Unknown Company"}
+                        currentTouchpointId={call.id}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                      <p className="text-sm text-gray-500">No account associated with this call</p>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
         )}
