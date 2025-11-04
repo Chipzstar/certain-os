@@ -29,7 +29,8 @@ export async function triggerBDRSync(
     } catch (error: unknown) {
         if (error instanceof AxiosError) {
             console.error('Failed to trigger sync:', error.response?.data);
-            throw new Error(`Failed to trigger sync: ${error.response?.data?.message}`);
+            const message = (error.response?.data as { message?: string })?.message;
+            throw new Error(message ?? 'Failed to trigger sync');
         } else {
             console.error('Failed to trigger sync:', error);
             throw new Error(`Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`);
