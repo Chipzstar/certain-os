@@ -153,6 +153,9 @@ export const meetingsRouter = createTRPCRouter({
           },
         })
         .from(meeting)
+        .leftJoin(user, eq(meeting.bdrId, user.id))
+        .leftJoin(accountEntity, eq(meeting.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(meeting.prospectId, prospect.id))
         .where(eq(meeting.id, input.id))
         .limit(1);
 

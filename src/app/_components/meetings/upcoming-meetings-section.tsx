@@ -6,6 +6,7 @@ import {
   isTomorrow as isTomorrowFn,
 } from "date-fns";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CustomCard } from "~/components/CustomCard";
 import { MeetingsDataTable } from "~/components/meetings-data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
@@ -15,7 +16,6 @@ import {
   type WorkflowContext,
 } from "../modals/ai-workflow-dialog";
 import { MeetingDetailDrawer } from "./meeting-detail-drawer";
-import { DiscoveryMeetingFeedbackSection } from "./discovery-meeting-feedback-section";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
@@ -82,6 +82,8 @@ export function UpcomingMeetingsSection({
   bdrFilter: _bdrFilter,
   onBdrFilterChange: _onBdrFilterChange,
 }: UpcomingMeetingsSectionProps) {
+  const router = useRouter();
+
   // Filter for scheduled meetings only
   const upcomingMeetings = useMemo(() => {
     return meetings.filter((m) => m.status === "scheduled");
@@ -99,6 +101,10 @@ export function UpcomingMeetingsSection({
   function handleMeetingClick(meeting: DatabaseMeeting) {
     setSelectedMeeting(meeting);
     setDrawerOpen(true);
+  }
+
+  function handlePastMeetingClick(meeting: DatabaseMeeting) {
+    router.push(`/meetings/${meeting.id}`);
   }
 
   // Build context for the AI workflow dialog based on selected meeting
@@ -182,7 +188,11 @@ export function UpcomingMeetingsSection({
             </TabsContent>
             
             <TabsContent value="past" className="mt-0">
-              <DiscoveryMeetingFeedbackSection initialMeetings={completedMeetings} />
+              <MeetingsDataTable
+                data={completedMeetings}
+                isLoading={isLoading}
+                onRowClick={handlePastMeetingClick}
+              />
             </TabsContent>
           </Tabs>
         </CustomCard>

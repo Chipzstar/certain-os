@@ -67,12 +67,6 @@ const mainNavItems = [
     hidden: true,
   },
   {
-    title: "Accounts",
-    url: "/accounts",
-    icon: RiBuilding2Line,
-    adminOnly: true,
-  },
-  {
     title: "Meetings",
     url: "/meetings",
     icon: RiVidiconLine,
