@@ -2,13 +2,12 @@
 
 import {
   RiBellLine,
-  RiBuilding2Line,
   RiCheckLine,
   RiCloseFill,
   RiCloseLine,
   RiInformationLine,
   RiMagicLine,
-  RiQuestionLine,
+  RiQuestionLine
 } from "@remixicon/react";
 import {
   CheckCircle2,
@@ -19,6 +18,12 @@ import {
   Video,
 } from "lucide-react";
 import Link from "next/link";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "~/components/ui/accordion";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -34,25 +39,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "~/components/ui/accordion";
 import { labelize } from "~/lib/utils";
 import {
   formatDuration,
   formatTimestamp,
+  getPriorityVariant,
   getRecordingStatusColor,
   getRecordingStatusLabel,
   getSentimentVariant,
   parseActionItems,
   parseTranscript,
-  getPriorityVariant,
 } from "~/lib/utils/meeting-utils";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
-import { api } from "~/trpc/react";
 
 interface Attendee {
   email: string;
@@ -182,12 +180,6 @@ export function MeetingDetailDrawer({
   if (!meeting) return null;
 
   const probabilityExplanation = getProbabilityExplanation(meeting);
-
-  // Fetch account data if accountId exists
-  const { data: accountData, isLoading: isAccountLoading } = api.accounts.getById.useQuery(
-    { id: meeting.accountId ?? "" },
-    { enabled: !!meeting.accountId && open },
-  );
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
@@ -598,32 +590,17 @@ export function MeetingDetailDrawer({
 
               {/* Account Touchpoints */}
               {meeting.accountId && (
-                <div>
-                  <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                    Related Touchpoints
-                  </h3>
-                  {isAccountLoading ? (
-                    <div className="rounded-lg border border-gray-200 bg-white p-4">
-                      <div className="flex items-center gap-2 text-sm text-gray-500">
-                        <RiBuilding2Line className="h-4 w-4 animate-pulse" />
-                        <span>Loading account information...</span>
-                      </div>
-                    </div>
-                  ) : accountData?.account ? (
+                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Related Touchpoints
+                    </h3>
                     <AccountTouchpointsSection
                       accountId={meeting.accountId}
-                      accountName={accountData.account.name}
+                      accountName={meeting.account ?? "Unknown Company"}
                       currentTouchpointId={meeting.id}
                     />
-                  ) : (
-                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                      <p className="text-sm text-gray-500">
-                        Account information not available
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
             </div>
           </div>
         </div>

@@ -1,52 +1,59 @@
 "use client";
 
-import { useState } from "react";
 import {
-  RiAddLine,
-  RiDeleteBinLine,
-  RiEditLine,
-  RiLinkM,
-  RiUserLine,
-  RiBuilding2Line,
+    RiAddLine,
+    RiBuilding2Line,
+    RiDeleteBinLine,
+    RiLinkM,
+    RiUserLine
 } from "@remixicon/react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { CustomCard } from "~/components/CustomCard";
-import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "~/components/ui/select";
-import { api } from "~/trpc/react";
-import { toast } from "sonner";
+import { api, type RouterOutputs } from "~/trpc/react";
 
-export function MappingsDashboard() {
+export function MappingsDashboard({
+  teams,
+}: {
+  teams: RouterOutputs["teams"]["getTeamMembers"];
+}) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedMappingId, setSelectedMappingId] = useState<string | null>(null);
+  const [selectedMappingId, setSelectedMappingId] = useState<string | null>(
+    null,
+  );
 
   // Form state
   const [identifier, setIdentifier] = useState("");
-  const [identifierType, setIdentifierType] = useState<"domain" | "email">("domain");
+  const [identifierType, setIdentifierType] = useState<"domain" | "email">(
+    "domain",
+  );
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [selectedProspectId, setSelectedProspectId] = useState<string>("");
 
   // Get user's teams
-  const { data: teamsData } = api.teams.getUserTeams.useQuery();
-  const teams = teamsData ?? [];
-  const [selectedTeamId, setSelectedTeamId] = useState<string>(teams[0]?.id ?? "");
+  const [selectedTeamId, setSelectedTeamId] = useState<string>(
+    teams[0]?.id ?? "",
+  );
 
   // Fetch mappings for selected team
   const {
@@ -64,53 +71,53 @@ export function MappingsDashboard() {
     { enabled: !!selectedTeamId },
   );
 
-  const mappings = mappingsData?.mappings ?? [];
-  const accounts = accountsData?.accounts ?? [];
+  const mappings = useMemo(
+    () => mappingsData?.mappings ?? [],
+    [mappingsData?.mappings],
+  );
+  const accounts = useMemo(
+    () => accountsData?.accounts ?? [],
+    [accountsData?.accounts],
+  );
 
   // Mutations
   const createMapping = api.accounts.createMappingOverride.useMutation({
     onSuccess: () => {
-      toast({
-        title: "Mapping created",
-        description: "Touchpoint mapping override has been created successfully.",
+      toast.success("Mapping created", {
+        description:
+          "Touchpoint mapping override has been created successfully.",
       });
-      refetchMappings();
+      void refetchMappings();
       handleCloseCreateDialog();
     },
     onError: (error) => {
-      toast({
-        title: "Error",
+      toast.error("Error creating mapping", {
         description: error.message,
-        variant: "destructive",
       });
     },
   });
 
   const deleteMapping = api.accounts.deleteMappingOverride.useMutation({
     onSuccess: () => {
-      toast({
-        title: "Mapping deleted",
-        description: "Touchpoint mapping override has been deleted successfully.",
+      toast.success("Mapping deleted", {
+        description:
+          "Touchpoint mapping override has been deleted successfully.",
       });
-      refetchMappings();
+      void refetchMappings();
       setDeleteDialogOpen(false);
       setSelectedMappingId(null);
     },
     onError: (error) => {
-      toast({
-        title: "Error",
+      toast.error("Error deleting mapping", {
         description: error.message,
-        variant: "destructive",
       });
     },
   });
 
   function handleCreateMapping() {
     if (!identifier || !selectedTeamId) {
-      toast({
-        title: "Validation error",
+      toast.error("Validation error", {
         description: "Please fill in all required fields.",
-        variant: "destructive",
       });
       return;
     }
@@ -149,7 +156,9 @@ export function MappingsDashboard() {
       <div className="border-b border-gray-200 bg-white px-8 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Touchpoint Mappings</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Touchpoint Mappings
+            </h1>
             <p className="mt-1 text-sm text-gray-500">
               Manage manual overrides for touchpoint-to-account mappings
             </p>
@@ -171,7 +180,10 @@ export function MappingsDashboard() {
                 <Label htmlFor="team-select" className="text-sm font-medium">
                   Select Team:
                 </Label>
-                <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                <Select
+                  value={selectedTeamId}
+                  onValueChange={setSelectedTeamId}
+                >
                   <SelectTrigger id="team-select" className="w-[300px]">
                     <SelectValue placeholder="Select a team" />
                   </SelectTrigger>
@@ -209,7 +221,9 @@ export function MappingsDashboard() {
               <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 py-12">
                 <div className="text-center">
                   <RiLinkM className="mx-auto mb-3 h-12 w-12 text-gray-400" />
-                  <p className="text-sm text-gray-500">No manual mappings yet</p>
+                  <p className="text-sm text-gray-500">
+                    No manual mappings yet
+                  </p>
                   <p className="mt-1 text-xs text-gray-400">
                     Create a mapping to override automatic touchpoint matching
                   </p>
@@ -249,7 +263,10 @@ export function MappingsDashboard() {
                         {item.prospect && (
                           <div className="flex items-center gap-1">
                             <RiUserLine className="h-4 w-4" />
-                            <span>Prospect: {item.prospect.name ?? item.prospect.email}</span>
+                            <span>
+                              Prospect:{" "}
+                              {item.prospect.name ?? item.prospect.email}
+                            </span>
                           </div>
                         )}
                         {item.createdBy && (
@@ -283,18 +300,18 @@ export function MappingsDashboard() {
             </h3>
             <div className="space-y-2 text-sm text-gray-600">
               <p>
-                <strong>Domain mappings:</strong> Map all contacts from a specific email
-                domain (e.g., "acme.com") to an account. This is useful when the
-                automatic domain matching doesn't work.
+                <strong>Domain mappings:</strong> Map all contacts from a
+                specific email domain (e.g., &quot;acme.com&quot;) to an account. This is
+                useful when the automatic domain matching doesn&apos;t work.
               </p>
               <p>
-                <strong>Email mappings:</strong> Map a specific contact email address to
-                both an account and a prospect. This overrides automatic matching for
-                that individual contact.
+                <strong>Email mappings:</strong> Map a specific contact email
+                address to both an account and a prospect. This overrides
+                automatic matching for that individual contact.
               </p>
               <p className="text-xs text-gray-500">
-                Manual mappings always take precedence over automatic domain-based
-                matching.
+                Manual mappings always take precedence over automatic
+                domain-based matching.
               </p>
             </div>
           </CustomCard>
@@ -315,7 +332,9 @@ export function MappingsDashboard() {
               <Label htmlFor="identifier-type">Identifier Type</Label>
               <Select
                 value={identifierType}
-                onValueChange={(v) => setIdentifierType(v as "domain" | "email")}
+                onValueChange={(v) =>
+                  setIdentifierType(v as "domain" | "email")
+                }
               >
                 <SelectTrigger id="identifier-type" className="mt-2">
                   <SelectValue />
@@ -342,7 +361,10 @@ export function MappingsDashboard() {
             </div>
             <div>
               <Label htmlFor="account">Map to Account</Label>
-              <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+              <Select
+                value={selectedAccountId}
+                onValueChange={setSelectedAccountId}
+              >
                 <SelectTrigger id="account" className="mt-2">
                   <SelectValue placeholder="Select an account" />
                 </SelectTrigger>
@@ -377,8 +399,8 @@ export function MappingsDashboard() {
           <DialogHeader>
             <DialogTitle>Delete Mapping Override</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this mapping? Touchpoints will revert to
-              automatic domain-based matching.
+              Are you sure you want to delete this mapping? Touchpoints will
+              revert to automatic domain-based matching.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -401,4 +423,3 @@ export function MappingsDashboard() {
     </div>
   );
 }
-

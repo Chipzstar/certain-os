@@ -130,20 +130,40 @@ export const meetingsRouter = createTRPCRouter({
   getMeetingById: managerProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      const meetingRecord = await ctx.db
-        .select()
+      const [meetingRecord] = await ctx.db
+        .select({
+          meeting: meeting,
+          bdr: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+          },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
+        })
         .from(meeting)
         .where(eq(meeting.id, input.id))
         .limit(1);
 
-      if (meetingRecord.length === 0) {
+      if (!meetingRecord) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Meeting not found",
         });
       }
 
-      const m = meetingRecord[0]!;
+      const { meeting: m, bdr, account, prospect: prospectData } = meetingRecord;
 
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
@@ -157,6 +177,9 @@ export const meetingsRouter = createTRPCRouter({
 
       return {
         ...m,
+        bdr,
+        account: account ?? undefined,
+        prospect: prospectData ?? undefined,
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
         aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
         alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],

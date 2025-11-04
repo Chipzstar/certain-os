@@ -119,3 +119,4 @@ export function validateData(data: FetchedData): boolean {
   return true;
 }
 
+

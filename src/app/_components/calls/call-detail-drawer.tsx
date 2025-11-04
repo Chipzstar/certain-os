@@ -211,7 +211,7 @@ export function CallDetailDrawer({
                         Company
                       </p>
                       <p className="text-sm font-medium text-gray-900">
-                        {call.accountName ?? "Unknown Company"}
+                        {call.account?.name ?? "Unknown Company"}
                       </p>
                     </div>
                     <div>
@@ -448,7 +448,7 @@ export function CallDetailDrawer({
                     </h3>
                     <AccountTouchpointsSection
                       accountId={call.accountId}
-                      accountName={call.accountName}
+                      accountName={call.account?.name ?? "Unknown Company"}
                       currentTouchpointId={call.id}
                     />
                   </div>

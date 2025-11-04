@@ -280,7 +280,7 @@ export function ThreadDetailDrawer({
                     </h3>
                     <AccountTouchpointsSection
                       accountId={conversation.accountId}
-                      accountName={conversation.accountName}
+                      accountName={conversation.account?.name ?? "Unknown Account"}
                       currentTouchpointId={conversation.id}
                     />
                   </div>

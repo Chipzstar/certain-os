@@ -127,20 +127,36 @@ export const emailsRouter = createTRPCRouter({
   getConversationById: managerProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      const conversationRecord = await ctx.db
-        .select()
+      const [conversationRecord] = await ctx.db
+        .select({
+          conversation: emailConversation,
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
+        })
         .from(emailConversation)
         .where(eq(emailConversation.id, input.id))
+        .leftJoin(accountEntity, eq(emailConversation.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(emailConversation.prospectId, prospect.id))
         .limit(1);
 
-      if (conversationRecord.length === 0) {
+      if (!conversationRecord) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Conversation not found",
         });
       }
 
-      const conversation = conversationRecord[0]!;
+      const { conversation, account: accountData, prospect: prospectData } = conversationRecord;
 
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
@@ -161,6 +177,8 @@ export const emailsRouter = createTRPCRouter({
 
       return {
         ...conversation,
+        account: accountData ?? undefined,
+        prospect: prospectData ?? undefined,
         participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
         labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
         messages: messages.map((m) => ({

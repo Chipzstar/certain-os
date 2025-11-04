@@ -7,24 +7,10 @@ import {
   RiUserLine,
 } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
-
-interface Touchpoint {
-  id: string;
-  type: "email" | "call" | "meeting";
-  timestamp: Date;
-  title: string;
-  description: string | null;
-  bdr: { id: string; name: string | null; email: string | null };
-  prospect: {
-    id: string | null;
-    name: string | null;
-    email: string | null;
-  };
-  metadata: Record<string, unknown>;
-}
+import type { RouterOutputs } from "~/trpc/react";
 
 interface AccountTouchpointsTimelineProps {
-  touchpoints: Touchpoint[];
+  touchpoints: RouterOutputs["accounts"]["getTouchpoints"]["touchpoints"];
   isLoading?: boolean;
 }
 
@@ -187,4 +173,5 @@ export function AccountTouchpointsTimeline({
     </div>
   );
 }
+
 

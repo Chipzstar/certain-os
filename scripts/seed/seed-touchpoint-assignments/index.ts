@@ -135,3 +135,4 @@ async function assignAllTouchpoints(
   return allAssignments;
 }
 
+

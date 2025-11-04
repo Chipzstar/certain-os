@@ -150,9 +150,23 @@ export const callsRouter = createTRPCRouter({
             email: user.email,
             image: user.image,
           },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
         })
         .from(call)
         .leftJoin(user, eq(call.bdrId, user.id))
+        .leftJoin(accountEntity, eq(call.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(call.prospectId, prospect.id))
         .where(eq(call.id, input.id))
         .limit(1);
 
@@ -186,6 +200,8 @@ export const callsRouter = createTRPCRouter({
       return {
         ...c,
         bdr,
+        account: callRecord.account,
+        prospect: callRecord.prospect,
         keyTopics: c.keyTopics ? JSON.parse(c.keyTopics) as string[] : [],
         salesforceData: c.salesforceData ? JSON.parse(c.salesforceData) as SalesforceData | null : null,
       };

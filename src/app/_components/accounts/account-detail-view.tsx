@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   RiArrowLeftLine,
@@ -38,11 +38,17 @@ export function AccountDetailView({ accountId }: AccountDetailViewProps) {
     limit: 50,
   });
 
-  const account = accountData?.account;
-  const team = accountData?.team;
-  const prospects = accountData?.prospects ?? [];
-  const touchpointCounts = accountData?.touchpointCounts;
-  const touchpoints = touchpointsData?.touchpoints ?? [];
+  const { account, team, prospects, touchpointCounts } = useMemo(() => ({
+    account: accountData?.account,
+    team: accountData?.team,
+    prospects: accountData?.prospects ?? [],
+    touchpointCounts: accountData?.touchpointCounts,
+  }), [accountData]);
+
+  const touchpoints = useMemo(
+    () => touchpointsData?.touchpoints ?? [],
+    [touchpointsData]
+  );
 
   function getEngagementColor(score: number | null): string {
     if (!score) return "bg-gray-100 text-gray-700";

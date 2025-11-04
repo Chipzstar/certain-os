@@ -2,10 +2,11 @@
  * Statistics reporting for touchpoint assignments
  */
 
-import { sql } from "drizzle-orm";
+import { sql, avg, max, count, isNotNull } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 import * as schema from "../../../src/server/db/schema";
 import type { DB } from "../db";
-import type { StatisticsData, EngagementData } from "./types";
+import type { StatisticsData } from "./types";
 
 /**
  * Print comprehensive statistics after assignment
@@ -90,31 +91,47 @@ function printTouchpointRow(label: string, data: StatisticsData): void {
  * Print account engagement statistics
  */
 async function printAccountEngagement(db: DB): Promise<void> {
-  const accountEngagement = await db.execute(sql`
-    WITH touchpoint_counts AS (
-      SELECT "accountId", COUNT(*) as count
-      FROM (
-        SELECT "accountId" FROM "certain-os_call" WHERE "accountId" IS NOT NULL
-        UNION ALL
-        SELECT "accountId" FROM "certain-os_meeting" WHERE "accountId" IS NOT NULL
-        UNION ALL
-        SELECT "accountId" FROM "certain-os_email_conversation" WHERE "accountId" IS NOT NULL
-      ) t
-      GROUP BY "accountId"
-    )
-    SELECT 
-      COUNT(*) as accounts_with_touchpoints,
-      AVG(count) as avg_touchpoints,
-      MAX(count) as max_touchpoints
-    FROM touchpoint_counts
-  `);
+  // Create union of all touchpoints with accountId
+  const callAccounts = db
+    .select({ accountId: schema.call.accountId })
+    .from(schema.call)
+    .where(isNotNull(schema.call.accountId));
 
-  const accountData =
-    accountEngagement.rows.length > 0
-      ? (accountEngagement.rows[0] as EngagementData)
-      : null;
+  const meetingAccounts = db
+    .select({ accountId: schema.meeting.accountId })
+    .from(schema.meeting)
+    .where(isNotNull(schema.meeting.accountId));
 
-  if (accountData && accountData.accounts_with_touchpoints) {
+  const emailAccounts = db
+    .select({ accountId: schema.emailConversation.accountId })
+    .from(schema.emailConversation)
+    .where(isNotNull(schema.emailConversation.accountId));
+
+  // Combine all touchpoints
+  const allTouchpoints = union(callAccounts, meetingAccounts, emailAccounts).as("touchpoints");
+
+  // Count touchpoints per account
+  const touchpointCounts = db
+    .select({
+      accountId: allTouchpoints.accountId,
+      count: count().as("count"),
+    })
+    .from(allTouchpoints)
+    .groupBy(allTouchpoints.accountId)
+    .as("touchpoint_counts");
+
+  // Get aggregated statistics
+  const accountEngagement = await db
+    .select({
+      accounts_with_touchpoints: count(touchpointCounts.accountId),
+      avg_touchpoints: avg(touchpointCounts.count),
+      max_touchpoints: max(touchpointCounts.count),
+    })
+    .from(touchpointCounts);
+
+  const accountData = accountEngagement[0];
+
+  if (accountData && Number(accountData.accounts_with_touchpoints) > 0) {
     console.log(`\nAccount Engagement:`);
     console.log(
       `  - Accounts with touchpoints: ${accountData.accounts_with_touchpoints}`
@@ -132,30 +149,47 @@ async function printAccountEngagement(db: DB): Promise<void> {
  * Print prospect engagement statistics
  */
 async function printProspectEngagement(db: DB): Promise<void> {
-  const prospectEngagement = await db.execute(sql`
-    WITH touchpoint_counts AS (
-      SELECT "prospectId", COUNT(*) as count
-      FROM (
-        SELECT "prospectId" FROM "certain-os_call" WHERE "prospectId" IS NOT NULL
-        UNION ALL
-        SELECT "prospectId" FROM "certain-os_meeting" WHERE "prospectId" IS NOT NULL
-        UNION ALL
-        SELECT "prospectId" FROM "certain-os_email_conversation" WHERE "prospectId" IS NOT NULL
-      ) t
-      GROUP BY "prospectId"
-    )
-    SELECT 
-      COUNT(*) as prospects_with_touchpoints,
-      AVG(count) as avg_touchpoints,
-      MAX(count) as max_touchpoints
-    FROM touchpoint_counts
-  `);
+  // Create union of all touchpoints with prospectId
+  const callProspects = db
+    .select({ prospectId: schema.call.prospectId })
+    .from(schema.call)
+    .where(isNotNull(schema.call.prospectId));
 
-  const prospectData = prospectEngagement.rows
-    ? (prospectEngagement.rows[0] as EngagementData)
-    : null;
+  const meetingProspects = db
+    .select({ prospectId: schema.meeting.prospectId })
+    .from(schema.meeting)
+    .where(isNotNull(schema.meeting.prospectId));
 
-  if (prospectData && prospectData.prospects_with_touchpoints) {
+  const emailProspects = db
+    .select({ prospectId: schema.emailConversation.prospectId })
+    .from(schema.emailConversation)
+    .where(isNotNull(schema.emailConversation.prospectId));
+
+  // Combine all touchpoints
+  const allTouchpoints = union(callProspects, meetingProspects, emailProspects).as("touchpoints");
+
+  // Count touchpoints per prospect
+  const touchpointCounts = db
+    .select({
+      prospectId: allTouchpoints.prospectId,
+      count: count().as("count"),
+    })
+    .from(allTouchpoints)
+    .groupBy(allTouchpoints.prospectId)
+    .as("touchpoint_counts");
+
+  // Get aggregated statistics
+  const prospectEngagement = await db
+    .select({
+      prospects_with_touchpoints: count(touchpointCounts.prospectId),
+      avg_touchpoints: avg(touchpointCounts.count),
+      max_touchpoints: max(touchpointCounts.count),
+    })
+    .from(touchpointCounts);
+
+  const prospectData = prospectEngagement[0];
+
+  if (prospectData && Number(prospectData.prospects_with_touchpoints) > 0) {
     console.log(`\nProspect Engagement:`);
     console.log(
       `  - Prospects with touchpoints: ${prospectData.prospects_with_touchpoints}`
@@ -188,4 +222,5 @@ async function printMappingStats(db: DB): Promise<void> {
     console.log(`  - Domain mappings: ${mappingData.domains}`);
   }
 }
+
 

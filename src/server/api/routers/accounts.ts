@@ -15,6 +15,15 @@ import {
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { logger } from "~/lib/logger";
 
+interface TouchpointMetadata {
+  emailCount?: number;
+  sentiment?: string | null;
+  duration?: number | null;
+  status?: string;
+  meetingType?: 'discovery' | 'demo' | 'follow-up' | 'check-in' | null;
+  probability?: number | null;
+}
+
 /**
  * Accounts tRPC Router
  *
@@ -287,8 +296,9 @@ export const accountsRouter = createTRPCRouter({
           name: string | null;
           email: string | null;
         };
-        metadata: Record<string, unknown>;
+        metadata: TouchpointMetadata;
       }> = [];
+      
 
       // Fetch emails if needed
       if (type === "all" || type === "email") {

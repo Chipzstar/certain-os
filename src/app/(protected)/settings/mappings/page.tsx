@@ -3,6 +3,7 @@ import { auth } from "~/lib/auth";
 import { MappingsDashboard } from "~/app/_components/settings/mappings-dashboard";
 import { headers } from "next/headers";
 import { HydrateClient } from "~/trpc/server";
+import { api } from "~/trpc/server";
 
 export default async function MappingsPage() {
   const session = await auth.api.getSession({
@@ -12,10 +13,11 @@ export default async function MappingsPage() {
   if (!session) {
     redirect("/sign-in");
   }
+  const teams = await api.teams.getTeamMembers();
 
   return (
     <HydrateClient>
-      <MappingsDashboard />
+      <MappingsDashboard teams={teams} />
     </HydrateClient>
   );
 }

@@ -2,6 +2,7 @@
 
 import {
   RiAlarmWarningLine,
+  RiBuilding2Line,
   RiBrush2Line,
   RiHeartPulseLine,
   RiHomeLine,
@@ -64,6 +65,12 @@ const mainNavItems = [
     icon: RiHeartPulseLine,
     adminOnly: true,
     hidden: true,
+  },
+  {
+    title: "Accounts",
+    url: "/accounts",
+    icon: RiBuilding2Line,
+    adminOnly: true,
   },
   {
     title: "Meetings",

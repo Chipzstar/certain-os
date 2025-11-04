@@ -82,7 +82,6 @@ export async function seedCalls(db: DB, teamId: string, bdrIds: string[], option
       contactEmail: `contact${i + 1}@company.com`,
       contactName: `Contact ${i + 1}`,
       contactPhone: generateRandomPhone(),
-      accountName: `Account ${Math.floor(Math.random() * 10) + 1}`,
       opportunityId: Math.random() > 0.6 ? `opp-${generateUUID()}` : null,
       direction: randomElement(directions),
       disposition,
