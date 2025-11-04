@@ -2,6 +2,7 @@
 
 import {
   RiBellLine,
+  RiBuilding2Line,
   RiCheckLine,
   RiCloseFill,
   RiCloseLine,
@@ -51,6 +52,7 @@ import {
   getPriorityVariant,
 } from "~/lib/utils/meeting-utils";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
+import { api } from "~/trpc/react";
 
 interface Attendee {
   email: string;
@@ -180,6 +182,12 @@ export function MeetingDetailDrawer({
   if (!meeting) return null;
 
   const probabilityExplanation = getProbabilityExplanation(meeting);
+
+  // Fetch account data if accountId exists
+  const { data: accountData, isLoading: isAccountLoading } = api.accounts.getById.useQuery(
+    { id: meeting.accountId ?? "" },
+    { enabled: !!meeting.accountId && open },
+  );
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
@@ -594,11 +602,26 @@ export function MeetingDetailDrawer({
                   <h3 className="mb-4 text-lg font-semibold text-gray-900">
                     Related Touchpoints
                   </h3>
-                  <AccountTouchpointsSection
-                    accountId={meeting.accountId}
-                    accountName={meeting.account}
-                    currentTouchpointId={meeting.id}
-                  />
+                  {isAccountLoading ? (
+                    <div className="rounded-lg border border-gray-200 bg-white p-4">
+                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <RiBuilding2Line className="h-4 w-4 animate-pulse" />
+                        <span>Loading account information...</span>
+                      </div>
+                    </div>
+                  ) : accountData?.account ? (
+                    <AccountTouchpointsSection
+                      accountId={meeting.accountId}
+                      accountName={accountData.account.name}
+                      currentTouchpointId={meeting.id}
+                    />
+                  ) : (
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                      <p className="text-sm text-gray-500">
+                        Account information not available
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

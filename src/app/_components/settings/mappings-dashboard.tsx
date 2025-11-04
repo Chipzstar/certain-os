@@ -30,10 +30,9 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { api } from "~/trpc/react";
-import { useToast } from "~/hooks/use-toast";
+import { toast } from "sonner";
 
 export function MappingsDashboard() {
-  const { toast } = useToast();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedMappingId, setSelectedMappingId] = useState<string | null>(null);

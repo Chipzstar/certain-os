@@ -8,11 +8,12 @@ import {
   meeting,
   prospect,
   team,
+  teamMember,
   touchpointMapping,
   user,
 } from "~/server/db/schema";
-import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
+import { logger } from "~/lib/logger";
 
 /**
  * Accounts tRPC Router
@@ -51,6 +52,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      const { managedTeamIds, user: { id: userId } } = ctx;
       const {
         teamId,
         search,
@@ -64,21 +66,6 @@ export const accountsRouter = createTRPCRouter({
         limit,
         offset,
       } = input;
-
-      // Get manager's teams
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
-      if (managedTeamIds.length === 0) {
-        return { accounts: [], total: 0 };
-      }
 
       // Build where conditions
       const conditions = [];
@@ -164,14 +151,16 @@ export const accountsRouter = createTRPCRouter({
         .offset(offset);
 
       // Get total count
-      const [{ total }] = await ctx.db
+      const result = await ctx.db
         .select({ total: count() })
         .from(accountEntity)
         .where(and(...conditions));
 
+      logger.debug("Accounts result:", JSON.stringify(result, null, 2));
+
       return {
         accounts,
-        total,
+        total: result[0] ? result[0].total : 0,
       };
     }),
 
@@ -185,6 +174,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      const { managedTeamIds, user: { id: userId } } = ctx;
       // Get account with team info
       const [account] = await ctx.db
         .select({
@@ -196,30 +186,12 @@ export const accountsRouter = createTRPCRouter({
         })
         .from(accountEntity)
         .leftJoin(team, eq(accountEntity.teamId, team.id))
-        .where(eq(accountEntity.id, input.id));
+        .where(and(eq(accountEntity.id, input.id), inArray(accountEntity.teamId, managedTeamIds)));
 
       if (!account) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Account not found",
-        });
-      }
-
-      // Verify manager has access to this team
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
-      if (!managedTeamIds.includes(account.account.teamId)) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You can only view accounts for your teams",
         });
       }
 
@@ -278,6 +250,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
       const { accountId, type, startDate, endDate, limit, offset } = input;
 
       // Verify account exists and manager has access
@@ -294,16 +267,6 @@ export const accountsRouter = createTRPCRouter({
       }
 
       // Verify manager has access to this team
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
       if (!managedTeamIds.includes(account.teamId)) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -340,8 +303,8 @@ export const accountsRouter = createTRPCRouter({
             prospectId: emailConversation.prospectId,
             prospectName: prospect.name,
             prospectEmail: prospect.email,
-            emailCount: emailConversation.emailCount,
-            sentiment: emailConversation.sentiment,
+            emailCount: emailConversation.messageCount,
+            sentiment: emailConversation.latestSentiment,
           })
           .from(emailConversation)
           .leftJoin(user, eq(emailConversation.bdrId, user.id))
@@ -620,9 +583,9 @@ export const accountsRouter = createTRPCRouter({
         .select({ id: team.id })
         .from(team)
         .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
+          teamMember,
+          and(eq(teamMember.teamId, team.id), eq(teamMember.userId, ctx.user.id)),
+        )
 
       const managedTeamIds = managedTeams.map((t) => t.id);
 
@@ -668,7 +631,7 @@ export const accountsRouter = createTRPCRouter({
         .offset(offset);
 
       // Get total count
-      const [{ total }] = await ctx.db
+      const result = await ctx.db
         .select({ total: count() })
         .from(touchpointMapping)
         .where(
@@ -678,9 +641,11 @@ export const accountsRouter = createTRPCRouter({
           ),
         );
 
+      logger.debug("Mapping overrides result:", JSON.stringify(result, null, 2));
+
       return {
         mappings,
-        total,
+        total: result[0] ? result[0].total : 0,
       };
     }),
 

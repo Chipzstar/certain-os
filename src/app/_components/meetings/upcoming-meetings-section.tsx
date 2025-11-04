@@ -33,6 +33,7 @@ interface Meeting {
     avatar: string;
   };
   account: string | undefined;
+  accountId?: string | null; // For touchpoints section
   time: string;
   status: "accepted" | "pending" | "declined";
   meetingType: string;
