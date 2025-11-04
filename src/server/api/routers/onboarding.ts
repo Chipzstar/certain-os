@@ -131,11 +131,13 @@ export const onboardingRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.user.id;
+      const teamId = ctx.teamId;
 
       // In a real implementation, tokens would be encrypted before storage
       await db.insert(integrationCredential).values({
         id: `${userId}_${input.provider}_${Date.now()}`,
         userId,
+        teamId, // Always include teamId for user-scoped credentials
         provider: input.provider,
         scope: "user",
         encryptedAccessToken: input.accessToken, // Should be encrypted
