@@ -135,8 +135,8 @@ export function MeetingsDashboard({
       <div className="mb-4 flex items-center justify-between pl-4">
         <h2 className="text-lg font-semibold text-gray-900">Your Meetings</h2>
         <div className="flex items-center gap-3">
-          <GenerateReportDialog context="meetings" />
           <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
+          <GenerateReportDialog context="meetings" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">

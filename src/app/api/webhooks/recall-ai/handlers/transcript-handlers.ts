@@ -54,6 +54,7 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
 
     case "transcript.done":
       updateData.recordingStatus = "completed";
+      updateData.status = "completed";
       // Store transcript and recording IDs in metadata if available
       // Note: URLs would need to be fetched via Recall.ai API using these IDs
 
@@ -100,5 +101,3 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
     event,
   });
 }
-
-

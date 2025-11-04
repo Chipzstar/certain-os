@@ -50,6 +50,7 @@ export async function handleRecordingProcessed(data: WebhookPayload["data"]) {
     .update(meeting)
     .set({
       recordingStatus: "processing",
+      recordingUrl: data.recording_url,
       updatedAt: new Date(data.timestamp),
     })
     .where(eq(meeting.id, data.meeting_id));

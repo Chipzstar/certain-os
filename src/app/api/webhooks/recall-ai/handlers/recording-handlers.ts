@@ -50,6 +50,7 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
 
     case "recording.done":
       updateData.recordingStatus = "completed";
+      updateData.status = "completed";
       updateData.hasRecording = true;
       updateData.recordingCompletedAt = new Date();
       

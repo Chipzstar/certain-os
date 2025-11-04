@@ -12,6 +12,8 @@ import {
   handleRecordingProcessed,
   handleRecordingInsightsReady,
   handleRecordingFailed,
+  handleTranscriptProcessed,
+  handleTranscriptFailed,
 } from "./handlers";
 
 /**
@@ -113,6 +115,12 @@ export async function POST(request: NextRequest) {
         break;
       case "recording_failed":
         await handleRecordingFailed(payload.data);
+        break;
+      case "transcript_processed":
+        await handleTranscriptProcessed(payload.data);
+        break;
+      case "transcript_failed":
+        await handleTranscriptFailed(payload.data);
         break;
       default:
         logger.warn("Unknown webhook event type", { event: payload.event });

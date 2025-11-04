@@ -21,4 +21,9 @@ export {
   handleRecordingFailed,
 } from "./recording-handlers";
 
+export {
+  handleTranscriptProcessed,
+  handleTranscriptFailed,
+} from "./transcript-handlers";
+
 
