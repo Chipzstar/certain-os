@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 // pages/api/validate-video.js
-export async function validateVideo(url: string): Promise<{ valid: boolean; contentType?: string | null; error?: string }> {
+async function validateVideo(url: string): Promise<{ valid: boolean; contentType?: string | null; error?: string }> {
   try {
     const resp = await fetch(url, { method: 'HEAD' }); // or method: 'GET'
     const contentType = resp.headers.get('Content-Type');
