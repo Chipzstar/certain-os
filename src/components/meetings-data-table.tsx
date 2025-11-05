@@ -121,7 +121,7 @@ export function MeetingsDataTable({
         const imageUrl = account?.imageUrl;
         const domain = account?.domain;
         // Fallback to favicon service if no imageUrl is provided
-        const faviconUrl = imageUrl || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+        const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
         
         return (
           <div className="flex items-center gap-2">

@@ -116,7 +116,7 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
         {kpiData.map((kpi, index) => (
           <div
             key={index}
-            className="relative overflow-hidden rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
+            className="relative overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
           >
             <div className="mb-2 flex items-start justify-between">
               <h3 className="text-sm font-medium text-gray-700">

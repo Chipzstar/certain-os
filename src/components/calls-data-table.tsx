@@ -168,11 +168,21 @@ export function CallsDataTable({
           />
         ),
         cell: ({ row }) => {
-          const account = row.original.account;
-          const imageUrl = account?.imageUrl;
-          const domain = account?.domain;
+          const account = row.original.account as
+            | { imageUrl?: string | null; domain?: string | null; name?: string | null }
+            | undefined
+            | null;
+          const imageUrl: string | undefined =
+            typeof account?.imageUrl === "string" ? account.imageUrl : undefined;
+          const domain: string | undefined =
+            typeof account?.domain === "string" ? account.domain : undefined;
           // Fallback to favicon service if no imageUrl is provided
-          const faviconUrl = imageUrl || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+          const faviconUrl: string | null =
+            imageUrl && imageUrl.length > 0
+              ? imageUrl
+              : domain
+                ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32`
+                : null;
           
           return (
             <div className="flex items-center gap-2">
