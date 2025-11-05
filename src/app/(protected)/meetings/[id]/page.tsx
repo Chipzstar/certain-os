@@ -47,6 +47,7 @@ export default async function MeetingDetailRoute({
 
   // Fetch meeting data
   const meeting = await api.meetings.getMeetingById({ id });
+  
   if (meeting.recordingUrl) {
     void validateVideo(meeting.recordingUrl).then(({valid}) => {
       isValidRecording = valid;

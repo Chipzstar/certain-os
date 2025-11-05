@@ -35,6 +35,7 @@ export async function handleCalendarEvent(
     if (event === "calendar.sync_events") {
       // Forward to Python backend for bot scheduling
       logger.info("Forwarding calendar sync to Python backend", {
+        backendUrl: pythonClient.defaults.baseURL,
         calendarId,
         lastUpdatedTs,
       });
