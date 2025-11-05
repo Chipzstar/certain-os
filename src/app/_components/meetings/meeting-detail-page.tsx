@@ -36,6 +36,7 @@ type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 interface MeetingDetailPageProps {
   meeting: DatabaseMeeting;
   onBack?: () => void;
+  isValidRecording: boolean;
 }
 
 interface Attendee {
@@ -44,7 +45,7 @@ interface Attendee {
   responseStatus: string;
 }
 
-export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
+export function MeetingDetailPage({ meeting, onBack, isValidRecording }: MeetingDetailPageProps) {
   const router = useRouter();
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assistant");
@@ -217,7 +218,7 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
                 <RiEdit2Line className="mr-2 h-4 w-4" />
                 Share
               </Button>
-              {meeting.recordingUrl ? (
+              {meeting.recordingUrl && isValidRecording ? (
                 <Button
                   variant="outline"
                   size="sm"
