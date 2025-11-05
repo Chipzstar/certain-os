@@ -10,6 +10,7 @@ import { createTRPCRouter, managerProcedure } from "../trpc";
 import { processRecallTranscript, type RecallTranscriptSegment, groupConsecutiveSpeakerSegments } from "~/lib/transcript-processor";
 import { logger } from "~/lib/logger";
 import { env } from "~/env";
+import { safeJsonParse } from "~/lib/utils";
 
 /**
  * Meetings tRPC Router
@@ -461,6 +462,15 @@ export const meetingsRouter = createTRPCRouter({
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "You can only refresh transcript URLs for meetings in your team",
+        });
+      }
+
+      // check if the transcript ID is available in the transcriptData
+      const transcriptData = safeJsonParse(meetingRecord.transcriptData, { transcript_id: undefined });
+      if (!transcriptData.transcript_id) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Transcript ID not found",
         });
       }
 

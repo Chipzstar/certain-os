@@ -72,7 +72,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
   );
 
   // Mutation for refreshing expired transcript URLs
-  const refreshTranscriptUrl = api.meetings.refreshTranscriptUrl.useMutation({
+  const {mutateAsync: refreshTranscriptUrl, isPending: refreshTranscriptUrlPending} = api.meetings.refreshTranscriptUrl.useMutation({
     onSuccess: async () => {
       // Invalidate meeting query to refetch with new URL
       await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
@@ -82,7 +82,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
   });
 
   // Mutation for refreshing expired recording URLs
-  const refreshRecordingUrl = api.meetings.refreshRecordingUrl.useMutation({
+  const {mutateAsync: refreshRecordingUrl, isPending: refreshRecordingUrlPending} = api.meetings.refreshRecordingUrl.useMutation({
     onSuccess: async () => {
       // Invalidate meeting query to refetch with new URL
       await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
@@ -113,11 +113,11 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
       console.log("Transcript URL expired, refreshing...");
       
       // Trigger URL refresh
-      void refreshTranscriptUrl.mutateAsync({
+      void refreshTranscriptUrl({
         meetingId: meeting.id,
       });
     }
-  }, [transcriptError, meeting.id, refreshTranscriptUrl]);
+  }, [meeting.id, transcriptError, refreshTranscriptUrl]);
 
   // Handle recording player errors (including expired URLs)
   const handleRecordingError = (error: unknown) => {
@@ -125,10 +125,10 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
     
     // Check if error is due to expired URL
     // This is a common error when the recording URL expires
-    if (meeting.recordingUrl && !refreshRecordingUrl.isPending) {
+    if (meeting.recordingUrl && !refreshRecordingUrlPending) {
       console.log("Recording URL may have expired, attempting to refresh...");
       
-      void refreshRecordingUrl.mutateAsync({
+      void refreshRecordingUrl({
         meetingId: meeting.id,
       });
     }
@@ -545,7 +545,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
             <div className="sticky top-0">
               {/* Recording Player */}
               {meeting.hasRecording && meeting.recordingUrl ? (
-                refreshRecordingUrl.isPending ? (
+                refreshRecordingUrlPending ? (
                   <div className="flex aspect-video items-center justify-center bg-gray-900">
                     <div className="text-center">
                       <RiLoader4Line className="mx-auto mb-2 h-12 w-12 animate-spin text-white/80" />
@@ -564,7 +564,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                         variant="outline"
                         size="sm"
                         className="mt-4"
-                        onClick={() => void refreshRecordingUrl.mutateAsync({
+                        onClick={() => void refreshRecordingUrl({
                           meetingId: meeting.id,
                         })}
                       >
@@ -736,12 +736,12 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                 {/* Transcript Tab */}
                 <TabsContent value="transcript" className="mt-0 p-4">
                   <ScrollArea className="h-[calc(100vh-400px)]">
-                    {transcriptLoading || refreshTranscriptUrl.isPending ? (
+                    {transcriptLoading || refreshTranscriptUrlPending ? (
                       <div className="flex h-full items-center justify-center py-12">
                         <div className="text-center">
                           <RiLoader4Line className="mx-auto mb-2 h-8 w-8 animate-spin text-indigo-600" />
                           <p className="text-sm text-gray-500">
-                            {refreshTranscriptUrl.isPending
+                            {refreshTranscriptUrlPending
                               ? "Refreshing transcript URL..."
                               : "Loading transcript..."}
                           </p>
