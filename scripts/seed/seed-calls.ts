@@ -13,7 +13,16 @@ interface SeedOptions {
 }
 
 // Helper function to seed calls
-export async function seedCalls(db: DB, teamId: string, bdrIds: string[], options: SeedOptions, thirtyDaysAgo: Date, now: Date): Promise<string[]> {
+export async function seedCalls(
+  db: DB, 
+  teamId: string, 
+  bdrIds: string[], 
+  accountIds: string[],
+  prospectIds: string[],
+  options: SeedOptions, 
+  thirtyDaysAgo: Date, 
+  now: Date
+): Promise<string[]> {
   if (!shouldSeedTable("calls", options)) {
     // If not seeding calls but need call IDs for insights, fetch existing ones
     if (shouldSeedTable("callInsights", options)) {
@@ -70,6 +79,11 @@ export async function seedCalls(db: DB, teamId: string, bdrIds: string[], option
     const talkTime = Math.floor(duration * (0.3 + Math.random() * 0.3));
     const listenTime = duration - talkTime;
     const callId = generateUUID();
+    
+    // Assign account and prospect (70% of calls have both)
+    const hasAccountProspect = Math.random() > 0.3;
+    const accountId = hasAccountProspect && accountIds.length > 0 ? randomElement(accountIds) : null;
+    const prospectId = hasAccountProspect && prospectIds.length > 0 ? randomElement(prospectIds) : null;
 
     callIds.push(callId);
 
@@ -107,6 +121,9 @@ export async function seedCalls(db: DB, teamId: string, bdrIds: string[], option
         taskId: `task-${i + 1}`,
         activityDate: startTime.toISOString(),
       }),
+      // New fields
+      accountId,
+      prospectId,
       createdAt: new Date(),
       updatedAt: new Date(),
     });

@@ -31,9 +31,9 @@ async function printTouchpointStats(db: DB): Promise<void> {
   // Calls
   const callStats = await db
     .select({
-      total: sql<number>`count(*)`,
-      withAccount: sql<number>`count(${schema.call.accountId})`,
-      withProspect: sql<number>`count(${schema.call.prospectId})`,
+      total: count(),
+      withAccount: count(schema.call.accountId),
+      withProspect: count(schema.call.prospectId),
     })
     .from(schema.call);
 
@@ -45,9 +45,9 @@ async function printTouchpointStats(db: DB): Promise<void> {
   // Meetings
   const meetingStats = await db
     .select({
-      total: sql<number>`count(*)`,
-      withAccount: sql<number>`count(${schema.meeting.accountId})`,
-      withProspect: sql<number>`count(${schema.meeting.prospectId})`,
+      total: count(),
+      withAccount: count(schema.meeting.accountId),
+      withProspect: count(schema.meeting.prospectId),
     })
     .from(schema.meeting);
 
@@ -59,9 +59,9 @@ async function printTouchpointStats(db: DB): Promise<void> {
   // Emails
   const emailStats = await db
     .select({
-      total: sql<number>`count(*)`,
-      withAccount: sql<number>`count(${schema.emailConversation.accountId})`,
-      withProspect: sql<number>`count(${schema.emailConversation.prospectId})`,
+      total: count(),
+      withAccount: count(schema.emailConversation.accountId),
+      withProspect: count(schema.emailConversation.prospectId),
     })
     .from(schema.emailConversation);
 
@@ -75,6 +75,11 @@ async function printTouchpointStats(db: DB): Promise<void> {
  * Print a single touchpoint statistics row
  */
 function printTouchpointRow(label: string, data: StatisticsData): void {
+  if (Number(data.total) === 0) {
+    console.log(`\n${label}: 0 total`);
+    return;
+  }
+
   const accountPct = Math.round(
     (Number(data.withAccount) / Number(data.total)) * 100
   );

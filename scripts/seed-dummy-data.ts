@@ -4,11 +4,13 @@
  * This script creates realistic dummy data for:
  * - Teams and team members (using existing users)
  * - Team invites (5 records)
- * - Meetings (15 records)
+ * - Account entities (15 records)
+ * - Prospects (30 records)
+ * - Meetings (15 records) - with account/prospect mapping and Recall.ai recording fields
  * - Meeting feedback (10 records)
- * - Calls (20 records)
+ * - Calls (20 records) - with account/prospect mapping
  * - Call insights (15 records)
- * - Email conversations and messages (25 threads)
+ * - Email conversations and messages (25 threads) - with account/prospect mapping
  * - Email insights (12 records)
  * - Performance metrics (30 days of data per BDR)
  * - Slack messages (20 records)
@@ -25,6 +27,7 @@ import { db, conn } from "./seed/db";
 // Import helper functions
 import { generateDateRanges } from "./seed/seed-utils";
 import { findOrCreateTeam, findOrAddBDRs, seedTeamInvites } from "./seed/seed-team";
+import { seedAccounts, seedProspects } from "./seed/seed-accounts";
 import { seedMeetings, seedMeetingFeedback } from "./seed/seed-meetings";
 import { seedCalls, seedCallInsights } from "./seed/seed-calls";
 import { seedEmails, seedEmailInsights } from "./seed/seed-emails";
@@ -55,7 +58,7 @@ function parseArgs(): SeedOptions {
 
   // If no tables specified, seed all
   if (options.tables.length === 0) {
-    options.tables = ["teams", "teamInvites", "meetings", "meetingFeedback", "calls", "callInsights", "emails", "emailInsights", "performanceMetrics", "slackMessages"];
+    options.tables = ["teams", "teamInvites", "accounts", "prospects", "meetings", "meetingFeedback", "calls", "callInsights", "emails", "emailInsights", "performanceMetrics", "slackMessages"];
   }
 
   return options;
@@ -84,19 +87,23 @@ async function seedData() {
     // Step 2: Seed team-related data
     await seedTeamInvites(db, teamId, BDM_ID, options, thirtyDaysAgo, now);
 
-    // Step 3: Seed meeting-related data
-    await seedMeetings(db, teamId, bdrIds, bdrMap, options, thirtyDaysAgo, sevenDaysFromNow, now);
+    // Step 3: Seed accounts and prospects (must come before touchpoints)
+    const accountIds = await seedAccounts(db, teamId, options, thirtyDaysAgo, now);
+    const prospectIds = await seedProspects(db, teamId, accountIds, options, thirtyDaysAgo, now);
+
+    // Step 4: Seed meeting-related data
+    await seedMeetings(db, teamId, bdrIds, bdrMap, accountIds, prospectIds, options, thirtyDaysAgo, sevenDaysFromNow, now);
     await seedMeetingFeedback(db, teamId, options);
 
-    // Step 4: Seed call-related data
-    const callIds = await seedCalls(db, teamId, bdrIds, options, thirtyDaysAgo, now);
+    // Step 5: Seed call-related data
+    const callIds = await seedCalls(db, teamId, bdrIds, accountIds, prospectIds, options, thirtyDaysAgo, now);
     await seedCallInsights(db, teamId, callIds, options, thirtyDaysAgo, now);
 
-    // Step 5: Seed email-related data
-    await seedEmails(db, teamId, bdrIds, options, thirtyDaysAgo, now);
+    // Step 6: Seed email-related data
+    await seedEmails(db, teamId, bdrIds, accountIds, prospectIds, options, thirtyDaysAgo, now);
     await seedEmailInsights(db, teamId, bdrIds, BDM_ID, options, thirtyDaysAgo, now);
 
-    // Step 6: Seed performance metrics and Slack messages
+    // Step 7: Seed performance metrics and Slack messages
     await seedPerformanceMetrics(db, teamId, bdrIds, options, thirtyDaysAgo);
     await seedSlackMessages(db, teamId, bdrIds, BDM_ID, options, thirtyDaysAgo, now);
 
@@ -106,6 +113,8 @@ async function seedData() {
     console.log(`   - Team: ${shouldSeedTable("teams", options) ? "created/updated" : "existing"}`);
     console.log(`   - Team Invites: ${shouldSeedTable("teamInvites", options) ? "seeded" : "skipped"}`);
     console.log(`   - BDRs: ${bdrIds.length} member(s) in team`);
+    console.log(`   - Accounts: ${shouldSeedTable("accounts", options) ? `${accountIds.length} seeded` : "skipped"}`);
+    console.log(`   - Prospects: ${shouldSeedTable("prospects", options) ? `${prospectIds.length} seeded` : "skipped"}`);
     console.log(`   - Meetings: ${shouldSeedTable("meetings", options) ? "seeded" : "skipped"}`);
     console.log(`   - Meeting Feedback: ${shouldSeedTable("meetingFeedback", options) ? "seeded" : "skipped"}`);
     console.log(`   - Calls: ${shouldSeedTable("calls", options) ? "seeded" : "skipped"}`);
