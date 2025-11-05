@@ -56,7 +56,7 @@ const DrawerContent = React.forwardRef<
         direction === "left" &&
           "inset-y-0 left-0 h-full w-1/3 max-w-md",
         direction === "right" &&
-          "inset-y-0 right-0 h-[97%] w-1/3 max-w-2xl mr-4",
+          "inset-y-0 right-0 h-[97%] w-3/5 max-w-2xl mr-4",
         className,
       )}
       {...props}
