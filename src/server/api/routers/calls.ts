@@ -111,6 +111,7 @@ export const callsRouter = createTRPCRouter({
             name: accountEntity.name,
             domain: accountEntity.domain,
             industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
           },
           prospect: {
             id: prospect.id,
@@ -158,6 +159,7 @@ export const callsRouter = createTRPCRouter({
             name: accountEntity.name,
             domain: accountEntity.domain,
             industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
           },
           prospect: {
             id: prospect.id,

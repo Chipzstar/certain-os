@@ -14,6 +14,16 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { formatDistanceToNow } from "date-fns";
+import {
+  FileText,
+  User,
+  Users,
+  Calendar,
+  Clock,
+  Activity,
+  TrendingUp,
+  AlertCircle,
+} from "lucide-react";
 
 import { Badge } from "~/components/ui/badge";
 import {
@@ -103,13 +113,33 @@ export function MeetingsDataTable({
           column={column}
           title="Account"
           filterOptions={accountOptions}
+          icon={FileText}
         />
       ),
       cell: ({ row }) => {
         const account = row.original.account;
+        const imageUrl = account?.imageUrl;
+        const domain = account?.domain;
+        // Fallback to favicon service if no imageUrl is provided
+        const faviconUrl = imageUrl || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+        
         return (
-          <div className="font-medium text-gray-900">
-            {account?.name ?? "Unknown"}
+          <div className="flex items-center gap-2">
+            {faviconUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={faviconUrl}
+                alt={account?.name ?? "Account"}
+                className="h-5 w-5 shrink-0 rounded"
+                onError={(e) => {
+                  // Hide image on error
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            )}
+            <span className="font-medium text-gray-900">
+              {account?.name ?? "Unknown"}
+            </span>
           </div>
         );
       },
@@ -125,6 +155,7 @@ export function MeetingsDataTable({
           column={column}
           title="Prospect"
           filterOptions={prospectOptions}
+          icon={User}
         />
       ),
       cell: ({ row }) => {
@@ -154,6 +185,7 @@ export function MeetingsDataTable({
           column={column}
           title="Rep"
           filterOptions={repOptions}
+          icon={Users}
         />
       ),
       cell: ({ row }) => {
@@ -189,6 +221,7 @@ export function MeetingsDataTable({
             { label: "Follow-up", value: "follow-up" },
             { label: "Check-in", value: "check-in" },
           ]}
+          icon={Calendar}
         />
       ),
       cell: ({ row }) => {
@@ -205,7 +238,7 @@ export function MeetingsDataTable({
     {
       accessorKey: "startTime",
       header: ({ column }) => (
-        <DataTableFilterHeader column={column} title="Time" />
+        <DataTableFilterHeader column={column} title="Time" icon={Clock} />
       ),
       cell: ({ row }) => {
         const startTime = new Date(row.getValue("startTime"));
@@ -235,6 +268,7 @@ export function MeetingsDataTable({
             { label: "Cancelled", value: "cancelled" },
             { label: "No Show", value: "no-show" },
           ]}
+          icon={Activity}
         />
       ),
       cell: ({ row }) => {
@@ -249,7 +283,7 @@ export function MeetingsDataTable({
     {
       accessorKey: "probability",
       header: ({ column }) => (
-        <DataTableFilterHeader column={column} title="Show Probability" />
+        <DataTableFilterHeader column={column} title="Show Probability" icon={TrendingUp} />
       ),
       cell: ({ row }) => {
         const probability = row.original.probability;
@@ -283,7 +317,12 @@ export function MeetingsDataTable({
     },
     {
       id: "alerts",
-      header: "Alerts",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-gray-500" />
+          <span>Alerts</span>
+        </div>
+      ),
       cell: ({ row }) => {
         const alerts = row.original.alerts;
         

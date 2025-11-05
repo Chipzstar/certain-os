@@ -1,0 +1,1 @@
+ALTER TABLE "certain-os_account_entity" ADD COLUMN "imageUrl" text;

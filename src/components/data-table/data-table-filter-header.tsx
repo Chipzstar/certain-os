@@ -1,5 +1,5 @@
 import type { Column } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Filter, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Filter, X, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";
@@ -28,6 +28,7 @@ interface DataTableFilterHeaderProps<TData, TValue>
   column: Column<TData, TValue>;
   title: string;
   filterOptions?: { label: string; value: string }[];
+  icon?: LucideIcon;
 }
 
 export function DataTableFilterHeader<TData, TValue>({
@@ -35,6 +36,7 @@ export function DataTableFilterHeader<TData, TValue>({
   title,
   className,
   filterOptions,
+  icon: Icon,
 }: DataTableFilterHeaderProps<TData, TValue>) {
   const [filterValue, setFilterValue] = useState<string>(
     (column.getFilterValue() as string) ?? "",
@@ -64,7 +66,10 @@ export function DataTableFilterHeader<TData, TValue>({
             size="sm"
             className="data-[state=open]:bg-accent -ml-3 h-8"
           >
-            <span>{title}</span>
+            <div className="flex items-center gap-2">
+              {Icon && <Icon className="h-4 w-4 text-gray-500" />}
+              <span>{title}</span>
+            </div>
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (

@@ -13,6 +13,15 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { formatDistanceToNow } from "date-fns";
+import {
+  FileText,
+  User,
+  Users,
+  Mail,
+  Clock,
+  Target,
+  Smile,
+} from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import {
   Table,
@@ -125,18 +134,38 @@ export function EmailsDataTable({
             column={column}
             title="Account"
             filterOptions={accountOptions}
+            icon={FileText}
           />
         ),
         cell: ({ row }) => {
           const account = row.original.account;
+          const imageUrl = account?.imageUrl;
+          const domain = account?.domain;
+          // Fallback to favicon service if no imageUrl is provided
+          const faviconUrl = imageUrl || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+          
           return (
-            <div className="flex flex-col">
-              <span className="font-medium text-gray-900">
-                {account?.name ?? "Unknown"}
-              </span>
-              {account?.domain && (
-                <span className="text-xs text-gray-500">{account.domain}</span>
+            <div className="flex items-center gap-2">
+              {faviconUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={faviconUrl}
+                  alt={account?.name ?? "Account"}
+                  className="h-5 w-5 shrink-0 rounded"
+                  onError={(e) => {
+                    // Hide image on error
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               )}
+              <div className="flex flex-col">
+                <span className="font-medium text-gray-900">
+                  {account?.name ?? "Unknown"}
+                </span>
+                {account?.domain && (
+                  <span className="text-xs text-gray-500">{account.domain}</span>
+                )}
+              </div>
             </div>
           );
         },
@@ -152,6 +181,7 @@ export function EmailsDataTable({
             column={column}
             title="Prospect"
             filterOptions={prospectOptions}
+            icon={User}
           />
         ),
         cell: ({ row }) => {
@@ -176,7 +206,7 @@ export function EmailsDataTable({
       {
         accessorKey: "bdr",
         header: ({ column }) => (
-          <DataTableFilterHeader column={column} title="Rep" filterOptions={repOptions} />
+          <DataTableFilterHeader column={column} title="Rep" filterOptions={repOptions} icon={Users} />
         ),
         cell: ({ row }) => {
           const bdr = row.original.bdr;
@@ -202,7 +232,7 @@ export function EmailsDataTable({
       {
         accessorKey: "subject",
         header: ({ column }) => (
-          <DataTableFilterHeader column={column} title="Subject" />
+          <DataTableFilterHeader column={column} title="Subject" icon={Mail} />
         ),
         cell: ({ row }) => {
           return (
@@ -215,7 +245,7 @@ export function EmailsDataTable({
       {
         accessorKey: "lastMessageAt",
         header: ({ column }) => (
-          <DataTableFilterHeader column={column} title="Last Reply" />
+          <DataTableFilterHeader column={column} title="Last Reply" icon={Clock} />
         ),
         cell: ({ row }) => {
           const lastMessageAt = new Date(row.original.lastMessageAt);
@@ -233,6 +263,7 @@ export function EmailsDataTable({
             column={column}
             title="Intent"
             filterOptions={intentOptions}
+            icon={Target}
           />
         ),
         cell: ({ row }) => {
@@ -255,6 +286,7 @@ export function EmailsDataTable({
             column={column}
             title="Sentiment"
             filterOptions={sentimentOptions}
+            icon={Smile}
           />
         ),
         cell: ({ row }) => {

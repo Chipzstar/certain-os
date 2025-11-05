@@ -4,7 +4,7 @@ import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
 import { calculatePercentageChange } from "~/lib/utils";
 import { accountEntity, meeting, prospect, user } from "~/server/db/schema";
-import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
+import type { Attendee, MeetingAlert, SuggestedAction, TranscriptData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { processRecallTranscript, type RecallTranscriptSegment, groupConsecutiveSpeakerSegments } from "~/lib/transcript-processor";
@@ -97,6 +97,7 @@ export const meetingsRouter = createTRPCRouter({
             name: accountEntity.name,
             domain: accountEntity.domain,
             industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
           },
           prospect: {
             id: prospect.id,
@@ -148,6 +149,7 @@ export const meetingsRouter = createTRPCRouter({
             name: accountEntity.name,
             domain: accountEntity.domain,
             industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
           },
           prospect: {
             id: prospect.id,
@@ -466,7 +468,7 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       // check if the transcript ID is available in the transcriptData
-      const transcriptData = safeJsonParse(meetingRecord.transcriptData, { transcript_id: undefined });
+      const transcriptData = safeJsonParse<TranscriptData>(meetingRecord.transcriptData, { transcript_id: "", bot_id: "" });
       if (!transcriptData.transcript_id) {
         throw new TRPCError({
           code: "NOT_FOUND",

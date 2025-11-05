@@ -128,6 +128,7 @@ export const accountEntity = createTable("account_entity", {
   // Lightweight metadata
   industry: text("industry"),
   website: text("website"),
+  imageUrl: text("imageUrl"), // Favicon/logo URL for account
   employeeCount: integer("employeeCount"),
   annualRevenue: integer("annualRevenue"),
   location: text("location"),
