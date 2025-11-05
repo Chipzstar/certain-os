@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
+import Video from "next-video";
 import {
   RiBrainLine,
   RiMessage3Line,
@@ -30,19 +30,6 @@ import {
   formatTimestamp,
 } from "~/lib/transcript-processor";
 import { api, type RouterOutputs } from "~/trpc/react";
-
-// Dynamic import for ReactPlayer to avoid SSR issues
-const ReactPlayer = dynamic(() => import("react-player"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex aspect-video items-center justify-center bg-gray-900">
-      <div className="text-center">
-        <RiPlayCircleLine className="mx-auto mb-2 h-12 w-12 animate-pulse text-white/80" />
-        <p className="text-sm text-white/60">Loading player...</p>
-      </div>
-    </div>
-  ),
-});
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 
@@ -586,15 +573,11 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
                   </div>
                 ) : (
                   <div className="aspect-video bg-gray-900">
-                    <ReactPlayer
-                      // @ts-expect-error - react-player types have issues with Next.js dynamic imports
-                      url={meeting.recordingUrl}
-                      width="100%"
-                      height="100%"
-                      controls={true}
-                      playing={false}
-                      pip={true}
-                      onError={handleRecordingError}
+                    <Video
+                      src={meeting.recordingUrl}
+                      className="h-full w-full"
+                      controls
+                      // onError={handleRecordingError}
                     />
                   </div>
                 )

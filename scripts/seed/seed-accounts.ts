@@ -249,8 +249,3 @@ export async function seedProspects(
   console.log(`✅ Created ${prospectIds.length} prospects`);
   return prospectIds;
 }
-
-
-
-
-

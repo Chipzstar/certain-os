@@ -3,6 +3,7 @@
  * for Docker builds.
  */
 import "./src/env.js";
+import { withNextVideo } from "next-video/process";
 
 /** @type {import("next").NextConfig} */
 const config = {
@@ -45,4 +46,4 @@ const config = {
   },
 };
 
-export default config;
+export default withNextVideo(config);
