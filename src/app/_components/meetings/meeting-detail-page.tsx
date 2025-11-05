@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
@@ -16,6 +16,7 @@ import {
   RiBuilding4Line,
   RiFlag2Line,
   RiEdit2Line,
+  RiLoader4Line,
 } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -24,8 +25,11 @@ import {
   type WorkflowContext,
 } from "../modals/ai-workflow-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import type { RouterOutputs } from "~/trpc/react";
 import { ScrollArea } from "~/components/ui/scroll-area";
+import {
+  formatTimestamp,
+} from "~/lib/transcript-processor";
+import { api, type RouterOutputs } from "~/trpc/react";
 
 // Dynamic import for ReactPlayer to avoid SSR issues
 const ReactPlayer = dynamic(() => import("react-player"), {
@@ -47,12 +51,6 @@ interface MeetingDetailPageProps {
   onBack?: () => void;
 }
 
-interface TranscriptEntry {
-  speaker: string;
-  text: string;
-  timestamp: number;
-}
-
 interface Attendee {
   email: string;
   name?: string;
@@ -63,6 +61,36 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
   const router = useRouter();
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assistant");
+  const [rightColumnTab, setRightColumnTab] = useState("about");
+  
+  // Get utils for invalidating queries
+  const utils = api.useUtils();
+
+  // Fetch transcript data via tRPC (server-side, no CORS issues)
+  // Only fetch when transcript tab is active
+  const {
+    data: transcriptData,
+    isLoading: transcriptLoading,
+    error: transcriptError,
+    refetch: refetchTranscript,
+  } = api.meetings.getTranscriptData.useQuery(
+    { meetingId: meeting.id },
+    {
+      enabled: !!meeting.transcriptUrl,
+      retry: false, // Don't auto-retry on expired URL
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  // Mutation for refreshing expired transcript URLs
+  const refreshTranscriptUrl = api.meetings.refreshTranscriptUrl.useMutation({
+    onSuccess: async () => {
+      // Invalidate meeting query to refetch with new URL
+      await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
+      // Refetch transcript with new URL
+      await refetchTranscript();
+    },
+  });
 
   const handleBack = () => {
     if (onBack) {
@@ -72,10 +100,22 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
     }
   };
 
-  // Parse transcript data
-  const transcriptData: TranscriptEntry[] = meeting.transcriptData
-    ? (JSON.parse(meeting.transcriptData) as TranscriptEntry[])
-    : [];
+  // Handle expired transcript URL error
+  useEffect(() => {
+    // Check if we got an expired URL error
+    if (
+      transcriptError &&
+      "message" in transcriptError &&
+      transcriptError.message === "TRANSCRIPT_URL_EXPIRED"
+    ) {
+      console.log("Transcript URL expired, refreshing...");
+      
+      // Trigger URL refresh
+      void refreshTranscriptUrl.mutateAsync({
+        meetingId: meeting.id,
+      });
+    }
+  }, [transcriptError, meeting.id, refreshTranscriptUrl]);
 
   // Parse AI action items
   const actionItems: string[] =
@@ -521,7 +561,11 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
               )}
 
               {/* About/Transcript Tabs */}
-              <Tabs defaultValue="about" className="w-full">
+              <Tabs
+                value={rightColumnTab}
+                onValueChange={setRightColumnTab}
+                className="w-full"
+              >
                 <TabsList className="grid w-full grid-cols-2 rounded-none border-b bg-white">
                   <TabsTrigger value="about" className="rounded-none">
                     About
@@ -649,20 +693,100 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
                 {/* Transcript Tab */}
                 <TabsContent value="transcript" className="mt-0 p-4">
                   <ScrollArea className="h-[calc(100vh-400px)]">
-                    {transcriptData.length > 0 ? (
-                      <div className="space-y-4">
+                    {transcriptLoading || refreshTranscriptUrl.isPending ? (
+                      <div className="flex h-full items-center justify-center py-12">
+                        <div className="text-center">
+                          <RiLoader4Line className="mx-auto mb-2 h-8 w-8 animate-spin text-indigo-600" />
+                          <p className="text-sm text-gray-500">
+                            {refreshTranscriptUrl.isPending
+                              ? "Refreshing transcript URL..."
+                              : "Loading transcript..."}
+                          </p>
+                        </div>
+                      </div>
+                    ) : transcriptError ? (
+                      <div className="flex h-full items-center justify-center py-12">
+                        <div className="text-center">
+                          <p className="text-sm text-red-600">
+                            {(() => {
+                              const errorMessage = transcriptError.message || "Failed to load transcript";
+                              return errorMessage === "TRANSCRIPT_URL_EXPIRED"
+                                ? "Transcript URL expired, refreshing..."
+                                : errorMessage;
+                            })()}
+                          </p>
+                          {transcriptError.message !== "TRANSCRIPT_URL_EXPIRED" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-4"
+                              onClick={() => void refetchTranscript()}
+                            >
+                              Retry
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ) : transcriptData && transcriptData.length > 0 ? (
+                      <div className="space-y-6">
                         {transcriptData.map((entry, idx) => (
-                          <div key={idx} className="space-y-1">
+                          <div
+                            key={idx}
+                            className={`space-y-2 rounded-lg p-3 ${
+                              entry.isHost
+                                ? "bg-indigo-50/50"
+                                : "bg-gray-50/50"
+                            }`}
+                          >
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-semibold text-gray-900">
-                                {entry.speaker}
-                              </span>
-                              <span className="text-xs text-gray-400">
-                                {Math.floor(entry.timestamp / 60)}:
-                                {String(entry.timestamp % 60).padStart(2, "0")}
-                              </span>
+                              <div
+                                className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${
+                                  entry.isHost
+                                    ? "bg-indigo-100"
+                                    : "bg-gray-200"
+                                }`}
+                              >
+                                <span
+                                  className={`text-xs font-semibold ${
+                                    entry.isHost
+                                      ? "text-indigo-700"
+                                      : "text-gray-700"
+                                  }`}
+                                >
+                                  {entry.speaker
+                                    .split(" ")
+                                    .map((n) => n[0])
+                                    .join("")
+                                    .toUpperCase()
+                                    .slice(0, 2)}
+                                </span>
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-baseline gap-2">
+                                  <span
+                                    className={`text-sm font-semibold ${
+                                      entry.isHost
+                                        ? "text-indigo-900"
+                                        : "text-gray-900"
+                                    }`}
+                                  >
+                                    {entry.speaker}
+                                  </span>
+                                  {entry.isHost && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="rounded-full border-0 bg-indigo-100 px-2 py-0 text-xs font-normal text-indigo-700"
+                                    >
+                                      Host
+                                    </Badge>
+                                  )}
+                                </div>
+                                <span className="text-xs text-gray-400">
+                                  {formatTimestamp(entry.timestamp)}
+                                </span>
+                              </div>
                             </div>
-                            <p className="text-sm leading-relaxed text-gray-700">
+                            <p className="pl-10 text-sm leading-relaxed text-gray-700">
                               {entry.text}
                             </p>
                           </div>

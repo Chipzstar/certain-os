@@ -34,8 +34,12 @@ export const callsRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
+      const { user: { id: userId } } = ctx;
       const { bdrId, direction, disposition, callOutcome, callPurpose, startDate, endDate, limit, offset } = input;
-      logger.info(`Getting calls for BDR: ${bdrId}`);
+      
+      if (bdrId) {
+        logger.info(`Getting calls for BDR: ${bdrId}`);
+      }
 
       // Build where conditions
       const conditions = [];
@@ -43,8 +47,7 @@ export const callsRouter = createTRPCRouter({
       // Filter by BDR in managed teams
       if (bdrId) {
         // Verify BDR is in manager's team
-
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+        const managedBdrIds = await getManagedTeamMemberIds(userId);
 
         if (!managedBdrIds.includes(bdrId)) {
           throw new TRPCError({
@@ -56,7 +59,7 @@ export const callsRouter = createTRPCRouter({
         conditions.push(eq(call.bdrId, bdrId));
       } else {
         // Show all calls from managed teams
-        const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+        const managedBdrIds = await getManagedTeamMemberIds(userId);
 
         if (managedBdrIds.length === 0) {
           return [];

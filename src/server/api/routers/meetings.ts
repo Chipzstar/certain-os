@@ -7,6 +7,9 @@ import { accountEntity, meeting, prospect, user } from "~/server/db/schema";
 import type { Attendee, MeetingAlert, SuggestedAction } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
+import { processRecallTranscript, type RecallTranscriptSegment, groupConsecutiveSpeakerSegments } from "~/lib/transcript-processor";
+import { logger } from "~/lib/logger";
+import { env } from "~/env";
 
 /**
  * Meetings tRPC Router
@@ -383,7 +386,124 @@ export const meetingsRouter = createTRPCRouter({
 
       return { success: true };
     }),
+  /**
+   * Get transcript data for a meeting
+   */
+  getTranscriptData: managerProcedure
+    .input(z.object({ meetingId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { meetingId } = input;
 
+      const [meetingRecord] = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, meetingId))
+        .limit(1);
+
+      if (!meetingRecord?.transcriptUrl) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Transcript URL not found",
+        });
+      }
+
+      // Fetch transcript data from recall.ai (server-side to avoid CORS)
+      const response = await fetch(meetingRecord.transcriptUrl);
+      
+      // Check if URL has expired
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null) as { code?: string; detail?: string } | null;
+        
+        if (errorData?.code === "permission_denied" && errorData?.detail?.includes("Expired token")) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "TRANSCRIPT_URL_EXPIRED",
+          });
+        }
+        
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to fetch transcript data",
+        });
+      }
+
+      const rawTranscript = await response.json() as RecallTranscriptSegment[];
+      const processed = processRecallTranscript(rawTranscript);
+      const grouped = groupConsecutiveSpeakerSegments(processed);
+      return grouped;
+    }),
+
+  /**
+   * Refresh expired transcript URL by fetching a new one from Python backend
+   */
+  refreshTranscriptUrl: managerProcedure
+    .input(z.object({ meetingId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { meetingId } = input;
+
+      // Verify meeting exists and user has access
+      const [meetingRecord] = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, meetingId))
+        .limit(1);
+
+      if (!meetingRecord) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Meeting not found",
+        });
+      }
+
+      // Verify BDR is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+      if (!managedBdrIds.includes(meetingRecord.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only refresh transcript URLs for meetings in your team",
+        });
+      }
+
+      // Call Python backend to refresh the URL
+      try {
+        const response = await fetch(`${env.PYTHON_BACKEND_URL}/api/transcript/refresh-url`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-Key": env.PYTHON_BACKEND_API_KEY,
+          },
+          body: JSON.stringify({ meeting_id: meetingId }),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Python backend error: ${errorText}`);
+        }
+
+        const result = await response.json() as {
+          status: string;
+          meeting_id: string;
+          transcript_url: string;
+          transcript_id: string;
+          message: string;
+        };
+
+        logger.info(`Transcript URL refreshed for meeting ${meetingId}`);
+
+        return {
+          success: true,
+          transcriptUrl: result.transcript_url,
+          message: result.message,
+        };
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        logger.error(`Failed to refresh transcript URL: ${errorMessage}`);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to refresh transcript URL: ${errorMessage}`,
+        });
+      }
+    }),
   /**
    * Trigger calendar sync for a BDR
    */

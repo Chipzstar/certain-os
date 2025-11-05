@@ -137,14 +137,7 @@ export async function seedMeetings(
       recordingStatus,
       recordingUrl: hasRecording ? `https://recordings.recall.ai/${generateUUID()}` : null,
       transcriptUrl: hasRecording ? `https://recordings.recall.ai/transcript/${generateUUID()}` : null,
-      transcriptData: hasRecording 
-        ? JSON.stringify({
-          transcript: [
-            { speaker: "BDR", text: "Thanks for joining today. Let's discuss your needs.", timestamp: 0 },
-            { speaker: "Prospect", text: "Thanks for having me. I'm interested in your solution.", timestamp: 5 },
-          ]
-        })
-        : null,
+      transcriptData: null,
       hasRecording,
       recordingStartedAt: hasRecording ? new Date(startTime.getTime() + 2 * 60 * 1000) : null, // 2 minutes after start
       recordingCompletedAt: hasRecording ? new Date(endTime.getTime() + 5 * 60 * 1000) : null, // 5 minutes after end

@@ -318,7 +318,14 @@ export const meeting = createTable("meeting", {
   }).default("idle"),
   recordingUrl: text("recordingUrl"),
   transcriptUrl: text("transcriptUrl"),
-  transcriptData: text("transcriptData"), // JSON: full transcript with timestamps
+  transcriptData: text("transcriptData"), /* Example: {
+    "transcript_id": "abc123",
+    "bot_id": "bot456",
+    "segment_count": 14,
+    "word_count": 3247,
+    "fetched_at": "2025-11-05T10:30:00Z",
+    "format_version": "recall_ai_v1"
+  }*/
   hasRecording: boolean("hasRecording").notNull().default(false),
   recordingStartedAt: timestamp("recordingStartedAt"),
   recordingCompletedAt: timestamp("recordingCompletedAt"),

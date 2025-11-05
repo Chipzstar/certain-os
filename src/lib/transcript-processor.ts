@@ -1,0 +1,134 @@
+/**
+ * Utility functions for processing Recall AI transcripts
+ * Handles conversion from word-level data to readable transcript entries
+ */
+
+interface RecallWord {
+  text: string;
+  start_timestamp: { absolute: string | null; relative: number };
+  end_timestamp: { absolute: string | null; relative: number };
+}
+
+interface RecallParticipant {
+  id: number;
+  name: string | null;
+  is_host: boolean | null;
+  platform: string | null;
+  extra_data: unknown;
+  email: string | null;
+}
+
+export interface RecallTranscriptSegment {
+  participant: RecallParticipant;
+  words: RecallWord[];
+}
+
+export interface ProcessedTranscriptEntry {
+  speaker: string;
+  text: string;
+  timestamp: number; // Start timestamp in seconds
+  endTimestamp: number; // End timestamp in seconds
+  isHost: boolean;
+}
+
+/**
+ * Processes raw Recall AI transcript data into readable transcript entries
+ * Combines words into sentences for better readability
+ */
+export function processRecallTranscript(
+  rawTranscript: RecallTranscriptSegment[]
+): ProcessedTranscriptEntry[] {
+  const processed: ProcessedTranscriptEntry[] = [];
+
+  for (const segment of rawTranscript) {
+    if (!segment.words || segment.words.length === 0) continue;
+
+    // Combine all words in this segment into a single text
+    const text = segment.words.map((word) => word.text).join(" ");
+
+    // Get start and end timestamps
+    const startTimestamp = segment.words[0]?.start_timestamp.relative ?? 0;
+    const endTimestamp =
+      segment.words[segment.words.length - 1]?.end_timestamp.relative ?? 0;
+
+    processed.push({
+      speaker: segment.participant.name ?? "Unknown Speaker",
+      text: text.trim(),
+      timestamp: startTimestamp,
+      endTimestamp: endTimestamp,
+      isHost: segment.participant.is_host ?? false,
+    });
+  }
+
+  return processed;
+}
+
+/**
+ * Formats timestamp in seconds to MM:SS format
+ */
+export function formatTimestamp(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Groups consecutive entries by the same speaker to reduce fragmentation
+ * This is useful when a speaker has multiple consecutive segments
+ */
+export function groupConsecutiveSpeakerSegments(
+  entries: ProcessedTranscriptEntry[]
+): ProcessedTranscriptEntry[] {
+  if (entries.length === 0) return [];
+
+  const grouped: ProcessedTranscriptEntry[] = [];
+  let currentEntry = { ...entries[0]! };
+
+  for (let i = 1; i < entries.length; i++) {
+    const entry = entries[i]!;
+
+    // If same speaker and close in time (within 2 seconds), merge
+    if (
+      entry.speaker === currentEntry.speaker &&
+      entry.timestamp - currentEntry.endTimestamp < 2
+    ) {
+      currentEntry.text += " " + entry.text;
+      currentEntry.endTimestamp = entry.endTimestamp;
+    } else {
+      // Different speaker or gap in time - push current and start new
+      grouped.push(currentEntry);
+      currentEntry = { ...entry };
+    }
+  }
+
+  // Push the last entry
+  grouped.push(currentEntry);
+
+  return grouped;
+}
+
+/**
+ * Fetches and processes a transcript from a URL
+ * Returns null if fetch fails or transcript is invalid
+ */
+export async function fetchAndProcessTranscript(
+  transcriptUrl: string
+): Promise<ProcessedTranscriptEntry[] | null> {
+  try {
+    const response = await fetch(transcriptUrl);
+    if (!response.ok) {
+      console.error("Failed to fetch transcript:", response.statusText);
+      return null;
+    }
+
+    const rawTranscript =
+      (await response.json()) as RecallTranscriptSegment[];
+
+    const processed = processRecallTranscript(rawTranscript);
+    return groupConsecutiveSpeakerSegments(processed);
+  } catch (error) {
+    console.error("Error processing transcript:", error);
+    return null;
+  }
+}
+
