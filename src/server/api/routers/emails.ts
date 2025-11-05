@@ -5,7 +5,7 @@ import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { syncEmails } from "~/lib/python-client";
 import type { EmailParticipant } from "~/server/types";
-import { calculatePercentageChange } from "~/lib/utils";
+import { calculatePercentageChange, safeJsonParse } from "~/lib/utils";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 
 /**
@@ -116,8 +116,8 @@ export const emailsRouter = createTRPCRouter({
         bdr,
         account: account ?? undefined,
         prospect: prospectData ?? undefined,
-        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
+        participants: safeJsonParse<EmailParticipant[]>(conversation.participants, [], "participants"),
+        labels: safeJsonParse<string[]>(conversation.labels, [], "labels"),
       }));
     }),
 

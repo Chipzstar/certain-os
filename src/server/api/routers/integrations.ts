@@ -822,25 +822,56 @@ export const integrationsRouter = createTRPCRouter({
         );
 
         // Update database with Recall calendar ID
-        await db
-          .update(integrationCredential)
-          .set({
-            recallCalendarId: calendarData.id,
-            updatedAt: new Date(),
-          })
-          .where(eq(integrationCredential.id, calendarCredential.id));
+        try {
+          await db
+            .update(integrationCredential)
+            .set({
+              recallCalendarId: calendarData.id,
+              updatedAt: new Date(),
+            })
+            .where(eq(integrationCredential.id, calendarCredential.id));
 
-        logger.info("Calendar connected for recording successfully", {
-          userId,
-          calendarId: calendarData.id,
-        });
+          logger.info("Calendar connected for recording successfully", {
+            userId,
+            calendarId: calendarData.id,
+          });
 
-        return {
-          success: true,
-          alreadyConnected: false,
-          calendarId: calendarData.id,
-          message: "Calendar connected successfully to Recall.ai for automatic meeting recording",
-        };
+          return {
+            success: true,
+            alreadyConnected: false,
+            calendarId: calendarData.id,
+            message: "Calendar connected successfully to Recall.ai for automatic meeting recording",
+          };
+        } catch (dbError) {
+          // Database update failed - clean up the orphaned Recall.ai calendar
+          logger.error("Failed to update database with Recall calendar ID", {
+            userId,
+            calendarId: calendarData.id,
+            integrationId: calendarCredential.id,
+            error: dbError instanceof Error ? dbError.message : String(dbError),
+          });
+
+          // Attempt to clean up the created calendar from Recall.ai
+          try {
+            await recallClient.deleteCalendar(calendarData.id);
+            logger.info("Successfully cleaned up orphaned Recall.ai calendar", {
+              userId,
+              calendarId: calendarData.id,
+            });
+          } catch (cleanupError) {
+            logger.error("Failed to clean up orphaned Recall.ai calendar", {
+              userId,
+              calendarId: calendarData.id,
+              error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+            });
+          }
+
+          // Surface the error to the caller
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to save calendar recording configuration. Please try again.",
+          });
+        }
       } catch (error) {
         logger.error("Failed to connect calendar for recording", {
           userId,

@@ -2,8 +2,8 @@
 
 import {
   RiAlarmWarningLine,
-  RiBuilding2Line,
   RiBrush2Line,
+  RiFileTextLine,
   RiHeartPulseLine,
   RiHomeLine,
   RiLineChartLine,
@@ -14,8 +14,7 @@ import {
   RiShieldLine,
   RiShieldUserLine,
   RiTeamLine,
-  RiVidiconLine,
-  RiFileTextLine,
+  RiVidiconLine
 } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";

@@ -61,7 +61,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { managedTeamIds, user: { id: userId } } = ctx;
+      const { managedTeamIds } = ctx;
       const {
         teamId,
         search,
@@ -183,7 +183,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { managedTeamIds, user: { id: userId } } = ctx;
+      const { managedTeamIds } = ctx;
       // Get account with team info
       const [account] = await ctx.db
         .select({
@@ -246,7 +246,12 @@ export const accountsRouter = createTRPCRouter({
 
   /**
    * Get touchpoints for an account (timeline view)
+   * 
+   * Note: When type="all", returns a sample of recent touchpoints 
+   * (up to 20 of each type), sorted by timestamp. For complete 
+   * pagination, filter by specific type.
    */
+
   getTouchpoints: managerProcedure
     .input(
       z.object({
@@ -440,7 +445,7 @@ export const accountsRouter = createTRPCRouter({
             ),
           )
           .orderBy(desc(meeting.startTime))
-          .limit(type === "meeting" ? limit : 20);
+          .limit(limit); // Use the same limit for all queries
 
         meetings.forEach((meetingItem) => {
           touchpoints.push({
@@ -496,20 +501,10 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { teamId, identifier, identifierType, accountId, prospectId } =
-        input;
+      const { managedTeamIds } = ctx;
+      const { teamId, identifier, identifierType, accountId, prospectId } = input;
 
-      // Verify manager has access to this team
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
+      // Verify team is managed by user
       if (!managedTeamIds.includes(teamId)) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -588,7 +583,6 @@ export const accountsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { teamId, limit, offset } = input;
 
-      // Verify manager has access to this team
       const managedTeams = await ctx.db
         .select({ id: team.id })
         .from(team)
@@ -596,6 +590,7 @@ export const accountsRouter = createTRPCRouter({
           teamMember,
           and(eq(teamMember.teamId, team.id), eq(teamMember.userId, ctx.user.id)),
         )
+      ;
 
       const managedTeamIds = managedTeams.map((t) => t.id);
 

@@ -75,3 +75,21 @@ export const calculatePercentageChange = (oldValue: number, newValue: number): {
     isPositive: percentageChange >= 0 
   };
 };
+/**
+ * Safe JSON parse helper that returns a default value on parse failure
+ * @param jsonString - The JSON string to parse
+ * @param defaultValue - The value to return if parsing fails
+ * @param fieldName - Optional field name for error logging
+ * @returns The parsed value or the default value
+ */
+export function safeJsonParse<T>(jsonString: string | null | undefined, defaultValue: T, fieldName?: string): T {
+  if (!jsonString) {
+    return defaultValue;
+  }
+  try {
+    return JSON.parse(jsonString) as T;
+  } catch (error) {
+    console.error(`Failed to parse JSON for ${fieldName ?? "field"}:`, error instanceof Error ? error.message : String(error));
+    return defaultValue;
+  }
+}

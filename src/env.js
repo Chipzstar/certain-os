@@ -18,6 +18,8 @@ export const env = createEnv({
     GCP_SERVICE_ACCOUNT_KEY: z.string().transform((val) => JSON.parse(val)),
     GOOGLE_OAUTH_CLIENT_ID: z.string(),
     GOOGLE_OAUTH_CLIENT_SECRET: z.string(),
+    MICROSOFT_OAUTH_CLIENT_ID: z.string().optional(),
+    MICROSOFT_OAUTH_CLIENT_SECRET: z.string().optional(),
     SALESFORCE_OAUTH_CLIENT_ID: z.string(),
     SALESFORCE_OAUTH_CLIENT_SECRET: z.string(),
     SLACK_OAUTH_CLIENT_ID: z.string(),
@@ -31,7 +33,7 @@ export const env = createEnv({
     PYTHON_BACKEND_API_KEY: z.string(), // API key for calling Python backend
     RECALL_AI_WEBHOOK_SECRET: z.string(), // Recall.ai webhook signature verification
     RECALL_AI_API_KEY: z.string(), // Recall.ai API key
-    RECALL_AI_BASE_URL: z.string().url(), // Recall.ai API base URL
+    RECALL_AI_BASE_URL: z.string().url().default("https://us-west-2.recall.ai"), // Recall.ai API base URL
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
   },
 
@@ -59,6 +61,8 @@ export const env = createEnv({
     GCP_SERVICE_ACCOUNT_KEY: process.env.GCP_SERVICE_ACCOUNT_KEY,
     GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID,
     GOOGLE_OAUTH_CLIENT_SECRET: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+    MICROSOFT_OAUTH_CLIENT_ID: process.env.MICROSOFT_OAUTH_CLIENT_ID,
+    MICROSOFT_OAUTH_CLIENT_SECRET: process.env.MICROSOFT_OAUTH_CLIENT_SECRET,
     SALESFORCE_OAUTH_CLIENT_ID: process.env.SALESFORCE_OAUTH_CLIENT_ID,
     SALESFORCE_OAUTH_CLIENT_SECRET: process.env.SALESFORCE_OAUTH_CLIENT_SECRET,
     SLACK_OAUTH_CLIENT_ID: process.env.SLACK_OAUTH_CLIENT_ID,

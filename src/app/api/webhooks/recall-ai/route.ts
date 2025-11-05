@@ -114,35 +114,41 @@ export async function POST(request: NextRequest) {
     switch (eventType) {
       case "bot": {
         const botValidation = BotEventSchema.safeParse(payload.event);
-        if (botValidation.success) {
-          await handleBotEvent(botValidation.data, payload.data as BotData);
+        if (!botValidation.success) {
+          logger.error("Invalid bot event", { error: botValidation.error });
+          return NextResponse.json({ error: "Invalid bot event" }, { status: 400 });
         }
+        await handleBotEvent(botValidation.data, payload.data as BotData);
         break;
       }
 
       case "transcript": {
         const transcriptValidation = TranscriptEventSchema.safeParse(payload.event);
-        if (transcriptValidation.success) {
-          await handleTranscriptEvent(transcriptValidation.data, payload.data as TranscriptData);
+        if (!transcriptValidation.success) {
+          logger.error("Invalid transcript event", { error: transcriptValidation.error });
+          return NextResponse.json({ error: "Invalid transcript event" }, { status: 400 });
         }
+        await handleTranscriptEvent(transcriptValidation.data, payload.data as TranscriptData);
         break;
       }
 
       case "recording": {
         const recordingValidation = RecordingEventSchema.safeParse(payload.event);
-        if (recordingValidation.success) {
-          await handleRecordingEvent(recordingValidation.data, payload.data as RecordingData);
+        if (!recordingValidation.success) {
+          logger.error("Invalid recording event", { error: recordingValidation.error });
+          return NextResponse.json({ error: "Invalid recording event" }, { status: 400 });
         }
+        await handleRecordingEvent(recordingValidation.data, payload.data as RecordingData);
         break;
       }
 
       case "calendar": {
         const calendarValidation = CalendarEventSchema.safeParse(payload.event);
-        if (calendarValidation.success) {
-          await handleCalendarEvent(calendarValidation.data, payload.data as CalendarData);
-        } else {
-          logger.error("Invalid calendar event payload", { error: calendarValidation.error });
+        if (!calendarValidation.success) {
+          logger.error("Invalid calendar event", { error: calendarValidation.error });
+          return NextResponse.json({ error: "Invalid calendar event" }, { status: 400 });
         }
+        await handleCalendarEvent(calendarValidation.data, payload.data as CalendarData);
         break;
       }
 

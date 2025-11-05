@@ -54,17 +54,9 @@ export async function handleBotEvent(event: string, data: BotData) {
     // Calculate duration if we have start time
     if (meetingRecord.recordingStartedAt) {
       const durationMs = updateData.recordingCompletedAt.getTime() - meetingRecord.recordingStartedAt.getTime();
-      await db
-        .update(meeting)
-        .set({
-          ...updateData,
-          recordingDuration: Math.floor(durationMs / 1000),
-        })
-        .where(eq(meeting.id, meetingRecord.id));
-      
-      // Trigger Python backend processing
-      await triggerRecordingProcessing(meetingRecord.id, botId);
-      return;
+      updateData.recordingDuration = Math.floor(durationMs / 1000);
+    } else {
+      logger.warn("No recording started time found for bot.done event", { meetingId: meetingRecord.id });
     }
   }
 
@@ -82,16 +74,16 @@ export async function handleBotEvent(event: string, data: BotData) {
     .set(updateData)
     .where(eq(meeting.id, meetingRecord.id));
 
+  // Trigger transcript processing for all bot.done events
+  if (event === "bot.done") {
+    await triggerRecordingProcessing(meetingRecord.id, botId);
+  }
+
   logger.info("Updated meeting recording status", {
     meetingId: meetingRecord.id,
     status: newStatus,
     event,
   });
-
-  // Trigger Python backend processing when recording is done
-  if (event === "bot.done") {
-    await triggerRecordingProcessing(meetingRecord.id, botId);
-  }
 }
 
 

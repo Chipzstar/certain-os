@@ -207,6 +207,8 @@ export const prospect = createTable("prospect", {
   index("prospect_sf_idx").on(t.salesforceContactId),
   index("prospect_sl_idx").on(t.salesloftPersonId),
   index("prospect_engagement_idx").on(t.engagementScore),
+  // Unique constraint: one email per team
+  uniqueIndex("prospect_team_email_unique_idx").on(t.teamId, t.email),
   // Unique constraint: one Salesforce contact per team
   uniqueIndex("prospect_team_sf_unique_idx").on(t.teamId, t.salesforceContactId),
 ]);
@@ -221,12 +223,12 @@ export const touchpointMapping = createTable("touchpoint_mapping", {
   identifierType: text("identifierType", { enum: ["domain", "email"] }).notNull(),
   
   // Manual mapping
-  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "cascade" }),
-  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "cascade" }),
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
   
   // Override metadata
   source: text("source", { enum: ["auto", "manual"] }).notNull(),
-  createdBy: text("createdBy").references(() => user.id),
+  createdBy: text("createdBy").references(() => user.id, { onDelete: "set null" }),
   confidence: real("confidence"), // 0-1 for auto mappings
   
   createdAt: timestamp("createdAt").notNull().defaultNow(),
@@ -236,6 +238,7 @@ export const touchpointMapping = createTable("touchpoint_mapping", {
   index("mapping_identifier_idx").on(t.identifier),
   index("mapping_account_idx").on(t.accountId),
   index("mapping_prospect_idx").on(t.prospectId),
+  uniqueIndex("mapping_team_identifier_unique_idx").on(t.teamId, t.identifier),
 ]);
 
 // OAuth Integration Credentials (encrypted at rest)

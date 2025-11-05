@@ -54,9 +54,7 @@ export async function POST(request: NextRequest) {
 
     // Verify webhook signature
     if (!verifyWebhookSignature(body, signature)) {
-      logger.error("Webhook signature verification failed", {
-        signature,
-      });
+      logger.error("Webhook signature verification failed");
       return NextResponse.json(
         { error: "Invalid signature" },
         { status: 401 }

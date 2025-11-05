@@ -20,25 +20,34 @@
  *   pnpm seed --tables=calls,callInsights       # Seed specific tables
  *   pnpm seed --force                            # Force re-seed (clear existing data)
  *   pnpm seed --tables=callInsights --force     # Force re-seed specific tables
+ *   pnpm seed --bdm-id=<id>                      # Use custom BDM ID
+ *   pnpm seed --team-size=3                      # Set team size to 3 members
+ *   pnpm seed --bdm-id=<id> --team-size=5       # Use custom BDM ID and team size
  */
 
 import { db, conn } from "./seed/db";
 
 // Import helper functions
 import { generateDateRanges } from "./seed/seed-utils";
-import { findOrCreateTeam, findOrAddBDRs, seedTeamInvites } from "./seed/seed-team";
+import { findOrCreateTeam } from "./seed/seed-teams";
+import { findOrAddBDRs } from "./seed/seed-team-members";
+import { seedTeamInvites } from "./seed/seed-team-invite";
 import { seedAccounts, seedProspects } from "./seed/seed-accounts";
 import { seedMeetings, seedMeetingFeedback } from "./seed/seed-meetings";
 import { seedCalls, seedCallInsights } from "./seed/seed-calls";
 import { seedEmails, seedEmailInsights } from "./seed/seed-emails";
 import { seedPerformanceMetrics, seedSlackMessages } from "./seed/seed-metrics";
 
-// BDM ID (admin user) provided by the user
-const BDM_ID = "Qb45LQeMsvednPc9KWz7KQZROjK89KdA";
+// Default BDM ID (admin user) - can be overridden via --bdm-id argument
+const DEFAULT_BDM_ID = "Qb45LQeMsvednPc9KWz7KQZROjK89KdA";
+const DEFAULT_TEAM_SIZE = 5;
+
 // Parse command line arguments
 interface SeedOptions {
   tables: string[];
   force: boolean;
+  bdmId?: string;
+  teamSize?: number;
 }
 
 function parseArgs(): SeedOptions {
@@ -53,12 +62,22 @@ function parseArgs(): SeedOptions {
       options.tables = arg.substring(9).split(",").map(t => t.trim());
     } else if (arg === "--force") {
       options.force = true;
+    } else if (arg.startsWith("--bdm-id=")) {
+      options.bdmId = arg.substring(9).trim();
+    } else if (arg.startsWith("--team-size=")) {
+      const teamSizeStr = arg.substring(12).trim();
+      const teamSize = parseInt(teamSizeStr, 10);
+      if (isNaN(teamSize) || teamSize < 1) {
+        console.error(`❌ Invalid team size: ${teamSizeStr}. Must be a positive integer.`);
+        process.exit(1);
+      }
+      options.teamSize = teamSize;
     }
   }
 
   // If no tables specified, seed all
   if (options.tables.length === 0) {
-    options.tables = ["teams", "teamInvites", "accounts", "prospects", "meetings", "meetingFeedback", "calls", "callInsights", "emails", "emailInsights", "performanceMetrics", "slackMessages"];
+    options.tables = ["teams", "teamMembers", "teamInvites", "accounts", "prospects", "meetings", "meetingFeedback", "calls", "callInsights", "emails", "emailInsights", "performanceMetrics", "slackMessages"];
   }
 
   return options;
@@ -72,9 +91,15 @@ async function seedData() {
   // Parse command line options
   const options = parseArgs();
 
+  // Use provided BDM ID or default
+  const BDM_ID = options.bdmId ?? DEFAULT_BDM_ID;
+  const TEAM_SIZE = options.teamSize ?? DEFAULT_TEAM_SIZE;
+
   console.log("🌱 Starting to seed database...");
   console.log(`📋 Tables to seed: ${options.tables.join(", ")}`);
   console.log(`🔄 Force mode: ${options.force ? "enabled" : "disabled"}`);
+  console.log(`👤 BDM ID: ${BDM_ID}${options.bdmId ? " (from --bdm-id)" : " (default)"}`);
+  console.log(`👥 Team size: ${TEAM_SIZE}${options.teamSize ? " (from --team-size)" : " (default)"}`);
 
   try {
     // Generate common date ranges
@@ -82,7 +107,7 @@ async function seedData() {
 
     // Step 1: Find or create team and BDRs
     const teamId = await findOrCreateTeam(db, BDM_ID, options);
-    const { bdrIds, bdrMap } = await findOrAddBDRs(db, teamId, BDM_ID, options);
+    const { bdrIds, bdrMap } = await findOrAddBDRs(db, teamId, BDM_ID, options, TEAM_SIZE);
 
     // Step 2: Seed team-related data
     await seedTeamInvites(db, teamId, BDM_ID, options, thirtyDaysAgo, now);

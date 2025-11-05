@@ -11,13 +11,12 @@ import { logger } from "~/lib/logger";
 
 // Official Recall.ai API base URL (region-specific)
 // Reference: https://docs.recall.ai/reference/calendars_create
-const RECALL_AI_API_URL = "https://us-west-2.recall.ai/api/v2";
+const RECALL_AI_API_URL = `${env.RECALL_AI_BASE_URL}/api/v2`;
 
 const platformMap: Record<string, string> = {
   google: "google_calendar",
   microsoft: "microsoft_outlook",
 };
-
 /**
  * Recall.ai API client for Calendar V2 operations
  */
@@ -46,7 +45,7 @@ export class RecallAIClient {
    * 
    * API Reference: https://docs.recall.ai/reference/calendars_create
    * 
-   * @param oauthAccessToken - Google Calendar OAuth access token
+   * @param refreshToken - OAuth refresh token for the calendar provider
    * @param provider - Calendar provider ('google' or 'microsoft')
    * @param userEmail - User email for logging
    * @returns Calendar object with 'id' and 'provider' fields
@@ -59,11 +58,18 @@ export class RecallAIClient {
     try {
       logger.info("Creating Recall.ai calendar", { provider, userEmail });
 
-      // POST https://us-east-1.recall.ai/api/v2/calendars/
+      // POST https://us-west-2.recall.ai/api/v2/calendars/
+      const oauthClientId = provider === "microsoft" 
+        ? env.MICROSOFT_OAUTH_CLIENT_ID 
+        : env.GOOGLE_OAUTH_CLIENT_ID;
+      const oauthClientSecret = provider === "microsoft" 
+        ? env.MICROSOFT_OAUTH_CLIENT_SECRET 
+        : env.GOOGLE_OAUTH_CLIENT_SECRET;
+
       const response = await this.client.post("/calendars/", {
         platform: platformMap[provider],
-        oauth_client_id: env.GOOGLE_OAUTH_CLIENT_ID,
-        oauth_client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+        oauth_client_id: oauthClientId,
+        oauth_client_secret: oauthClientSecret,
         oauth_refresh_token: refreshToken,
       });
 
@@ -87,13 +93,9 @@ export class RecallAIClient {
         error: error instanceof AxiosError ? error.message : String(error),
         userEmail,
       });
-     logger.error("Failed to create Recall.ai calendar", {
-       error: error instanceof AxiosError ? error.message : String(error),
-       userEmail,
-     });
-     throw new Error(
-       `Failed to create calendar in Recall.ai: ${error instanceof Error ? error.message : String(error)}`
-     );
+      throw new Error(
+        `Failed to create calendar in Recall.ai: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 
@@ -110,7 +112,7 @@ export class RecallAIClient {
     try {
       logger.info("Deleting Recall.ai calendar", { calendarId });
 
-      // DELETE https://us-east-1.recall.ai/api/v2/calendars/{id}/
+      // DELETE https://us-west-2.recall.ai/api/v2/calendars/{id}/
       await this.client.delete(`/calendars/${calendarId}/`);
 
       logger.info("Calendar deleted successfully", { calendarId });
@@ -135,17 +137,15 @@ export class RecallAIClient {
    */
   async getCalendar(calendarId: string): Promise<{
     id: string;
-    provider: string;
     status: string;
   }> {
     try {
-      // GET https://us-east-1.recall.ai/api/v2/calendars/{id}/
+      // GET https://us-west-2.recall.ai/api/v2/calendars/{id}/
       const response = await this.client.get(`/calendars/${calendarId}/`);
       const data = response.data as { id: string; platform: string; status: string };
       
       return {
         id: data.id,
-        provider: data.platform, // Convert 'platform' to 'provider' for consistency
         status: data.status,
       };
     } catch (error) {

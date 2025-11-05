@@ -28,7 +28,11 @@ export async function triggerBDRSync(
         };
     } catch (error: unknown) {
         if (error instanceof AxiosError) {
-            console.error('Failed to trigger sync:', error.response?.data);
+            console.error('Failed to trigger sync:', {
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                url: error.config?.url
+            });
             const message = (error.response?.data as { message?: string })?.message;
             throw new Error(message ?? 'Failed to trigger sync');
         } else {
