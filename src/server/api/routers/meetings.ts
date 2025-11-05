@@ -505,6 +505,77 @@ export const meetingsRouter = createTRPCRouter({
       }
     }),
   /**
+   * Refresh expired recording URL by fetching a new one from Python backend
+   */
+  refreshRecordingUrl: managerProcedure
+    .input(z.object({ meetingId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { meetingId } = input;
+
+      // Verify meeting exists and user has access
+      const [meetingRecord] = await ctx.db
+        .select()
+        .from(meeting)
+        .where(eq(meeting.id, meetingId))
+        .limit(1);
+
+      if (!meetingRecord) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Meeting not found",
+        });
+      }
+
+      // Verify BDR is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+      if (!managedBdrIds.includes(meetingRecord.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only refresh recording URLs for meetings in your team",
+        });
+      }
+
+      // Call Python backend to refresh the URL
+      try {
+        const response = await fetch(`${env.PYTHON_BACKEND_URL}/api/recording/refresh-url`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-API-Key": env.PYTHON_BACKEND_API_KEY,
+          },
+          body: JSON.stringify({ meeting_id: meetingId }),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Python backend error: ${errorText}`);
+        }
+
+        const result = await response.json() as {
+          status: string;
+          meeting_id: string;
+          recording_url: string;
+          recording_id: string;
+          message: string;
+        };
+
+        logger.info(`Recording URL refreshed for meeting ${meetingId}`);
+
+        return {
+          success: true,
+          recordingUrl: result.recording_url,
+          message: result.message,
+        };
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        logger.error(`Failed to refresh recording URL: ${errorMessage}`);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Failed to refresh recording URL: ${errorMessage}`,
+        });
+      }
+    }),
+  /**
    * Trigger calendar sync for a BDR
    */
   triggerSync: managerProcedure

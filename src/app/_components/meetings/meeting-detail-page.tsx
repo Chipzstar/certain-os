@@ -62,6 +62,7 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assistant");
   const [rightColumnTab, setRightColumnTab] = useState("about");
+  const [recordingError, setRecordingError] = useState<string | null>(null);
   
   // Get utils for invalidating queries
   const utils = api.useUtils();
@@ -92,6 +93,19 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
     },
   });
 
+  // Mutation for refreshing expired recording URLs
+  const refreshRecordingUrl = api.meetings.refreshRecordingUrl.useMutation({
+    onSuccess: async () => {
+      // Invalidate meeting query to refetch with new URL
+      await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
+      // Clear recording error
+      setRecordingError(null);
+    },
+    onError: (error) => {
+      setRecordingError(error.message);
+    },
+  });
+
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -116,6 +130,21 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
       });
     }
   }, [transcriptError, meeting.id, refreshTranscriptUrl]);
+
+  // Handle recording player errors (including expired URLs)
+  const handleRecordingError = (error: unknown) => {
+    console.error("Recording playback error:", error);
+    
+    // Check if error is due to expired URL
+    // This is a common error when the recording URL expires
+    if (meeting.recordingUrl && !refreshRecordingUrl.isPending) {
+      console.log("Recording URL may have expired, attempting to refresh...");
+      
+      void refreshRecordingUrl.mutateAsync({
+        meetingId: meeting.id,
+      });
+    }
+  };
 
   // Parse AI action items
   const actionItems: string[] =
@@ -528,17 +557,47 @@ export function MeetingDetailPage({ meeting, onBack }: MeetingDetailPageProps) {
             <div className="sticky top-0">
               {/* Recording Player */}
               {meeting.hasRecording && meeting.recordingUrl ? (
-                <div className="aspect-video bg-gray-900">
-                  <ReactPlayer
-                    // @ts-expect-error - react-player types have issues with Next.js dynamic imports
-                    url={meeting.recordingUrl}
-                    width="100%"
-                    height="100%"
-                    controls={true}
-                    playing={false}
-                    pip={true}
-                  />
-                </div>
+                refreshRecordingUrl.isPending ? (
+                  <div className="flex aspect-video items-center justify-center bg-gray-900">
+                    <div className="text-center">
+                      <RiLoader4Line className="mx-auto mb-2 h-12 w-12 animate-spin text-white/80" />
+                      <p className="text-sm text-white/60">
+                        Refreshing recording URL...
+                      </p>
+                    </div>
+                  </div>
+                ) : recordingError ? (
+                  <div className="flex aspect-video items-center justify-center bg-gray-900">
+                    <div className="text-center">
+                      <p className="text-sm text-red-400">
+                        {recordingError}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-4"
+                        onClick={() => void refreshRecordingUrl.mutateAsync({
+                          meetingId: meeting.id,
+                        })}
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="aspect-video bg-gray-900">
+                    <ReactPlayer
+                      // @ts-expect-error - react-player types have issues with Next.js dynamic imports
+                      url={meeting.recordingUrl}
+                      width="100%"
+                      height="100%"
+                      controls={true}
+                      playing={false}
+                      pip={true}
+                      onError={handleRecordingError}
+                    />
+                  </div>
+                )
               ) : meeting.hasRecording ? (
                 <div className="flex aspect-video items-center justify-center bg-gray-900">
                   <div className="text-center">

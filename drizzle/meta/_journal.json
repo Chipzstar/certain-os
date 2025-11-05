@@ -99,6 +99,13 @@
       "when": 1762175764500,
       "tag": "0013_magenta_eternals",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1762359554160,
+      "tag": "0014_tranquil_aaron_stack",
+      "breakpoints": true
     }
   ]
 }

@@ -317,6 +317,14 @@ export const meeting = createTable("meeting", {
     enum: ["idle", "scheduled", "joining", "recording", "processing", "completed", "failed"] 
   }).default("idle"),
   recordingUrl: text("recordingUrl"),
+  recordingData: text("recordingData"), /* Example: {
+    "recording_id": "rec123",
+    "bot_id": "bot456",
+    "video_url": "https://...",
+    "audio_url": "https://...",
+    "fetched_at": "2025-11-05T10:30:00Z",
+    "format_version": "recall_ai_v1"
+  }*/
   transcriptUrl: text("transcriptUrl"),
   transcriptData: text("transcriptData"), /* Example: {
     "transcript_id": "abc123",
