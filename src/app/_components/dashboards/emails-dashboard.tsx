@@ -72,6 +72,7 @@ export function EmailsDashboard({
         endDate,
       },
       {
+        refetchInterval: 10 * 1000, // 10 seconds
         // initialData: initialEmailStats,
         // staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
         gcTime: ONE_MINUTE_IN_MS * 10, // Keep in cache for 10 minutes
