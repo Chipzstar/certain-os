@@ -49,21 +49,6 @@ export function EmailsDashboard({
     [timeFilter]
   );
 
-  // Fetch conversations data with filters and caching
-  const { data: conversationsData, isLoading: conversationsLoading } =
-    api.emails.getConversations.useQuery(
-      {
-        startDate,
-        endDate,
-        limit: 50,
-        offset: 0,
-      },
-      {
-        // placeholderData: initialConversations,
-        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
-      }
-    );
-
   // Fetch email statistics with filters and caching
   const { data: emailStats, isLoading: statsLoading } =
     api.emails.getEmailStats.useQuery(
@@ -78,6 +63,24 @@ export function EmailsDashboard({
         gcTime: ONE_MINUTE_IN_MS * 10, // Keep in cache for 10 minutes
       },
     );
+
+  // Fetch conversations data with filters and caching
+  const { data: conversationsData, isLoading: conversationsLoading } =
+    api.emails.getConversations.useQuery(
+      {
+        startDate,
+        endDate,
+        limit: 50,
+        offset: 0,
+      },
+      {
+        refetchInterval: ONE_MINUTE_IN_MS * 30, // 30 minutes
+        // placeholderData: initialConversations,
+        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
+      }
+    );
+
+  
 
   // Mutation for triggering email sync
   const triggerSyncMutation = api.emails.triggerSync.useMutation();

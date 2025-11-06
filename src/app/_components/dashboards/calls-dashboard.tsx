@@ -39,7 +39,6 @@ export function CallsDashboard({
   teamMembers,
   initialCallStats,
 }: CallsDashboardProps) {
-  const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -53,7 +52,6 @@ export function CallsDashboard({
   const { data: callsData, isLoading: callsLoading } =
     api.calls.getCalls.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
         limit: 50,
@@ -69,7 +67,6 @@ export function CallsDashboard({
   const { data: callStats, isLoading: statsLoading } =
     api.calls.getCallStats.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
       },
@@ -176,11 +173,8 @@ export function CallsDashboard({
       />
 
       <CallsTable
-        key={bdrFilter}
         teamMembers={teamMembers}
         calls={callsData ?? initialCalls}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
         isLoading={callsLoading}
       />
     </main>

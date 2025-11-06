@@ -8,6 +8,7 @@ import {
 } from "~/components/ui/hover-card";
 import { type TimeRange } from "~/lib/types";
 import { getComparisonSubtitle } from "~/lib/utils";
+import { type RouterOutputs } from "~/trpc/react";
 
 interface MeetingKPI {
   title: string;
@@ -23,22 +24,7 @@ interface MeetingKPI {
 }
 
 interface MeetingsKPISectionProps {
-  meetingStats: {
-    totalMeetings: number;
-    scheduled: number;
-    completed: number;
-    cancelled: number;
-    noShows: number;
-    byType: Record<string, number>;
-    bySentiment: Record<string, number>;
-    showRate: number;
-    changes?: {
-      totalMeetings: { value: number; isPositive: boolean };
-      completed: { value: number; isPositive: boolean };
-      scheduled: { value: number; isPositive: boolean };
-      showRate: { value: number; isPositive: boolean };
-    };
-  };
+  meetingStats: RouterOutputs["meetings"]["getMeetingStats"];
   timeFilter: TimeRange;
   isLoading?: boolean;
 }
@@ -60,6 +46,7 @@ export function MeetingsKPISection({ meetingStats, timeFilter, isLoading = false
   const totalMeetingsChange = formatChange(meetingStats.changes?.totalMeetings);
   const completedChange = formatChange(meetingStats.changes?.completed);
   const scheduledChange = formatChange(meetingStats.changes?.scheduled);
+  const noShowsChange = formatChange(meetingStats.changes?.noShows);
   const showRateChange = formatChange(meetingStats.changes?.showRate);
 
   // Get dynamic subtitle based on time filter
@@ -103,22 +90,34 @@ export function MeetingsKPISection({ meetingStats, timeFilter, isLoading = false
       },
     },
     {
+      title: "No-Shows",
+      value: meetingStats.noShows.toString(),
+      change: noShowsChange?.value ?? "0.0%",
+      changeType: noShowsChange?.type === "positive" ? "negative" : "positive", // Invert: fewer no-shows is positive
+      subtitle: comparisonSubtitle,
+      calculation: {
+        definition: "Number of meetings where prospects who accepted the invitation did not show up.",
+        formula: "Count of meetings with status = 'no-show'",
+        whyItMatters: "No-shows represent missed opportunities and wasted time. Tracking this metric helps identify patterns in prospect behavior, qualification issues, or scheduling problems. Lower numbers indicate better prospect engagement and meeting preparation.",
+      },
+    },
+    {
       title: "Show Rate",
       value: `${showRate}%`,
       change: showRateChange?.value ?? "0.0%",
       changeType: showRateChange?.type ?? "positive",
       subtitle: comparisonSubtitle,
       calculation: {
-        definition: "Percentage of scheduled meetings where prospects actually showed up.",
-        formula: "(Completed Meetings / (Completed Meetings + No-Shows)) × 100",
-        whyItMatters: "High show rates indicate quality prospect engagement and effective meeting preparation. Low rates may signal poor qualification, timing issues, or lack of follow-up reminders.",
+        definition: "Percentage of meetings where prospects who accepted the invitation actually showed up.",
+        formula: "(Completed Meetings with Accepted Attendees / (Completed + No-Show Meetings with Accepted Attendees)) × 100",
+        whyItMatters: "High show rates indicate quality prospect engagement and effective meeting preparation. This metric only counts meetings where at least one prospect attendee (excluding the BDR/organizer) accepted the invitation, providing a more accurate measure of actual prospect commitment. Low rates may signal poor qualification, timing issues, or lack of follow-up reminders.",
       },
     },
   ];
 
   return (
     <section className="px-4 rounded-t-lg bg-white py-3 border-gray-200 border">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
         {kpiData.map((kpi, index) => (
           <div
             key={index}

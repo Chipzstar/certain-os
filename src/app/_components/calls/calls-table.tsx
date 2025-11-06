@@ -12,16 +12,12 @@ type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 interface CallsTableProps {
   calls: Call[];
   teamMembers: TeamMember[];
-  bdrFilter?: string;
-  onBdrFilterChange: (bdrId: string | undefined) => void;
   isLoading?: boolean;
 }
 
 export function CallsTable({
   calls,
   teamMembers: _teamMembers,
-  bdrFilter: _bdrFilter,
-  onBdrFilterChange: _onBdrFilterChange,
   isLoading = false,
 }: CallsTableProps) {
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);

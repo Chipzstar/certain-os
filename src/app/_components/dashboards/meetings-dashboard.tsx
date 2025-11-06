@@ -37,7 +37,6 @@ export function MeetingsDashboard({
   initialMeetings,
   initialMeetingStats,
 }: MeetingsDashboardProps) {
-  const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -51,14 +50,14 @@ export function MeetingsDashboard({
   const { data: meetingStats, isLoading: statsLoading } =
     api.meetings.getMeetingStats.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
       },
       {
-        initialData: initialMeetingStats,
-        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-        gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+        refetchInterval: 10 * 1000, // 10 seconds
+        // initialData: initialMeetingStats,
+        // staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
+        gcTime: ONE_MINUTE_IN_MS * 10, // Keep in cache for 10 minutes
       },
     );
 
@@ -66,12 +65,13 @@ export function MeetingsDashboard({
   const { data: meetingsData, isLoading: meetingsLoading } =
     api.meetings.getMeetings.useQuery(
       {
-        bdrId: bdrFilter,
-        // No startDate/endDate - we want ALL upcoming meetings
+        startDate,
+        endDate,
         limit: 50,
         offset: 0,
       },
       {
+        refetchInterval: ONE_MINUTE_IN_MS * 30, // 30 minutes
         // initialData: initialMeetings,
         staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
         // gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
@@ -179,8 +179,6 @@ export function MeetingsDashboard({
         teamMembers={teamMembers}
         meetings={meetingsData ?? initialMeetings}
         isLoading={meetingsLoading}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
       />
     </main>
   );

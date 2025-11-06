@@ -76,10 +76,10 @@ export const meetingsRouter = createTRPCRouter({
 
       // Filter by date range
       if (startDate) {
-        conditions.push(gte(meeting.startTime, startDate));
+        conditions.push(gte(meeting.createdAt, startDate));
       }
       if (endDate) {
-        conditions.push(lte(meeting.startTime, endDate));
+        conditions.push(lte(meeting.createdAt, endDate));
       }
 
       // Query meetings
@@ -115,17 +115,16 @@ export const meetingsRouter = createTRPCRouter({
         .limit(limit)
         .offset(offset);
 
-      // logger.info(`Number of meetings: ${meetings.length}`);
 
       return meetings.filter(({ bdr }) => bdr !== undefined).map(({ meeting: m, bdr, account, prospect: prospectData }) => ({
         ...m,
         bdr,
         account: account ?? undefined,
         prospect: prospectData ?? undefined,
-        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
-        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
-        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
-        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+        attendees: safeJsonParse<Array<Attendee>>(m.attendees, []),
+        aiActionItems: safeJsonParse<string[]>(m.aiActionItems, []),
+        alerts: safeJsonParse<Array<MeetingAlert>>(m.alerts, []),
+        suggestedActions: safeJsonParse<Array<SuggestedAction>>(m.suggestedActions, []),
       }))
     }),
 
@@ -192,10 +191,10 @@ export const meetingsRouter = createTRPCRouter({
         account: account ?? undefined,
         prospect: prospectData ?? undefined,
         feedback: feedback ?? undefined,
-        attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
-        aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
-        alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],
-        suggestedActions: m.suggestedActions ? JSON.parse(m.suggestedActions) as Array<SuggestedAction> : [],
+        attendees: safeJsonParse<Array<Attendee>>(m.attendees, []),
+        aiActionItems: safeJsonParse<string[]>(m.aiActionItems, []),
+        alerts: safeJsonParse<Array<MeetingAlert>>(m.alerts, []),
+        suggestedActions: safeJsonParse<Array<SuggestedAction>>(m.suggestedActions, []),
       };
     }),
 
@@ -250,30 +249,71 @@ export const meetingsRouter = createTRPCRouter({
 
         // Filter by date range
         if (start) {
-          conditions.push(gte(meeting.startTime, start));
+          conditions.push(gte(meeting.createdAt, start));
         }
         if (end) {
-          conditions.push(lte(meeting.startTime, end));
+          conditions.push(lte(meeting.createdAt, end));
         }
 
-        // Get all meetings matching criteria
-        const meetings = await ctx.db
-          .select()
+        // Get all meetings matching criteria with BDR info for email comparison
+        const meetingsWithBdr = await ctx.db
+          .select({
+            meeting: meeting,
+            bdrEmail: user.email,
+            organizer: meeting.organizer,
+          })
           .from(meeting)
+          .leftJoin(user, eq(meeting.bdrId, user.id))
           .where(and(...conditions));
 
         // Calculate statistics
-        const completed = meetings.filter((m) => m.status === "completed").length;
-        const noShows = meetings.filter((m) => m.status === "no-show").length;
-        const showRate = completed + noShows > 0
-          ? (completed / (completed + noShows)) * 100
+        const completed = meetingsWithBdr.filter((m) => m.meeting.status === "completed").length;
+        const noShows = meetingsWithBdr.filter((m) => m.meeting.status === "no-show").length;
+        
+        // Calculate show rate based on attendee responseStatus
+        // Only count meetings where at least one prospect attendee (not the BDR/organizer) has "accepted"
+        let completedWithAcceptedAttendees = 0;
+        let noShowsWithAcceptedAttendees = 0;
+
+        for (const { meeting: m, bdrEmail, organizer } of meetingsWithBdr) {
+          // Parse attendees
+          const attendees = safeJsonParse<Array<Attendee>>(m.attendees, []);
+          if (attendees.length === 0) continue;
+
+          // Parse organizer to get organizer email
+          const organizerData = organizer ? safeJsonParse<{ email?: string }>(organizer, {}) : null;
+          const organizerEmail = organizerData?.email?.toLowerCase() ?? bdrEmail?.toLowerCase();
+
+          // Check if any attendee (excluding BDR/organizer) has accepted
+          const hasAcceptedAttendee = attendees.some((attendee) => {
+            const attendeeEmail = attendee.email?.toLowerCase();
+            // Skip if this attendee is the BDR or organizer
+            if (attendeeEmail === organizerEmail || attendeeEmail === bdrEmail?.toLowerCase()) {
+              return false;
+            }
+            // Check if attendee has accepted
+            return attendee.responseStatus?.toLowerCase() === "accepted";
+          });
+
+          if (hasAcceptedAttendee) {
+            if (m.status === "completed") {
+              completedWithAcceptedAttendees++;
+            } else if (m.status === "no-show") {
+              noShowsWithAcceptedAttendees++;
+            }
+          }
+        }
+
+        // Show rate = completed / (completed + no-shows) for meetings with accepted attendees
+        const showRate = completedWithAcceptedAttendees + noShowsWithAcceptedAttendees > 0
+          ? (completedWithAcceptedAttendees / (completedWithAcceptedAttendees + noShowsWithAcceptedAttendees)) * 100
           : 0;
 
         const stats = {
-          totalMeetings: meetings.length,
-          scheduled: meetings.filter((m) => m.status === "scheduled").length,
+          totalMeetings: meetingsWithBdr.length,
+          scheduled: meetingsWithBdr.filter((m) => m.meeting.status === "scheduled").length,
           completed,
-          cancelled: meetings.filter((m) => m.status === "cancelled").length,
+          cancelled: meetingsWithBdr.filter((m) => m.meeting.status === "cancelled").length,
           noShows,
           byType: {} as Record<string, number>,
           bySentiment: {} as Record<string, number>,
@@ -281,14 +321,14 @@ export const meetingsRouter = createTRPCRouter({
         };
 
         // Count by meeting type
-        for (const m of meetings) {
+        for (const { meeting: m } of meetingsWithBdr) {
           if (m.meetingType) {
             stats.byType[m.meetingType] = (stats.byType[m.meetingType] ?? 0) + 1;
           }
         }
 
         // Count by sentiment
-        for (const m of meetings) {
+        for (const { meeting: m } of meetingsWithBdr) {
           if (m.sentiment) {
             stats.bySentiment[m.sentiment] = (stats.bySentiment[m.sentiment] ?? 0) + 1;
           }
@@ -299,6 +339,8 @@ export const meetingsRouter = createTRPCRouter({
 
       // Calculate current period stats
       const currentStats = await calculateStats(startDate, endDate);
+
+      logger.info(`Current stats: ${JSON.stringify(currentStats, null, 2)}`);
 
       // Calculate previous period stats if date range is provided
       let changes = undefined;
@@ -314,6 +356,7 @@ export const meetingsRouter = createTRPCRouter({
           totalMeetings: calculatePercentageChange(previousStats.totalMeetings, currentStats.totalMeetings),
           completed: calculatePercentageChange(previousStats.completed, currentStats.completed),
           scheduled: calculatePercentageChange(previousStats.scheduled, currentStats.scheduled),
+          noShows: calculatePercentageChange(previousStats.noShows, currentStats.noShows),
           showRate: calculatePercentageChange(previousStats.showRate, currentStats.showRate),
         };
       }

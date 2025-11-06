@@ -71,16 +71,12 @@ interface UpcomingMeetingsSectionProps {
   meetings: DatabaseMeeting[];
   teamMembers: TeamMember[];
   isLoading?: boolean;
-  bdrFilter?: string;
-  onBdrFilterChange: (bdrFilter: string | undefined) => void;
 }
 
 export function UpcomingMeetingsSection({
   meetings,
   teamMembers: _teamMembers,
   isLoading = false,
-  bdrFilter: _bdrFilter,
-  onBdrFilterChange: _onBdrFilterChange,
 }: UpcomingMeetingsSectionProps) {
   const router = useRouter();
   const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
