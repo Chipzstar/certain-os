@@ -1,36 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Video from "next-video";
 import {
-  RiBrainLine,
-  RiMessage3Line,
-  RiCheckLine,
-  RiLightbulbLine,
-  RiDownloadLine,
-  RiMagicLine,
-  RiPlayCircleLine,
-  RiVolumeUpLine,
   RiArrowLeftLine,
+  RiBrainLine,
   RiBuilding4Line,
+  RiCheckLine,
+  RiDownloadLine,
   RiFlag2Line,
-  RiEdit2Line,
+  RiLightbulbLine,
   RiLoader4Line,
+  RiMessage3Line,
+  RiPlayCircleLine,
   RiQuestionLine,
+  RiVolumeUpLine
 } from "@remixicon/react";
+import Video from "next-video";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import {
-  AIWorkflowDialog,
-  type WorkflowContext,
-} from "../modals/ai-workflow-dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { ScrollArea } from "~/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import {
   formatTimestamp,
 } from "~/lib/transcript-processor";
 import { api, type RouterOutputs } from "~/trpc/react";
+import {
+  AIWorkflowDialog,
+  type WorkflowContext,
+} from "../modals/ai-workflow-dialog";
 import { MeetingAIAssistantBar } from "./meeting-ai-assistant-bar";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];

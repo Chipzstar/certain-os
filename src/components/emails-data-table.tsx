@@ -14,7 +14,6 @@ import {
 } from "@tanstack/react-table";
 import { formatDistanceToNow } from "date-fns";
 import {
-  FileText,
   User,
   Users,
   Mail,
@@ -22,6 +21,7 @@ import {
   Target,
   Smile,
 } from "lucide-react";
+import { RiBuilding2Line } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import {
   Table,
@@ -134,7 +134,7 @@ export function EmailsDataTable({
             column={column}
             title="Account"
             filterOptions={accountOptions}
-            icon={FileText}
+            icon={RiBuilding2Line}
           />
         ),
         cell: ({ row }) => {

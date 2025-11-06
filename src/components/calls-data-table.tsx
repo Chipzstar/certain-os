@@ -14,7 +14,6 @@ import {
 } from "@tanstack/react-table";
 import { formatDistanceToNow } from "date-fns";
 import {
-  FileText,
   User,
   Users,
   Clock,
@@ -22,6 +21,7 @@ import {
   Smile,
   CheckCircle,
 } from "lucide-react";
+import { RiBuilding2Line } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import {
   Table,
@@ -164,7 +164,7 @@ export function CallsDataTable({
             column={column}
             title="Account"
             filterOptions={accountOptions}
-            icon={FileText}
+            icon={RiBuilding2Line}
           />
         ),
         cell: ({ row }) => {

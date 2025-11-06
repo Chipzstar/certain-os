@@ -372,7 +372,7 @@ export const meetingFeedback = createTable("meeting_feedback", {
   nextSteps: text("nextSteps"),
   
   // Sentiment and scoring
-  sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
+  sentiment: text("sentiment", { enum: ["very positive", "positive", "neutral", "negative", "very negative"] }),
   qualificationScore: integer("qualificationScore"), // 0-100
   
   // AI insights

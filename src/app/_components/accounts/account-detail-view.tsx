@@ -1,24 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
-  RiArrowLeftLine,
   RiBuilding2Line,
-  RiMailLine,
-  RiPhoneLine,
   RiCalendarLine,
-  RiUserLine,
   RiGlobalLine,
+  RiMailLine,
   RiMapPinLine,
+  RiPhoneLine,
+  RiUserLine
 } from "@remixicon/react";
-import { Button } from "~/components/ui/button";
-import { Badge } from "~/components/ui/badge";
+import { useMemo, useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { api, type RouterOutputs } from "~/trpc/react";
-import { AccountTouchpointsTimeline } from "./account-touchpoints-timeline";
 import { AccountProspectsList } from "./account-prospects-list";
+import { AccountTouchpointsTimeline } from "./account-touchpoints-timeline";
 
 interface AccountDetailViewProps {
   accountId: string;
@@ -26,7 +24,6 @@ interface AccountDetailViewProps {
 }
 
 export function AccountDetailView({ accountId, initialData }: AccountDetailViewProps) {
-  const router = useRouter();
   const [touchpointType, setTouchpointType] = useState<"email" | "call" | "meeting" | "all">("all");
 
   // Fetch touchpoints (still dynamic based on filter)
