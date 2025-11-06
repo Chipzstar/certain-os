@@ -137,7 +137,7 @@ export function MeetingsDataTable({
                 }}
               />
             )}
-            <span className="font-medium text-gray-900">
+            <span className="text-gray-900">
               {account?.name ?? "Unknown"}
             </span>
           </div>
@@ -162,7 +162,7 @@ export function MeetingsDataTable({
         const prospect = row.original.prospect;
         return (
           <div className="flex flex-col">
-            <span className="font-medium text-gray-900">
+            <span className="text-gray-900">
               {prospect?.name ?? "Unknown"}
             </span>
             {prospect?.title && (
@@ -198,7 +198,7 @@ export function MeetingsDataTable({
               alt={bdr?.name ?? "Unknown"}
               className="h-8 w-8 rounded-full"
             />
-            <span className="font-medium text-gray-900">
+            <span className="text-gray-900">
               {bdr?.name ?? "Unknown Rep"}
             </span>
           </div>

@@ -73,7 +73,7 @@ export function AccountProspectsList({ prospects }: AccountProspectsListProps) {
             {/* Metrics */}
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                <p className="mb-1 text-xs font-medium tracking-wider text-gray-500 uppercase">
                   Engagement
                 </p>
                 <Badge className={getEngagementColor(prospect.engagementScore)}>
@@ -82,7 +82,7 @@ export function AccountProspectsList({ prospects }: AccountProspectsListProps) {
               </div>
               {prospect.responseRate !== null && (
                 <div className="text-right">
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <p className="mb-1 text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Response Rate
                   </p>
                   <p className="text-sm font-semibold text-gray-900">
@@ -92,7 +92,7 @@ export function AccountProspectsList({ prospects }: AccountProspectsListProps) {
               )}
               {prospect.showUpRate !== null && (
                 <div className="text-right">
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+                  <p className="mb-1 text-xs font-medium tracking-wider text-gray-500 uppercase">
                     Show-up Rate
                   </p>
                   <p className="text-sm font-semibold text-gray-900">
@@ -107,4 +107,3 @@ export function AccountProspectsList({ prospects }: AccountProspectsListProps) {
     </div>
   );
 }
-

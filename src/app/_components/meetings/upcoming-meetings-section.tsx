@@ -83,6 +83,9 @@ export function UpcomingMeetingsSection({
   onBdrFilterChange: _onBdrFilterChange,
 }: UpcomingMeetingsSectionProps) {
   const router = useRouter();
+  const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+  const defaultTab = searchParams.get('tab') === 'past' ? 'past' : 'upcoming';
+  const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
   // Filter for scheduled meetings only
   const upcomingMeetings = useMemo(() => {
@@ -104,7 +107,8 @@ export function UpcomingMeetingsSection({
   }
 
   function handlePastMeetingClick(meeting: DatabaseMeeting) {
-    router.push(`/meetings/${meeting.id}`);
+    // Preserve the tab state in URL
+    router.push(`/meetings/${meeting.id}?tab=past`);
   }
 
   // Build context for the AI workflow dialog based on selected meeting
@@ -163,7 +167,7 @@ export function UpcomingMeetingsSection({
       />
       <section className="mb-8">
         <CustomCard className="rounded-none border-l-0 border-r-0 border-t-0">
-          <Tabs defaultValue="upcoming" className="w-full">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="mb-6 bg-transparent p-0 h-auto border-b border-gray-200 rounded-none w-full justify-start">
               <TabsTrigger 
                 value="upcoming"

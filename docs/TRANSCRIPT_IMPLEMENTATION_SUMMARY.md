@@ -37,6 +37,7 @@ Database (meetings table):
 ```
 
 **Why this approach:**
+
 - ❌ Raw transcript JSON can be 100KB - 10MB+ per meeting
 - ✅ URL storage: ~100 bytes
 - ✅ Fetch on-demand = better performance
@@ -66,18 +67,21 @@ Database (meetings table):
 ### UI Features
 
 **Before (Raw Format):**
+
 ```
 200 segments × "That's one thing I hear"
 ```
 
 **After (Processed):**
+
 ```
 [0:02] Ola Oladapo [HOST]
-That's one thing I hear about going to the office. I'm just like the 
+That's one thing I hear about going to the office. I'm just like the
 last two days, like, like you don't have much time to, like I come back...
 ```
 
 **Visual Design:**
+
 - 🎨 Host gets indigo background (`bg-indigo-50/50`)
 - 🎨 Others get gray background (`bg-gray-50/50`)
 - 👤 Avatar with initials in circular badge
@@ -86,12 +90,12 @@ last two days, like, like you don't have much time to, like I come back...
 
 ## Key Files Modified/Created
 
-| File | Purpose | Status |
-|------|---------|--------|
-| `src/lib/transcript-processor.ts` | Processing utilities | ✅ Created |
-| `src/app/_components/meetings/meeting-detail-page.tsx` | UI component | ✅ Updated |
-| `docs/TRANSCRIPT_PROCESSING.md` | Complete guide | ✅ Created |
-| `scripts/test-transcript-processor.ts` | Test/demo script | ✅ Created |
+| File                                                   | Purpose              | Status     |
+| ------------------------------------------------------ | -------------------- | ---------- |
+| `src/lib/transcript-processor.ts`                      | Processing utilities | ✅ Created |
+| `src/app/_components/meetings/meeting-detail-page.tsx` | UI component         | ✅ Updated |
+| `docs/TRANSCRIPT_PROCESSING.md`                        | Complete guide       | ✅ Created |
+| `scripts/test-transcript-processor.ts`                 | Test/demo script     | ✅ Created |
 
 ## Database Schema
 
@@ -115,7 +119,7 @@ When Recall AI sends transcript ready webhook:
 await db.meeting.update({
   where: { recallBotId: webhookData.bot_id },
   data: {
-    transcriptUrl: webhookData.transcript.url,  // ✅ Store URL only
+    transcriptUrl: webhookData.transcript.url, // ✅ Store URL only
     recordingStatus: "completed",
   },
 });
@@ -135,16 +139,17 @@ The meeting detail page handles everything automatically:
 
 Based on your sample transcript:
 
-| Metric | Value |
-|--------|-------|
-| Raw JSON size | ~71 KB |
-| Processed size | ~15 KB |
-| Size reduction | ~79% |
-| Raw segments | 14 |
-| After grouping | ~8-10 |
-| Load time | < 500ms |
+| Metric         | Value   |
+| -------------- | ------- |
+| Raw JSON size  | ~71 KB  |
+| Processed size | ~15 KB  |
+| Size reduction | ~79%    |
+| Raw segments   | 14      |
+| After grouping | ~8-10   |
+| Load time      | < 500ms |
 
 For a 1-hour meeting:
+
 - Raw: ~500 KB - 2 MB
 - Processed: ~100-400 KB
 - Grouping reduces entries by 40-60%
@@ -154,7 +159,7 @@ For a 1-hour meeting:
 ### 1. Virtual Scrolling (For Very Long Meetings)
 
 ```typescript
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer } from "@tanstack/react-virtual";
 
 const parentRef = useRef<HTMLDivElement>(null);
 const virtualizer = useVirtualizer({
@@ -169,8 +174,8 @@ const virtualizer = useVirtualizer({
 ```typescript
 const [searchTerm, setSearchTerm] = useState("");
 
-const filteredTranscript = transcriptData.filter(entry =>
-  entry.text.toLowerCase().includes(searchTerm.toLowerCase())
+const filteredTranscript = transcriptData.filter((entry) =>
+  entry.text.toLowerCase().includes(searchTerm.toLowerCase()),
 );
 ```
 
@@ -189,12 +194,12 @@ Click timestamp to jump to that point in recording:
 ```typescript
 function exportTranscript() {
   const text = transcriptData
-    .map(e => `[${formatTimestamp(e.timestamp)}] ${e.speaker}: ${e.text}`)
-    .join('\n\n');
-    
-  const blob = new Blob([text], { type: 'text/plain' });
+    .map((e) => `[${formatTimestamp(e.timestamp)}] ${e.speaker}: ${e.text}`)
+    .join("\n\n");
+
+  const blob = new Blob([text], { type: "text/plain" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = `transcript-${meeting.id}.txt`;
   a.click();
@@ -211,6 +216,7 @@ npx tsx scripts/test-transcript-processor.ts
 ```
 
 This will show:
+
 - Processing statistics
 - Size comparison
 - Sample output
@@ -219,22 +225,26 @@ This will show:
 ## Summary
 
 ✅ **What's Ready:**
+
 - Complete transcript processing pipeline
-- Lazy-loading UI implementation  
+- Lazy-loading UI implementation
 - Error handling with retry
 - Beautiful, user-friendly display
 - Documentation and test utilities
 
 ✅ **Database:**
+
 - Schema already has `transcriptUrl` field
 - No migration needed
 
 ✅ **Performance:**
+
 - 79% size reduction from raw format
 - On-demand loading (no impact on page load)
 - Efficient grouping reduces render count
 
 ✅ **User Experience:**
+
 - Professional transcript view
 - Host/participant differentiation
 - Timestamps and speaker labels
@@ -243,8 +253,9 @@ This will show:
 ## Quick Start
 
 1. **Ensure webhook stores transcript URL:**
+
    ```typescript
-   transcriptUrl: webhookData.transcript.url
+   transcriptUrl: webhookData.transcript.url;
    ```
 
 2. **Meeting detail page automatically handles:**
@@ -257,8 +268,8 @@ This will show:
 ## Questions?
 
 Refer to `docs/TRANSCRIPT_PROCESSING.md` for:
+
 - Detailed architecture
 - Performance optimization
 - Troubleshooting guide
 - Advanced features
-

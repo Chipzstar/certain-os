@@ -46,8 +46,8 @@ const ENGAGEMENT_TRENDS = ["increasing", "steady", "decreasing"] as const;
 
 // Helper function to seed account entities
 export async function seedAccounts(
-  db: DB, 
-  teamId: string, 
+  db: DB,
+  teamId: string,
   options: SeedOptions,
   thirtyDaysAgo: Date,
   now: Date
@@ -137,8 +137,8 @@ export async function seedAccounts(
 
 // Helper function to seed prospects
 export async function seedProspects(
-  db: DB, 
-  teamId: string, 
+  db: DB,
+  teamId: string,
   accountIds: string[],
   options: SeedOptions,
   thirtyDaysAgo: Date,
@@ -249,4 +249,6 @@ export async function seedProspects(
   console.log(`✅ Created ${prospectIds.length} prospects`);
   return prospectIds;
 }
+
+
 

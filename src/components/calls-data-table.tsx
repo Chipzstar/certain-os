@@ -199,7 +199,7 @@ export function CallsDataTable({
                 />
               )}
               <div className="flex flex-col">
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-900">
                   {account?.name ?? "Unknown"}
                 </span>
                 {account?.domain && (
@@ -230,7 +230,7 @@ export function CallsDataTable({
           const displayName = prospect?.name ?? contactName ?? "Unknown";
           return (
             <div className="flex flex-col">
-              <span className="font-medium text-gray-900">{displayName}</span>
+              <span className="text-gray-900">{displayName}</span>
               {prospect?.email && (
                 <span className="text-xs text-gray-500">{prospect.email}</span>
               )}
@@ -270,7 +270,7 @@ export function CallsDataTable({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <span className="font-medium text-gray-900">
+              <span className="text-gray-900">
                 {bdr?.name ?? "Unknown"}
               </span>
             </div>
