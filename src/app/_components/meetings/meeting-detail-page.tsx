@@ -17,6 +17,7 @@ import {
   RiFlag2Line,
   RiEdit2Line,
   RiLoader4Line,
+  RiQuestionLine,
 } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -30,6 +31,7 @@ import {
   formatTimestamp,
 } from "~/lib/transcript-processor";
 import { api, type RouterOutputs } from "~/trpc/react";
+import { MeetingAIAssistantBar } from "./meeting-ai-assistant-bar";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 
@@ -98,7 +100,11 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
     if (onBack) {
       onBack();
     } else {
-      router.push("/meetings");
+      // Check if we came from past tab
+      const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+      const tab = searchParams.get('tab');
+      const url = tab === 'past' ? '/meetings?tab=past' : '/meetings';
+      router.push(url);
     }
   };
 
@@ -214,10 +220,6 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm">
-                <RiEdit2Line className="mr-2 h-4 w-4" />
-                Share
-              </Button>
               {meeting.recordingUrl && isValidRecording ? (
                 <Button
                   variant="outline"
@@ -230,13 +232,6 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                   <RiDownloadLine className="h-4 w-4" />
                 </Button>
               ) : null}
-              <Button
-                size="sm"
-                className="bg-black text-white hover:bg-gray-800"
-              >
-                <RiMagicLine className="mr-2 h-4 w-4" />
-                Bookmark
-              </Button>
             </div>
           </div>
         </div>
@@ -278,8 +273,8 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
               </div>
 
               {/* AI Assistant Tab */}
-              <TabsContent value="assistant" className="mt-0">
-                <ScrollArea className="h-[calc(100vh-200px)]">
+              <TabsContent value="assistant" className="mt-0 relative">
+                <ScrollArea className="h-[calc(100vh-200px)] pb-24">
                   <div className="space-y-8 px-6 py-6">
                     {/* Topics */}
                     <div>
@@ -442,8 +437,138 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                         </ul>
                       </div>
                     )}
+
+                    {/* Outstanding Questions */}
+                    {transcriptData && transcriptData.length > 0 && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <RiQuestionLine className="h-5 w-5 text-gray-700" />
+                          <h2 className="text-base font-semibold text-gray-900">
+                            Outstanding Questions
+                          </h2>
+                        </div>
+                        <ul className="space-y-3 pl-1">
+                          {(() => {
+                            // Extract questions from transcript (simple heuristic: lines ending with ?)
+                            const questions = transcriptData
+                              .filter((entry) => entry.text.trim().endsWith("?"))
+                              .slice(0, 5)
+                              .map((entry) => entry.text.trim());
+                            
+                            if (questions.length === 0) {
+                              return (
+                                <li className="text-sm text-gray-500 italic">
+                                  No outstanding questions identified
+                                </li>
+                              );
+                            }
+                            
+                            return questions.map((question, idx) => (
+                              <li key={idx} className="flex items-start gap-3">
+                                <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-blue-600"></span>
+                                <span className="text-sm leading-relaxed text-gray-700">
+                                  {question}
+                                </span>
+                              </li>
+                            ));
+                          })()}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Risk & Concerns */}
+                    {transcriptData && transcriptData.length > 0 && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <RiFlag2Line className="h-5 w-5 text-red-600" />
+                          <h2 className="text-base font-semibold text-gray-900">
+                            Risk & Concerns
+                          </h2>
+                        </div>
+                        <ul className="space-y-3 pl-1">
+                          {(() => {
+                            // Extract concerns from transcript (simple heuristic: look for concern-related keywords)
+                            const concernKeywords = ["concern", "risk", "issue", "problem", "worry", "challenge"];
+                            const concerns = transcriptData
+                              .filter((entry) => 
+                                concernKeywords.some((keyword) => 
+                                  entry.text.toLowerCase().includes(keyword)
+                                )
+                              )
+                              .slice(0, 5)
+                              .map((entry) => entry.text.trim());
+                            
+                            if (concerns.length === 0) {
+                              return (
+                                <li className="text-sm text-gray-500 italic">
+                                  No risks or concerns identified
+                                </li>
+                              );
+                            }
+                            
+                            return concerns.map((concern, idx) => (
+                              <li key={idx} className="flex items-start gap-3">
+                                <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-red-600"></span>
+                                <span className="text-sm leading-relaxed text-gray-700">
+                                  {concern}
+                                </span>
+                              </li>
+                            ));
+                          })()}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Future Topics */}
+                    {transcriptData && transcriptData.length > 0 && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          <RiLightbulbLine className="h-5 w-5 text-gray-700" />
+                          <h2 className="text-base font-semibold text-gray-900">
+                            Future Topics
+                          </h2>
+                        </div>
+                        <ul className="space-y-3 pl-1">
+                          {(() => {
+                            // Extract future topics from transcript (simple heuristic: look for future-related keywords)
+                            const futureKeywords = ["next", "future", "follow-up", "later", "upcoming", "will discuss"];
+                            const topics = transcriptData
+                              .filter((entry) => 
+                                futureKeywords.some((keyword) => 
+                                  entry.text.toLowerCase().includes(keyword)
+                                )
+                              )
+                              .slice(0, 5)
+                              .map((entry) => entry.text.trim());
+                            
+                            if (topics.length === 0) {
+                              return (
+                                <li className="text-sm text-gray-500 italic">
+                                  No future topics identified
+                                </li>
+                              );
+                            }
+                            
+                            return topics.map((topic, idx) => (
+                              <li key={idx} className="flex items-start gap-3">
+                                <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-purple-600"></span>
+                                <span className="text-sm leading-relaxed text-gray-700">
+                                  {topic}
+                                </span>
+                              </li>
+                            ));
+                          })()}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </ScrollArea>
+                
+                {/* Floating AI Assistant Bar */}
+                <MeetingAIAssistantBar 
+                  meetingId={meeting.id} 
+                  meetingTitle={meeting.title}
+                />
               </TabsContent>
 
               {/* AI Coach Tab */}
@@ -459,65 +584,93 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                         </h2>
                       </div>
 
-                      {/* What Went Well */}
-                      <div className="mb-6">
-                        <h3 className="mb-3 text-sm font-medium text-gray-900">
-                          What Went Well
-                        </h3>
-                        <ul className="space-y-2">
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Strong rapport building and active listening
-                              throughout the conversation
-                            </span>
-                          </li>
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Clear articulation of value proposition with
-                              relevant examples
-                            </span>
-                          </li>
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Effective use of discovery questions to uncover
-                              needs
-                            </span>
-                          </li>
-                        </ul>
-                      </div>
+                      {transcriptData && transcriptData.length > 0 ? (
+                        <>
+                          {/* What Went Well - Based on transcript */}
+                          <div className="mb-6">
+                            <h3 className="mb-3 text-sm font-medium text-gray-900">
+                              What Went Well
+                            </h3>
+                            <ul className="space-y-2">
+                              {(() => {
+                                // Analyze transcript for positive indicators
+                                const hostEntries = transcriptData.filter((e) => e.isHost);
+                                const positiveKeywords = ["great", "excellent", "perfect", "understood", "agreed", "yes"];
+                                const positiveMoments = hostEntries
+                                  .filter((entry) =>
+                                    positiveKeywords.some((keyword) =>
+                                      entry.text.toLowerCase().includes(keyword)
+                                    )
+                                  )
+                                  .slice(0, 3);
 
-                      {/* Areas for Improvement */}
-                      <div>
-                        <h3 className="mb-3 text-sm font-medium text-gray-900">
-                          Areas for Improvement
-                        </h3>
-                        <ul className="space-y-2">
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-orange-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Consider deeper exploration of budget constraints
-                              and decision-making process
-                            </span>
-                          </li>
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-orange-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Opportunity to uncover additional stakeholders and
-                              their priorities
-                            </span>
-                          </li>
-                          <li className="flex items-start gap-3">
-                            <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-orange-600"></span>
-                            <span className="text-sm text-gray-700">
-                              Could have established more concrete next steps
-                              and timeline commitments
-                            </span>
-                          </li>
-                        </ul>
-                      </div>
+                                if (positiveMoments.length === 0) {
+                                  return (
+                                    <li className="text-sm text-gray-500 italic">
+                                      Analyze transcript to identify positive moments
+                                    </li>
+                                  );
+                                }
+
+                                return positiveMoments.map((moment, idx) => (
+                                  <li key={idx} className="flex items-start gap-3">
+                                    <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-600"></span>
+                                    <span className="text-sm text-gray-700">
+                                      {moment.text.substring(0, 150)}
+                                      {moment.text.length > 150 ? "..." : ""}
+                                    </span>
+                                  </li>
+                                ));
+                              })()}
+                            </ul>
+                          </div>
+
+                          {/* Areas for Improvement - Based on transcript */}
+                          <div>
+                            <h3 className="mb-3 text-sm font-medium text-gray-900">
+                              Areas for Improvement
+                            </h3>
+                            <ul className="space-y-2">
+                              {(() => {
+                                // Analyze transcript for improvement opportunities
+                                const hostEntries = transcriptData.filter((e) => e.isHost);
+                                const improvementKeywords = ["maybe", "perhaps", "could", "might", "not sure"];
+                                const improvementMoments = hostEntries
+                                  .filter((entry) =>
+                                    improvementKeywords.some((keyword) =>
+                                      entry.text.toLowerCase().includes(keyword)
+                                    )
+                                  )
+                                  .slice(0, 3);
+
+                                if (improvementMoments.length === 0) {
+                                  return (
+                                    <li className="text-sm text-gray-500 italic">
+                                      Analyze transcript to identify areas for improvement
+                                    </li>
+                                  );
+                                }
+
+                                return improvementMoments.map((moment, idx) => (
+                                  <li key={idx} className="flex items-start gap-3">
+                                    <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-orange-600"></span>
+                                    <span className="text-sm text-gray-700">
+                                      {moment.text.substring(0, 150)}
+                                      {moment.text.length > 150 ? "..." : ""}
+                                    </span>
+                                  </li>
+                                ));
+                              })()}
+                            </ul>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="text-sm text-gray-500">
+                            Transcript not available. Coaching insights will be generated once transcript is processed.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </ScrollArea>

@@ -51,6 +51,7 @@ import {
   parseActionItems,
   parseTranscript,
 } from "~/lib/utils/meeting-utils";
+import { api } from "~/trpc/react";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
 
 interface Attendee {
@@ -181,6 +182,12 @@ export function MeetingDetailDrawer({
   if (!meeting) return null;
 
   const probabilityExplanation = getProbabilityExplanation(meeting);
+
+  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
+    { accountId: meeting.accountId ?? "", type: "all", limit: 10 },
+    { enabled: !!meeting.accountId && open },
+  );
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">

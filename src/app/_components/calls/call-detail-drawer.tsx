@@ -112,6 +112,12 @@ export function CallDetailDrawer({
     { enabled: !!callId && open },
   );
 
+  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
+    { accountId: call?.accountId ?? "", type: "all", limit: 10 },
+    { enabled: !!call?.accountId && open },
+  );
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -189,8 +195,9 @@ export function CallDetailDrawer({
             {/* Content */}
             <div className="flex-1 overflow-hidden">
               <Tabs defaultValue="details" className="flex h-full flex-col">
-                <TabsList className="mx-6 mt-4 grid w-auto grid-cols-2">
+                <TabsList className="mx-6 mt-4 grid w-auto grid-cols-3">
                   <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="coach">Coach</TabsTrigger>
                   <TabsTrigger value="touchpoints">Related Touchpoints</TabsTrigger>
                 </TabsList>
 
@@ -447,6 +454,51 @@ export function CallDetailDrawer({
                       })()}
                   </div>
                 </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="coach" className="flex-1 overflow-y-auto p-6 mt-0">
+                  <div className="space-y-6">
+                    {/* Call Recording */}
+                    {call.recordingUrl && (
+                      <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                        <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
+                          <RiPlayLine className="h-5 w-5" />
+                          Call Recording
+                        </h3>
+                        <div className="aspect-video bg-gray-900 rounded-lg overflow-hidden">
+                          <audio
+                            controls
+                            className="w-full h-full"
+                            src={call.recordingUrl}
+                          >
+                            Your browser does not support the audio element.
+                          </audio>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Call Transcript */}
+                    {call.transcription && (
+                      <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                        <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
+                          <RiPlayLine className="h-5 w-5" />
+                          Call Transcript
+                        </h3>
+                        <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
+                          <pre className="font-mono text-sm whitespace-pre-wrap text-gray-700">
+                            {call.transcription}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+
+                    {!call.recordingUrl && !call.transcription && (
+                      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                        <RiPlayLine className="mb-3 h-12 w-12 text-gray-400" />
+                        <p className="text-sm text-gray-500">No recording or transcript available for this call</p>
+                      </div>
+                    )}
                   </div>
                 </TabsContent>
 

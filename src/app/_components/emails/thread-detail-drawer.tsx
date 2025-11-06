@@ -73,6 +73,12 @@ export function ThreadDetailDrawer({
     { enabled: !!conversationId && open },
   );
 
+  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
+    { accountId: conversation?.accountId ?? "", type: "all", limit: 10 },
+    { enabled: !!conversation?.accountId && open },
+  );
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
