@@ -171,6 +171,7 @@ export function CallsDashboard({
 
       <CallsKPISection
         callStats={callStats ?? initialCallStats}
+        timeFilter={timeFilter}
         isLoading={statsLoading}
       />
 

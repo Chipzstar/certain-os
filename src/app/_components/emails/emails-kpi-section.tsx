@@ -7,6 +7,7 @@ import {
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
 import { type TimeRange } from "~/lib/types";
+import { getComparisonSubtitle } from "~/lib/utils";
 
 interface KPIData {
   title: string;
@@ -44,22 +45,6 @@ interface EmailsKPISectionProps {
   };
   timeFilter: TimeRange;
   isLoading?: boolean;
-}
-
-/**
- * Generate comparison subtitle text based on the selected time filter
- */
-function getComparisonSubtitle(timeFilter: TimeRange): string {
-  const timeFilterMap: Record<TimeRange, string> = {
-    "7d": "vs last 7 days",
-    "30d": "vs last 30 days",
-    "90d": "vs last 90 days",
-    "6m": "vs last 6 months",
-    "1y": "vs last year",
-    "custom": "vs previous period",
-  };
-
-  return timeFilterMap[timeFilter];
 }
 
 export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: EmailsKPISectionProps) {

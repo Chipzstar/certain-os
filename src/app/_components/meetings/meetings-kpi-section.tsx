@@ -6,6 +6,8 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
+import { type TimeRange } from "~/lib/types";
+import { getComparisonSubtitle } from "~/lib/utils";
 
 interface MeetingKPI {
   title: string;
@@ -37,10 +39,11 @@ interface MeetingsKPISectionProps {
       showRate: { value: number; isPositive: boolean };
     };
   };
+  timeFilter: TimeRange;
   isLoading?: boolean;
 }
 
-export function MeetingsKPISection({ meetingStats, isLoading = false }: MeetingsKPISectionProps) {
+export function MeetingsKPISection({ meetingStats, timeFilter, isLoading = false }: MeetingsKPISectionProps) {
   // Use show rate from API
   const showRate = Math.round(meetingStats.showRate);
 
@@ -59,13 +62,16 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
   const scheduledChange = formatChange(meetingStats.changes?.scheduled);
   const showRateChange = formatChange(meetingStats.changes?.showRate);
 
+  // Get dynamic subtitle based on time filter
+  const comparisonSubtitle = getComparisonSubtitle(timeFilter);
+
   const kpiData: MeetingKPI[] = [
     {
       title: "Total Meetings",
       value: meetingStats.totalMeetings.toString(),
       change: totalMeetingsChange?.value ?? "0.0%",
       changeType: totalMeetingsChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Total number of meetings across all statuses (scheduled, completed, cancelled, no-shows).",
         formula: "Sum of all meetings in the selected time period",
@@ -77,7 +83,7 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
       value: meetingStats.completed.toString(),
       change: completedChange?.value ?? "0.0%",
       changeType: completedChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Number of meetings that were successfully completed with the prospect.",
         formula: "Count of meetings with status = 'completed'",
@@ -89,7 +95,7 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
       value: meetingStats.scheduled.toString(),
       change: scheduledChange?.value ?? "0.0%",
       changeType: scheduledChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Number of meetings currently scheduled for future dates.",
         formula: "Count of meetings with status = 'scheduled' and date >= today",
@@ -101,7 +107,7 @@ export function MeetingsKPISection({ meetingStats, isLoading = false }: Meetings
       value: `${showRate}%`,
       change: showRateChange?.value ?? "0.0%",
       changeType: showRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of scheduled meetings where prospects actually showed up.",
         formula: "(Completed Meetings / (Completed Meetings + No-Shows)) × 100",

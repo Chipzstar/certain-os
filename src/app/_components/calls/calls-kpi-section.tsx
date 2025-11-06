@@ -6,6 +6,8 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
+import { type TimeRange } from "~/lib/types";
+import { getComparisonSubtitle } from "~/lib/utils";
 
 interface KPIData {
   title: string;
@@ -46,10 +48,11 @@ interface CallsKPISectionProps {
       followUpEffectiveness: { value: number; isPositive: boolean };
     };
   };
+  timeFilter: TimeRange;
   isLoading?: boolean;
 }
 
-export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectionProps) {
+export function CallsKPISection({ callStats, timeFilter, isLoading = false }: CallsKPISectionProps) {
   // Use metrics from API (already calculated in the router)
   const callToMeetingRate = Math.round(callStats.callToMeetingRate);
   const qualityScore = Math.round(callStats.qualityScore);
@@ -70,13 +73,16 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
   const qualityScoreChange = formatChange(callStats.changes?.qualityScore);
   const followUpEffectivenessChange = formatChange(callStats.changes?.followUpEffectiveness);
 
+  // Get dynamic subtitle based on time filter
+  const comparisonSubtitle = getComparisonSubtitle(timeFilter);
+
   const kpiData: KPIData[] = [
     {
       title: "Call-to-Connection Rate",
       value: `${callStats.connectRate}%`,
       change: connectRateChange?.value ?? "0.0%",
       changeType: connectRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
         formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
@@ -88,7 +94,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${callToMeetingRate}%`,
       change: callToMeetingRateChange?.value ?? "0.0%",
       changeType: callToMeetingRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
         formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
@@ -100,7 +106,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${qualityScore}%`,
       change: qualityScoreChange?.value ?? "0.0%",
       changeType: qualityScoreChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
         formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
@@ -112,7 +118,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${followUpEffectiveness}%`,
       change: followUpEffectivenessChange?.value ?? "0.0%",
       changeType: followUpEffectivenessChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
         formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
