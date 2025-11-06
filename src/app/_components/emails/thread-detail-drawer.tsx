@@ -73,7 +73,7 @@ export function ThreadDetailDrawer({
     { enabled: !!conversationId && open },
   );
 
-  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  // Preload touchpoints data when conversation loads (before tab is clicked)
   const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
     { accountId: conversation?.accountId ?? "", type: "all", limit: 10 },
     { enabled: !!conversation?.accountId && open },
@@ -298,6 +298,7 @@ export function ThreadDetailDrawer({
                         accountId={conversation.accountId}
                         accountName={conversation.account?.name ?? "Unknown Account"}
                         currentTouchpointId={conversation.id}
+                        preloadedData={touchpointsData}
                       />
                     </div>
                   ) : (

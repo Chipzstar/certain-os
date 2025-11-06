@@ -17,6 +17,7 @@ interface AccountTouchpointsSectionProps {
   accountId: string;
   accountName: string;
   currentTouchpointId?: string; // To exclude current touchpoint from list
+  preloadedData?: { touchpoints: Array<{ id: string; type: string; title: string; timestamp: Date; bdr: { name: string | null }; prospect: { name: string | null } }> }; // Pre-fetched touchpoints data
 }
 
 function getTouchpointIcon(type: string) {
@@ -46,16 +47,20 @@ export function AccountTouchpointsSection({
   accountId,
   accountName,
   currentTouchpointId,
+  preloadedData,
 }: AccountTouchpointsSectionProps) {
   const [showAll, setShowAll] = useState(false);
 
-  // Fetch touchpoints if we have an account ID
+  // Fetch touchpoints if we have an account ID and no preloaded data
   const { data, isLoading } = api.accounts.getTouchpoints.useQuery(
     { accountId: accountId ?? "", type: "all", limit: 10 },
-    { enabled: !!accountId },
+    { enabled: !!accountId && !preloadedData },
   );
 
-  const touchpoints = data?.touchpoints?.filter(
+  // Use preloaded data if available, otherwise use fetched data
+  const touchpointsData = preloadedData ?? data;
+
+  const touchpoints = touchpointsData?.touchpoints?.filter(
     (t) => t.id !== currentTouchpointId,
   ) ?? [];
   const displayedTouchpoints = showAll ? touchpoints : touchpoints.slice(0, 3);
@@ -70,7 +75,7 @@ export function AccountTouchpointsSection({
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !preloadedData) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex items-center gap-2 text-sm text-gray-500">

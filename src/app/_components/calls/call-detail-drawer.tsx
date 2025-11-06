@@ -112,7 +112,7 @@ export function CallDetailDrawer({
     { enabled: !!callId && open },
   );
 
-  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  // Preload touchpoints data when call loads (before tab is clicked)
   const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
     { accountId: call?.accountId ?? "", type: "all", limit: 10 },
     { enabled: !!call?.accountId && open },
@@ -512,6 +512,7 @@ export function CallDetailDrawer({
                         accountId={call.accountId}
                         accountName={call.account?.name ?? "Unknown Company"}
                         currentTouchpointId={call.id}
+                        preloadedData={touchpointsData}
                       />
                     </div>
                   ) : (

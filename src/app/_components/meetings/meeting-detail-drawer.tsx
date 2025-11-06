@@ -183,7 +183,7 @@ export function MeetingDetailDrawer({
 
   const probabilityExplanation = getProbabilityExplanation(meeting);
 
-  // Preload touchpoints data even when drawer is open (not waiting for tab click)
+  // Preload touchpoints data when drawer opens (before tab is clicked)
   const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
     { accountId: meeting.accountId ?? "", type: "all", limit: 10 },
     { enabled: !!meeting.accountId && open },
@@ -615,6 +615,7 @@ export function MeetingDetailDrawer({
                       accountId={meeting.accountId}
                       accountName={meeting.account ?? "Unknown Company"}
                       currentTouchpointId={meeting.id}
+                      preloadedData={touchpointsData}
                     />
                   </div>
                 ) : (
