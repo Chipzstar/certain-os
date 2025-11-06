@@ -9,7 +9,7 @@ export function IntegrationsDashboard({ integrationsData }: IntegrationsDashboar
   return (
     <main className="relative min-h-screen w-full p-8">
       <IntegrationsKPISection integrationsData={integrationsData.integrations} />
-      <CalendarRecordingSection />
+      {!integrationsData.isManager && <CalendarRecordingSection />}
       <IntegrationsGrid _integrationsData={integrationsData} />
     </main>
   );

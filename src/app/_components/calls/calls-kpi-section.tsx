@@ -127,7 +127,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
         {kpiData.map((kpi, index) => (
           <div
             key={index}
-            className="relative overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
+            className="relative flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
           >
             <div className="mb-2 flex items-start justify-between">
               <h3 className="text-sm font-medium text-gray-700">
@@ -157,14 +157,14 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-1.5">
+            <div className="mb-1.5 flex-grow">
               {isLoading ? (
                 <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
               ) : (
                 <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
               )}
             </div>
-            <div className="flex items-center justify-between">
+            <div className="mt-auto flex items-center justify-between">
               <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
               {isLoading ? (
                 <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
