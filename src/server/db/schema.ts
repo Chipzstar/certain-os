@@ -639,12 +639,12 @@ export const performanceMetric = createTable("performance_metric", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
-// Slack messages sent by BDMs to BDRs
+// Slack messages sent by BDMs to BDRs (or automated by AI system)
 export const slackMessage = createTable("slack_message", {
   id: text("id").primaryKey(),
   
-  // Sender and recipient
-  sentByBdmId: text("sentByBdmId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  // Sender and recipient (sentByBdmId nullable for automated messages)
+  sentByBdmId: text("sentByBdmId").references(() => user.id, { onDelete: "cascade" }),
   sentToBdrId: text("sentToBdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
   
