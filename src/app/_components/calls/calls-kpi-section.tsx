@@ -163,29 +163,31 @@ export function CallsKPISection({ callStats, timeFilter, isLoading = false }: Ca
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-1.5 flex-grow">
-              {isLoading ? (
-                <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
-              )}
-            </div>
-            <div className="mt-auto flex items-center justify-between">
-              <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
-              {isLoading ? (
-                <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <div className={`flex items-center text-[10px] font-medium ${
-                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-                }`}>
-                  {kpi.changeType === "positive" ? (
-                    <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
-                  ) : (
-                    <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
-                  )}
-                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
-                </div>
-              )}
+            <div className="mt-auto space-y-1.5">
+              <div>
+                {isLoading ? (
+                  <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
+                )}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
+                {isLoading ? (
+                  <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <div className={`flex items-center text-[10px] font-medium ${
+                    kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                  }`}>
+                    {kpi.changeType === "positive" ? (
+                      <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
+                    ) : (
+                      <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
+                    )}
+                    <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ))}

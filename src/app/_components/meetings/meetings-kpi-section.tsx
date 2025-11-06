@@ -117,11 +117,11 @@ export function MeetingsKPISection({ meetingStats, timeFilter, isLoading = false
 
   return (
     <section className="px-4 rounded-t-lg bg-white py-3 border-gray-200 border">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-7">
         {kpiData.map((kpi, index) => (
           <div
             key={index}
-            className="relative overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
+            className="relative flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
           >
             <div className="mb-2 flex items-start justify-between">
               <h3 className="text-sm font-medium text-gray-700">
@@ -151,29 +151,31 @@ export function MeetingsKPISection({ meetingStats, timeFilter, isLoading = false
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-1.5">
-              {isLoading ? (
-                <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
-              )}
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
-              {isLoading ? (
-                <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <div className={`flex items-center text-[10px] font-medium ${
-                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-                }`}>
-                  {kpi.changeType === "positive" ? (
-                    <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
-                  ) : (
-                    <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
-                  )}
-                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
-                </div>
-              )}
+            <div className="mt-auto space-y-1.5">
+              <div>
+                {isLoading ? (
+                  <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
+                )}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
+                {isLoading ? (
+                  <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <div className={`flex items-center text-[10px] font-medium ${
+                    kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                  }`}>
+                    {kpi.changeType === "positive" ? (
+                      <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
+                    ) : (
+                      <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
+                    )}
+                    <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ))}
