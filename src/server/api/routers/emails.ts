@@ -1,13 +1,12 @@
-import { z } from "zod";
-import { createTRPCRouter, managerProcedure } from "../trpc";
-import { emailConversation, emailMessage, emailInsight, user, accountEntity, prospect } from "~/server/db/schema";
-import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { z } from "zod";
 import { syncEmails } from "~/lib/python-client";
-import type { EmailParticipant } from "~/server/types";
 import { calculatePercentageChange, safeJsonParse } from "~/lib/utils";
+import { accountEntity, emailConversation, emailInsight, emailMessage, prospect, user } from "~/server/db/schema";
+import type { EmailParticipant } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
-import { logger } from "~/lib/logger";
+import { createTRPCRouter, managerProcedure } from "../trpc";
 
 /**
  * Emails tRPC Router

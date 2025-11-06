@@ -71,6 +71,8 @@ function getIntentVariant(
       return "neutral";
     case "out-of-office":
       return "lavender";
+    case "neutral-reply":
+    case "unclear":
     default:
       return "gray";
   }

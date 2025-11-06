@@ -57,6 +57,8 @@ export default async function EmailsPage() {
     api.teams.getTeamMembers(),
   ]);
 
+  console.log("emailStats", JSON.stringify(emailStats, null, 2));
+
   return (
     <>
       <HydrateClient>
