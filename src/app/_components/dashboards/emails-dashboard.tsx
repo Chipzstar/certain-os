@@ -174,6 +174,7 @@ export function EmailsDashboard({
 
       <EmailsKPISection
         emailStats={emailStats ?? initialEmailStats}
+        timeFilter={timeFilter}
         isLoading={statsLoading}
       />
 

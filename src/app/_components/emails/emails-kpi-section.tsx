@@ -6,6 +6,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
+import { type TimeRange } from "~/lib/types";
 
 interface KPIData {
   title: string;
@@ -41,10 +42,27 @@ interface EmailsKPISectionProps {
       sentimentScore: { value: number; isPositive: boolean };
     };
   };
+  timeFilter: TimeRange;
   isLoading?: boolean;
 }
 
-export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISectionProps) {
+/**
+ * Generate comparison subtitle text based on the selected time filter
+ */
+function getComparisonSubtitle(timeFilter: TimeRange): string {
+  const timeFilterMap: Record<TimeRange, string> = {
+    "7d": "vs last 7 days",
+    "30d": "vs last 30 days",
+    "90d": "vs last 90 days",
+    "6m": "vs last 6 months",
+    "1y": "vs last year",
+    "custom": "vs previous period",
+  };
+
+  return timeFilterMap[timeFilter];
+}
+
+export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: EmailsKPISectionProps) {
   // Use metrics from API (already calculated in the router)
   const responseRate = Math.round(emailStats.responseRate);
   const sentimentScore = Math.round(emailStats.sentimentScore);
@@ -64,13 +82,16 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
   const activeConversationsChange = formatChange(emailStats.changes?.activeConversations);
   const sentimentScoreChange = formatChange(emailStats.changes?.sentimentScore);
 
+  // Get dynamic subtitle based on time filter
+  const comparisonSubtitle = getComparisonSubtitle(timeFilter);
+
   const kpiData: KPIData[] = [
     {
       title: "Response Rate",
       value: `${responseRate}%`,
       change: responseRateChange?.value ?? "0.0%",
       changeType: responseRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of received emails that get a reply from the BDR.",
         formula: "(Number of Sent Messages / Number of Received Messages) × 100",
@@ -83,7 +104,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       change: avgResponseTimeChange?.value ?? "0.0%",
       // For response time, decrease is positive (faster response is better)
       changeType: avgResponseTimeChange?.type === "positive" ? "negative" : "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Average time in hours between receiving a prospect email and sending a reply.",
         formula: "Sum of (Reply Timestamp - Received Timestamp) / Number of Replies",
@@ -95,7 +116,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       value: emailStats.activeConversations.toString(),
       change: activeConversationsChange?.value ?? "0.0%",
       changeType: activeConversationsChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Number of active email conversation threads with prospects.",
         formula: "Count of email threads with status = 'active'",
@@ -107,7 +128,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       value: `${sentimentScore}%`,
       change: sentimentScoreChange?.value ?? "0.0%",
       changeType: sentimentScoreChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "AI-powered score measuring the overall positivity of prospect email responses.",
         formula: "(Positive Sentiment Messages / Total Messages) × 100",
