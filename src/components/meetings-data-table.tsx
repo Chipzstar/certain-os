@@ -37,6 +37,7 @@ import {
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import type { RouterOutputs } from "~/trpc/react";
+import { cn } from "~/lib/utils";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
@@ -124,7 +125,7 @@ export function MeetingsDataTable({
         const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
         
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-2">
             {faviconUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -137,7 +138,8 @@ export function MeetingsDataTable({
                 }}
               />
             )}
-            <span className="text-gray-900">
+            <span className={cn("text-gray-900", { 
+              "indent-7": !account?.name })}>
               {account?.name ?? "Unknown"}
             </span>
           </div>

@@ -34,7 +34,7 @@ import {
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
 import { type RouterOutputs } from "~/trpc/react";
-import { labelize } from "~/lib/utils";
+import { cn, labelize } from "~/lib/utils";
 
 type DatabaseEmailConversation = RouterOutputs["emails"]["getConversations"][number];
 
@@ -159,7 +159,7 @@ export function EmailsDataTable({
                 : null;
           
           return (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-2">
               {faviconUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -172,8 +172,9 @@ export function EmailsDataTable({
                   }}
                 />
               )}
-              <div className="flex flex-col">
-                <span className="font-medium text-gray-900">
+              <div className="flex flex-col w-full">
+                <span className={cn("text-gray-900", { 
+                  "indent-7": !account?.name })}>
                   {account?.name ?? "Unknown"}
                 </span>
                 {account?.domain && (
@@ -205,7 +206,7 @@ export function EmailsDataTable({
           const displayEmail = prospect?.email ?? participant?.email;
           return (
             <div className="flex flex-col">
-              <span className="font-medium text-gray-900">{displayName}</span>
+              <span className="text-gray-900">{displayName}</span>
               {displayEmail && (
                 <span className="text-xs text-gray-500">{displayEmail}</span>
               )}
@@ -234,7 +235,7 @@ export function EmailsDataTable({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <span className="font-medium text-gray-900">{bdr?.name ?? "Unknown"}</span>
+              <span className="text-gray-900">{bdr?.name ?? "Unknown"}</span>
             </div>
           );
         },
@@ -250,7 +251,7 @@ export function EmailsDataTable({
         ),
         cell: ({ row }) => {
           return (
-            <div className="max-w-xs truncate font-medium text-gray-900">
+            <div className="max-w-xs truncate text-gray-900">
               {row.original.subject}
             </div>
           );
@@ -335,23 +336,6 @@ export function EmailsDataTable({
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
-        <p className="text-sm text-gray-500">Loading email threads...</p>
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-sm text-gray-500">No email threads found</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-gray-200">
@@ -373,7 +357,19 @@ export function EmailsDataTable({
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows.length ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                    <p className="text-sm text-gray-500">Loading email threads...</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -390,8 +386,11 @@ export function EmailsDataTable({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  No email threads found.
                 </TableCell>
               </TableRow>
             )}

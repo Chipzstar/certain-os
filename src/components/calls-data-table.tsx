@@ -33,7 +33,7 @@ import {
 } from "~/components/ui/table";
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
-import { labelize } from "~/lib/utils";
+import { cn, labelize } from "~/lib/utils";
 import { type RouterOutputs } from "~/trpc/react";
 
 type DatabaseCall = RouterOutputs["calls"]["getCalls"][number];
@@ -185,7 +185,7 @@ export function CallsDataTable({
                 : null;
           
           return (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-2">
               {faviconUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -198,8 +198,9 @@ export function CallsDataTable({
                   }}
                 />
               )}
-              <div className="flex flex-col">
-                <span className="text-gray-900">
+              <div className="flex flex-col w-full">
+                <span className={cn("text-gray-900", { 
+                  "indent-7": !account?.name })}>
                   {account?.name ?? "Unknown"}
                 </span>
                 {account?.domain && (
@@ -407,23 +408,6 @@ export function CallsDataTable({
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
-        <p className="text-sm text-gray-500">Loading calls data...</p>
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-sm text-gray-500">No calls found</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-gray-200">
@@ -445,7 +429,19 @@ export function CallsDataTable({
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows.length ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-indigo-600"></div>
+                    <p className="text-sm text-gray-500">Loading calls data...</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -469,7 +465,7 @@ export function CallsDataTable({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  No calls found.
                 </TableCell>
               </TableRow>
             )}

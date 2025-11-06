@@ -159,17 +159,10 @@ export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: 
               </HoverCard>
             </div>
             <div className="mb-1.5">
-              {isLoading ? (
-                <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
-              )}
+              <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
-              {isLoading ? (
-                <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
-              ) : (
                 <div className={`flex items-center text-[10px] font-medium ${
                   kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
                 }`}>
@@ -180,7 +173,6 @@ export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: 
                   )}
                   <span>{kpi.change.replace(/^[+-]/, "")}</span>
                 </div>
-              )}
             </div>
           </div>
         ))}
