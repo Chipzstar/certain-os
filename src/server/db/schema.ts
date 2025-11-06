@@ -462,7 +462,7 @@ export const emailConversation = createTable("email_conversation", {
   
   // Conversation-level AI analysis (from latest message)
   latestIntent: text("latestIntent", { 
-    enum: ["interested", "question", "reschedule", "not-interested", "out-of-office"] 
+    enum: ["interested", "question", "reschedule", "not-interested", "out-of-office", "neutral-reply", "unclear"] 
   }),
   latestSentiment: text("latestSentiment", { 
     enum: ["positive", "neutral", "negative"] 
@@ -509,7 +509,7 @@ export const emailMessage = createTable("email_message", {
   direction: text("direction", { enum: ["sent", "received"] }).notNull(),
   
   // AI classification
-  intent: text("intent", { enum: ["interested", "question", "reschedule", "not-interested", "out-of-office"] }),
+  intent: text("intent", { enum: ["interested", "question", "reschedule", "not-interested", "out-of-office", "neutral-reply", "unclear"] }),
   intentConfidence: real("intentConfidence"), // 0-1
   sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
   urgency: text("urgency", { enum: ["high", "medium", "low"] }),

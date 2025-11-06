@@ -123,6 +123,8 @@ export function EmailsDataTable({
     { label: "Reschedule", value: "reschedule" },
     { label: "Not Interested", value: "not-interested" },
     { label: "Out Of Office", value: "out-of-office" },
+    { label: "Neutral Reply", value: "neutral-reply" },
+    { label: "Unclear", value: "unclear" },
   ], []);
 
   const columns: ColumnDef<DatabaseEmailConversation>[] = useMemo(

@@ -40,16 +40,7 @@ export function EmailsDashboard({
   initialConversations,
   initialEmailStats,
 }: EmailsDashboardProps) {
-  const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
-  const [intentFilter, setIntentFilter] = useState<
-    | "interested"
-    | "question"
-    | "reschedule"
-    | "not-interested"
-    | "out-of-office"
-    | undefined
-  >(undefined);
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Get date range from time filter - memoize to prevent recreating Date objects
@@ -62,8 +53,6 @@ export function EmailsDashboard({
   const { data: conversationsData, isLoading: conversationsLoading } =
     api.emails.getConversations.useQuery(
       {
-        bdrId: bdrFilter,
-        intent: intentFilter,
         startDate,
         endDate,
         limit: 50,
@@ -76,16 +65,15 @@ export function EmailsDashboard({
     );
 
   // Fetch email statistics with filters and caching
-  const { data: emailStats, isLoading: statsLoading } =
+  const { data: emailStats = initialEmailStats, isLoading: statsLoading } =
     api.emails.getEmailStats.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
       },
       {
-        initialData: initialEmailStats,
-        staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
+        // initialData: initialEmailStats,
+        // staleTime: ONE_MINUTE_IN_MS * 5, // Cache for 5 minutes
         gcTime: ONE_MINUTE_IN_MS * 10, // Keep in cache for 10 minutes
       },
     );
@@ -185,13 +173,8 @@ export function EmailsDashboard({
       />
 
       <EmailThreadsTable
-        key={`${bdrFilter}-${intentFilter}-${timeFilter}`}
-        teamMembers={teamMembers}
+        key={timeFilter}
         conversations={conversationsData ?? initialConversations}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
-        intentFilter={intentFilter}
-        onIntentFilterChange={setIntentFilter}
         isLoading={conversationsLoading}
       />
     </main>

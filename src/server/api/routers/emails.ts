@@ -7,6 +7,7 @@ import { syncEmails } from "~/lib/python-client";
 import type { EmailParticipant } from "~/server/types";
 import { calculatePercentageChange, safeJsonParse } from "~/lib/utils";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { logger } from "~/lib/logger";
 
 /**
  * Emails tRPC Router
@@ -513,7 +514,7 @@ export const emailsRouter = createTRPCRouter({
           ? (positiveSentiment / messages.length) * 100
           : 0;
 
-        return {
+        const stats = {
           totalConversations: conversations.length,
           activeConversations: conversations.filter((c) => c.status === "active").length,
           totalMessages: messages.length,
@@ -527,6 +528,8 @@ export const emailsRouter = createTRPCRouter({
           responseRate: Math.round(responseRate * 100) / 100,
           sentimentScore: Math.round(sentimentScore * 100) / 100,
         };
+        
+        return stats;
       };
 
       // Calculate current period stats
