@@ -183,7 +183,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { managedTeamIds } = ctx;
+      // const { managedTeamIds } = ctx;
       // Get account with team info
       const [account] = await ctx.db
         .select({
@@ -195,7 +195,7 @@ export const accountsRouter = createTRPCRouter({
         })
         .from(accountEntity)
         .leftJoin(team, eq(accountEntity.teamId, team.id))
-        .where(and(eq(accountEntity.id, input.id), inArray(accountEntity.teamId, managedTeamIds)));
+        .where(eq(accountEntity.id, input.id));
 
       if (!account) {
         throw new TRPCError({
@@ -264,7 +264,7 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const { managedTeamIds } = ctx;
+      // const { managedTeamIds } = ctx;
       const { accountId, type, startDate, endDate, limit, offset } = input;
 
       // Verify account exists and manager has access
@@ -277,14 +277,6 @@ export const accountsRouter = createTRPCRouter({
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Account not found",
-        });
-      }
-
-      // Verify manager has access to this team
-      if (!managedTeamIds.includes(account.teamId)) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You can only view accounts for your teams",
         });
       }
 

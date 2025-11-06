@@ -5,7 +5,7 @@ import { Badge } from "~/components/ui/badge";
 
 interface Prospect {
   id: string;
-  email: string;
+  email: string | null;
   name: string | null;
   title: string | null;
   engagementScore: number | null;
@@ -50,17 +50,19 @@ export function AccountProspectsList({ prospects }: AccountProspectsListProps) {
             <div className="flex-1">
               <div className="mb-1 flex items-center gap-2">
                 <h4 className="font-semibold text-gray-900">
-                  {prospect.name ?? prospect.email}
+                  {prospect.name ?? prospect.email ?? "Unknown"}
                 </h4>
               </div>
               {prospect.title && (
                 <p className="mb-2 text-sm text-gray-600">{prospect.title}</p>
               )}
               <div className="flex items-center gap-3 text-xs text-gray-500">
-                <div className="flex items-center gap-1">
-                  <RiMailLine className="h-3 w-3" />
-                  <span>{prospect.email}</span>
-                </div>
+                {prospect.email && (
+                  <div className="flex items-center gap-1">
+                    <RiMailLine className="h-3 w-3" />
+                    <span>{prospect.email}</span>
+                  </div>
+                )}
                 {prospect.totalTouchpoints > 0 && (
                   <div className="flex items-center gap-1">
                     <RiPhoneLine className="h-3 w-3" />

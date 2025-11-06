@@ -16,22 +16,20 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { CustomCard } from "~/components/CustomCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { AccountTouchpointsTimeline } from "./account-touchpoints-timeline";
 import { AccountProspectsList } from "./account-prospects-list";
 
 interface AccountDetailViewProps {
   accountId: string;
+  initialData: RouterOutputs["accounts"]["getById"];
 }
 
-export function AccountDetailView({ accountId }: AccountDetailViewProps) {
+export function AccountDetailView({ accountId, initialData }: AccountDetailViewProps) {
   const router = useRouter();
   const [touchpointType, setTouchpointType] = useState<"email" | "call" | "meeting" | "all">("all");
 
-  // Fetch account details
-  const { data: accountData, isLoading } = api.accounts.getById.useQuery({ id: accountId });
-
-  // Fetch touchpoints
+  // Fetch touchpoints (still dynamic based on filter)
   const { data: touchpointsData, isLoading: touchpointsLoading } = api.accounts.getTouchpoints.useQuery({
     accountId,
     type: touchpointType,
@@ -39,11 +37,11 @@ export function AccountDetailView({ accountId }: AccountDetailViewProps) {
   });
 
   const { account, team, prospects, touchpointCounts } = useMemo(() => ({
-    account: accountData?.account,
-    team: accountData?.team,
-    prospects: accountData?.prospects ?? [],
-    touchpointCounts: accountData?.touchpointCounts,
-  }), [accountData]);
+    account: initialData.account,
+    team: initialData.team,
+    prospects: initialData.prospects,
+    touchpointCounts: initialData.touchpointCounts,
+  }), [initialData]);
 
   const touchpoints = useMemo(
     () => touchpointsData?.touchpoints ?? [],
@@ -69,46 +67,10 @@ export function AccountDetailView({ accountId }: AccountDetailViewProps) {
     return "text-gray-600";
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center">
-          <RiBuilding2Line className="mx-auto mb-3 h-12 w-12 animate-pulse text-gray-400" />
-          <p className="text-sm text-gray-500">Loading account details...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!account) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center">
-          <RiBuilding2Line className="mx-auto mb-3 h-12 w-12 text-gray-400" />
-          <p className="text-sm text-gray-500">Account not found</p>
-          <Button onClick={() => router.push("/accounts")} className="mt-4">
-            Back to Accounts
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-1 flex-col">
       {/* Header */}
       <div className="border-b border-gray-200 bg-white px-8 py-6">
-        <div className="mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push("/accounts")}
-            className="mb-2"
-          >
-            <RiArrowLeftLine className="mr-2 h-4 w-4" />
-            Back to Accounts
-          </Button>
-        </div>
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="flex items-center gap-3">
