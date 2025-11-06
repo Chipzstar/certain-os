@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { api } from "~/trpc/react";
-import { Button } from "~/components/ui/button";
-import { Textarea } from "~/components/ui/textarea";
+import { Loader2, Save } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { Button } from "~/components/ui/button";
 import {
   Card,
   CardContent,
@@ -12,8 +11,9 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { Loader2, Save } from "lucide-react";
+import { Textarea } from "~/components/ui/textarea";
 import { logger } from "~/lib/logger";
+import { api } from "~/trpc/react";
 
 interface TeamSettingsFormProps {
   teamId: string;

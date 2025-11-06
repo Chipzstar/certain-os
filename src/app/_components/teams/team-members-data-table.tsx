@@ -12,7 +12,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import { User, Mail, Clock, MoreVertical } from "lucide-react";
 import {
   RiDeleteBinLine,
@@ -297,6 +297,7 @@ export function TeamMembersDataTable({
         ),
         cell: ({ row }) => {
           const isInvite = "isInvite" in row.original && row.original.isInvite;
+          const member = row.original as TeamMember;
 
           if (isInvite) {
             const invite = row.original as TeamInvite & { isInvite: true };
@@ -309,7 +310,7 @@ export function TeamMembersDataTable({
           }
 
           // For members, we don't have joinedAt in the current type, so we'll show a placeholder
-          return <span className="text-gray-700">—</span>;
+          return <span className="text-gray-700">{format(member.createdAt, "MMM d, yyyy")}</span>;
         },
       },
       {
