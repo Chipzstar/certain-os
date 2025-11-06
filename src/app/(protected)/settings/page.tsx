@@ -39,8 +39,8 @@ export default async function SettingsPage() {
   return (
     <main className="relative min-h-screen w-full p-8">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-6">
-          <h1 className="text-lg font-semibold text-gray-900">Settings</h1>
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
           <p className="mt-1 text-sm text-gray-600">
             Configure your team and mappings in one place
           </p>
@@ -48,20 +48,30 @@ export default async function SettingsPage() {
 
         <HydrateClient>
           <Tabs defaultValue={managedTeam ? "team" : "mappings"} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 rounded-none border-b bg-white">
-              <TabsTrigger value="team" className="rounded-none">Team</TabsTrigger>
-              <TabsTrigger value="mappings" className="rounded-none">
-                Mappings
-              </TabsTrigger>
-            </TabsList>
+            <div className="border-b border-gray-200">
+              <TabsList className="h-auto w-full justify-start gap-8 rounded-none border-0 bg-transparent p-0">
+                <TabsTrigger
+                  value="team"
+                  className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
+                >
+                  Team
+                </TabsTrigger>
+                <TabsTrigger
+                  value="mappings"
+                  className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
+                >
+                  Mappings
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-            <TabsContent value="team" className="pt-6">
+            <TabsContent value="team" className="mt-6">
               {managedTeam ? (
                 <div className="rounded-lg border border-gray-200 bg-white p-6">
                   <div className="mb-4">
                     <h2 className="text-base font-medium text-gray-900">Team Settings</h2>
                     <p className="mt-1 text-sm text-gray-600">
-                      Configure your team’s sales process and methodology
+                      Configure your team&apos;s sales process and methodology
                     </p>
                   </div>
                   <TeamSettingsForm
@@ -76,7 +86,7 @@ export default async function SettingsPage() {
               )}
             </TabsContent>
 
-            <TabsContent value="mappings" className="pt-6">
+            <TabsContent value="mappings" className="mt-6">
               <div className="rounded-lg border border-gray-200 bg-white p-6">
                 <div className="mb-4">
                   <h2 className="text-base font-medium text-gray-900">Touchpoint Mappings</h2>
