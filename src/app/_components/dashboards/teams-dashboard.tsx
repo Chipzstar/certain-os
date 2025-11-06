@@ -1,10 +1,17 @@
 "use client";
 
-import { RiDownloadLine, RiUserLine } from "@remixicon/react";
+import { RiDownloadLine, RiUserLine, RiSettings3Line } from "@remixicon/react";
+import { MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { TeamMembersGrid } from "../teams";
 import { InviteMemberDialog } from "../teams/invite-member-dialog";
@@ -53,10 +60,6 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={handleExport} className="gap-2">
-            <RiDownloadLine className="h-4 w-4" />
-            Export
-          </Button>
           <Button
             onClick={() => setShowInviteDialog(true)}
             className="bg-indigo-600 text-white hover:bg-indigo-700"
@@ -64,6 +67,24 @@ export function TeamsDashboard({ members, invites }: TeamsDashboardProps) {
             <RiUserLine className="mr-2 h-4 w-4" />
             Invite Member
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Open actions menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExport}>
+                <RiDownloadLine className="mr-2 h-4 w-4" />
+                Export
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/settings")}>
+                <RiSettings3Line className="mr-2 h-4 w-4" />
+                Settings
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 

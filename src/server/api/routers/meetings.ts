@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
 import { calculatePercentageChange } from "~/lib/utils";
-import { accountEntity, meeting, prospect, user } from "~/server/db/schema";
+import { accountEntity, meeting, meetingFeedback, prospect, user } from "~/server/db/schema";
 import type { Attendee, MeetingAlert, SuggestedAction, TranscriptData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
@@ -157,11 +157,13 @@ export const meetingsRouter = createTRPCRouter({
             email: prospect.email,
             title: prospect.title,
           },
+          feedback: meetingFeedback,
         })
         .from(meeting)
         .leftJoin(user, eq(meeting.bdrId, user.id))
         .leftJoin(accountEntity, eq(meeting.accountId, accountEntity.id))
         .leftJoin(prospect, eq(meeting.prospectId, prospect.id))
+        .leftJoin(meetingFeedback, eq(meeting.id, meetingFeedback.meetingId))
         .where(eq(meeting.id, input.id))
         .limit(1);
 
@@ -172,7 +174,7 @@ export const meetingsRouter = createTRPCRouter({
         });
       }
 
-      const { meeting: m, bdr, account, prospect: prospectData } = meetingRecord;
+      const { meeting: m, bdr, account, prospect: prospectData, feedback } = meetingRecord;
 
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
@@ -189,6 +191,7 @@ export const meetingsRouter = createTRPCRouter({
         bdr,
         account: account ?? undefined,
         prospect: prospectData ?? undefined,
+        feedback: feedback ?? undefined,
         attendees: m.attendees ? JSON.parse(m.attendees) as Array<Attendee> : [],
         aiActionItems: m.aiActionItems ? JSON.parse(m.aiActionItems) as string[] : [],
         alerts: m.alerts ? JSON.parse(m.alerts) as Array<MeetingAlert> : [],

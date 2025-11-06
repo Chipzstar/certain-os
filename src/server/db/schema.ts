@@ -77,6 +77,7 @@ export const team = createTable("team", {
   managerId: text("managerId")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  salesMethodology: text("salesMethodology"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
@@ -378,6 +379,7 @@ export const meetingFeedback = createTable("meeting_feedback", {
   // AI insights
   aiInsights: text("aiInsights"),
   keyQuotes: text("keyQuotes"), // JSON array
+  outstandingQuestions: text("outstandingQuestions"), // JSON array of unanswered questions
   
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),

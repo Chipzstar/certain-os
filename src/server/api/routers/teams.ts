@@ -16,9 +16,8 @@ export const teamsRouter = createTRPCRouter({
   getTeams: managerProcedure.output(z.array(z.object({ id: z.string(), name: z.string() }))).query(async ({ ctx }) => {
     const { managedTeamIds } = ctx;
     const teams = await ctx.db
-      .select({ id: team.id, name: team.name, managerId: team.managerId, managerName: user.name })
+      .select({ id: team.id, name: team.name })
       .from(team)
-      .leftJoin(user, eq(team.managerId, user.id))
       .where(inArray(team.id, managedTeamIds));
     return teams.map((team) => ({ id: team.id, name: team.name }));
   }),
@@ -306,6 +305,66 @@ export const teamsRouter = createTRPCRouter({
           }),
         },
       };
+    }),
+
+  /**
+   * Get team settings including sales methodology
+   */
+  getTeamSettings: managerProcedure
+    .input(z.object({ teamId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
+      
+      // Verify the team is managed by this user
+      if (!managedTeamIds.includes(input.teamId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view settings for teams you manage",
+        });
+      }
+
+      const [teamData] = await ctx.db
+        .select()
+        .from(team)
+        .where(eq(team.id, input.teamId));
+      
+      if (!teamData) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Team not found" });
+      }
+      
+      return teamData;
+    }),
+
+  /**
+   * Update team sales methodology
+   */
+  updateSalesMethodology: managerProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        salesMethodology: z.string().nullable(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
+      
+      // Verify the team is managed by this user
+      if (!managedTeamIds.includes(input.teamId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only update settings for teams you manage",
+        });
+      }
+
+      await ctx.db
+        .update(team)
+        .set({
+          salesMethodology: input.salesMethodology,
+          updatedAt: new Date(),
+        })
+        .where(eq(team.id, input.teamId));
+
+      return { success: true };
     }),
 });
 

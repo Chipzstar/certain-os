@@ -1,6 +1,6 @@
 "use client";
 
-import { RiFileCopyLine, RiLogoutBoxLine, RiNodeTree, RiPlugLine, RiShieldUserLine } from "@remixicon/react";
+import { RiFileCopyLine, RiLogoutBoxLine, RiPlugLine, RiSettings4Line, RiShieldUserLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -128,9 +128,9 @@ export function UserMenu({ isAdmin, collapsed = false }: UserMenuProps) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/settings/mappings" className="cursor-pointer">
-            <RiNodeTree className="mr-2 h-4 w-4" />
-            <span>Touchpoint Mappings</span>
+          <Link href="/settings" className="cursor-pointer">
+            <RiSettings4Line className="mr-2 h-4 w-4" />
+            <span>Settings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">

@@ -22,13 +22,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { type RemixiconComponentType as RemixIcon } from "@remixicon/react";
 
 interface DataTableFilterHeaderProps<TData, TValue>
   extends React.HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>;
   title: string;
   filterOptions?: { label: string; value: string }[];
-  icon?: LucideIcon;
+  icon?: LucideIcon | RemixIcon;
 }
 
 export function DataTableFilterHeader<TData, TValue>({

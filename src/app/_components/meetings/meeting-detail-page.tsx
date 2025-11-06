@@ -30,6 +30,7 @@ import {
   type WorkflowContext,
 } from "../modals/ai-workflow-dialog";
 import { MeetingAIAssistantBar } from "./meeting-ai-assistant-bar";
+import { safeJsonParse } from "~/lib/utils";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 
@@ -43,6 +44,25 @@ interface Attendee {
   email: string;
   name?: string;
   responseStatus: string;
+}
+
+// Helper functions for feedback data
+function parseFeedbackArray(data: string | null | undefined): string[] {
+  if (!data) return [];
+  try {
+    const parsed = safeJsonParse<string[]>(data, []);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return data.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+  }
+}
+
+function getQualificationColor(score: number | null): "default" | "secondary" | "destructive" | "outline" {
+  if (!score) return "outline";
+  if (score >= 80) return "default"; // Green
+  if (score >= 60) return "secondary"; // Blue
+  if (score >= 40) return "outline"; // Yellow
+  return "destructive"; // Red
 }
 
 export function MeetingDetailPage({ meeting, onBack, isValidRecording }: MeetingDetailPageProps) {
@@ -374,7 +394,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                     </div>
 
                     {/* Discussion Highlights */}
-                    {meeting.aiSummary && (
+                    {(meeting.feedback?.aiInsights ?? meeting.aiSummary) && (
                       <div className="space-y-4">
                         <div className="flex items-center gap-2">
                           <RiFlag2Line className="h-5 w-5 text-gray-700" />
@@ -383,13 +403,14 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                           </h2>
                         </div>
                         <ul className="space-y-3 pl-1">
-                          {meeting.aiSummary
-                            .split("\n")
-                            .filter((line) => line.trim()).length > 0 ? (
-                            meeting.aiSummary
-                              .split("\n")
-                              .filter((line) => line.trim())
-                              .map((highlight, idx) => (
+                          {(() => {
+                            const content = meeting.feedback?.aiInsights ?? meeting.aiSummary;
+                            if (!content) return null;
+                            
+                            const lines = content.split("\n").filter((line) => line.trim());
+                            
+                            if (lines.length > 0) {
+                              return lines.map((highlight, idx) => (
                                 <li
                                   key={idx}
                                   className="flex items-start gap-3"
@@ -399,95 +420,105 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                                     {highlight}
                                   </span>
                                 </li>
-                              ))
-                          ) : (
-                            <li className="flex items-start gap-3">
-                              <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gray-900"></span>
-                              <span className="text-sm leading-relaxed text-gray-700">
-                                {meeting.aiSummary}
-                              </span>
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* Key Decisions */}
-                    {actionItems.length > 0 && (
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                          <RiFlag2Line className="h-5 w-5 text-gray-700" />
-                          <h2 className="text-base font-semibold text-gray-900">
-                            Key Decisions
-                          </h2>
-                        </div>
-                        <ul className="space-y-3 pl-1">
-                          {actionItems.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-3">
-                              <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-green-100">
-                                <RiCheckLine className="h-3 w-3 text-green-600" />
-                              </div>
-                              <span className="text-sm leading-relaxed text-gray-700">
-                                {item}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* Outstanding Questions */}
-                    {transcriptData && transcriptData.length > 0 && (
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                          <RiQuestionLine className="h-5 w-5 text-gray-700" />
-                          <h2 className="text-base font-semibold text-gray-900">
-                            Outstanding Questions
-                          </h2>
-                        </div>
-                        <ul className="space-y-3 pl-1">
-                          {(() => {
-                            // Extract questions from transcript (simple heuristic: lines ending with ?)
-                            const questions = transcriptData
-                              .filter((entry) => entry.text.trim().endsWith("?"))
-                              .slice(0, 5)
-                              .map((entry) => entry.text.trim());
-                            
-                            if (questions.length === 0) {
-                              return (
-                                <li className="text-sm text-gray-500 italic">
-                                  No outstanding questions identified
-                                </li>
-                              );
+                              ));
                             }
                             
-                            return questions.map((question, idx) => (
+                            return (
+                              <li className="flex items-start gap-3">
+                                <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gray-900"></span>
+                                <span className="text-sm leading-relaxed text-gray-700">
+                                  {content}
+                                </span>
+                              </li>
+                            );
+                          })()}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Key Decisions & Next Steps */}
+                    {(() => {
+                      const nextSteps = meeting.feedback?.nextSteps 
+                        ? parseFeedbackArray(meeting.feedback.nextSteps)
+                        : actionItems;
+                      
+                      if (nextSteps.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2">
+                            <RiFlag2Line className="h-5 w-5 text-gray-700" />
+                            <h2 className="text-base font-semibold text-gray-900">
+                              Key Decisions & Next Steps
+                            </h2>
+                          </div>
+                          <ul className="space-y-3 pl-1">
+                            {nextSteps.map((item, idx) => (
+                              <li key={idx} className="flex items-start gap-3">
+                                <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-green-100">
+                                  <RiCheckLine className="h-3 w-3 text-green-600" />
+                                </div>
+                                <span className="text-sm leading-relaxed text-gray-700">
+                                  {item}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Outstanding Questions */}
+                    {(() => {
+                      // Prioritize feedback questions, fall back to transcript extraction
+                      const feedbackQuestions = meeting.feedback?.outstandingQuestions 
+                        ? parseFeedbackArray(meeting.feedback.outstandingQuestions)
+                        : [];
+                      
+                      const questions = feedbackQuestions.length > 0
+                        ? feedbackQuestions
+                        : transcriptData
+                            ?.filter((entry) => entry.text.trim().endsWith("?"))
+                            .slice(0, 5)
+                            .map((entry) => entry.text.trim()) ?? [];
+                      
+                      if (questions.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2">
+                            <RiQuestionLine className="h-5 w-5 text-gray-700" />
+                            <h2 className="text-base font-semibold text-gray-900">
+                              Outstanding Questions
+                            </h2>
+                          </div>
+                          <ul className="space-y-3 pl-1">
+                            {questions.map((question, idx) => (
                               <li key={idx} className="flex items-start gap-3">
                                 <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-blue-600"></span>
                                 <span className="text-sm leading-relaxed text-gray-700">
                                   {question}
                                 </span>
                               </li>
-                            ));
-                          })()}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* Risk & Concerns */}
-                    {transcriptData && transcriptData.length > 0 && (
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                          <RiFlag2Line className="h-5 w-5 text-red-600" />
-                          <h2 className="text-base font-semibold text-gray-900">
-                            Risk & Concerns
-                          </h2>
+                            ))}
+                          </ul>
                         </div>
-                        <ul className="space-y-3 pl-1">
-                          {(() => {
-                            // Extract concerns from transcript (simple heuristic: look for concern-related keywords)
+                      );
+                    })()}
+
+                    {/* Pain Points & Concerns */}
+                    {(() => {
+                      // Prioritize feedback pain points, fall back to transcript extraction
+                      const feedbackPainPoints = meeting.feedback?.painPoints
+                        ? parseFeedbackArray(meeting.feedback.painPoints)
+                        : [];
+                      
+                      const concerns = feedbackPainPoints.length > 0
+                        ? feedbackPainPoints
+                        : (() => {
+                            if (!transcriptData) return [];
                             const concernKeywords = ["concern", "risk", "issue", "problem", "worry", "challenge"];
-                            const concerns = transcriptData
+                            return transcriptData
                               .filter((entry) => 
                                 concernKeywords.some((keyword) => 
                                   entry.text.toLowerCase().includes(keyword)
@@ -495,70 +526,87 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                               )
                               .slice(0, 5)
                               .map((entry) => entry.text.trim());
-                            
-                            if (concerns.length === 0) {
-                              return (
-                                <li className="text-sm text-gray-500 italic">
-                                  No risks or concerns identified
-                                </li>
-                              );
-                            }
-                            
-                            return concerns.map((concern, idx) => (
+                          })();
+                      
+                      if (concerns.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2">
+                            <RiFlag2Line className="h-5 w-5 text-red-600" />
+                            <h2 className="text-base font-semibold text-gray-900">
+                              Pain Points & Concerns
+                            </h2>
+                          </div>
+                          <ul className="space-y-3 pl-1">
+                            {concerns.map((concern, idx) => (
                               <li key={idx} className="flex items-start gap-3">
                                 <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-red-600"></span>
                                 <span className="text-sm leading-relaxed text-gray-700">
                                   {concern}
                                 </span>
                               </li>
-                            ));
-                          })()}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* Future Topics */}
-                    {transcriptData && transcriptData.length > 0 && (
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                          <RiLightbulbLine className="h-5 w-5 text-gray-700" />
-                          <h2 className="text-base font-semibold text-gray-900">
-                            Future Topics
-                          </h2>
+                            ))}
+                          </ul>
                         </div>
-                        <ul className="space-y-3 pl-1">
-                          {(() => {
-                            // Extract future topics from transcript (simple heuristic: look for future-related keywords)
-                            const futureKeywords = ["next", "future", "follow-up", "later", "upcoming", "will discuss"];
-                            const topics = transcriptData
-                              .filter((entry) => 
-                                futureKeywords.some((keyword) => 
-                                  entry.text.toLowerCase().includes(keyword)
-                                )
-                              )
-                              .slice(0, 5)
-                              .map((entry) => entry.text.trim());
-                            
-                            if (topics.length === 0) {
-                              return (
-                                <li className="text-sm text-gray-500 italic">
-                                  No future topics identified
-                                </li>
-                              );
-                            }
-                            
-                            return topics.map((topic, idx) => (
+                      );
+                    })()}
+
+                    {/* Future Topics & Timeline */}
+                    {(() => {
+                      // Build future topics from feedback data
+                      const futureItems: string[] = [];
+                      
+                      if (meeting.feedback?.timeline) {
+                        futureItems.push(`Timeline: ${meeting.feedback.timeline}`);
+                      }
+                      
+                      const decisionMakers = meeting.feedback?.decisionMakers
+                        ? parseFeedbackArray(meeting.feedback.decisionMakers)
+                        : [];
+                      
+                      if (decisionMakers.length > 0) {
+                        futureItems.push(`Key stakeholders: ${decisionMakers.join(", ")}`);
+                      }
+                      
+                      // Fall back to transcript extraction if no feedback data
+                      if (futureItems.length === 0 && transcriptData) {
+                        const futureKeywords = ["next", "future", "follow-up", "later", "upcoming", "will discuss"];
+                        const topics = transcriptData
+                          .filter((entry) => 
+                            futureKeywords.some((keyword) => 
+                              entry.text.toLowerCase().includes(keyword)
+                            )
+                          )
+                          .slice(0, 5)
+                          .map((entry) => entry.text.trim());
+                        
+                        futureItems.push(...topics);
+                      }
+                      
+                      if (futureItems.length === 0) return null;
+                      
+                      return (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2">
+                            <RiLightbulbLine className="h-5 w-5 text-gray-700" />
+                            <h2 className="text-base font-semibold text-gray-900">
+                              Future Topics & Timeline
+                            </h2>
+                          </div>
+                          <ul className="space-y-3 pl-1">
+                            {futureItems.map((item, idx) => (
                               <li key={idx} className="flex items-start gap-3">
                                 <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-purple-600"></span>
                                 <span className="text-sm leading-relaxed text-gray-700">
-                                  {topic}
+                                  {item}
                                 </span>
                               </li>
-                            ));
-                          })()}
-                        </ul>
-                      </div>
-                    )}
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </ScrollArea>
                 
@@ -773,6 +821,35 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                 <TabsContent value="about" className="mt-0 p-4">
                   <ScrollArea className="h-[calc(100vh-400px)]">
                     <div className="space-y-4">
+                      {/* Meeting Outcome */}
+                      {meeting.feedback && (
+                        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                          <h3 className="mb-3 text-sm font-semibold text-gray-900">Meeting Outcome</h3>
+                          <div className="space-y-2">
+                            {meeting.feedback.qualificationScore !== null && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Qualification:</span>
+                                <Badge variant={getQualificationColor(meeting.feedback.qualificationScore)}>
+                                  {meeting.feedback.qualificationScore}/100
+                                </Badge>
+                              </div>
+                            )}
+                            {meeting.feedback.budgetRange && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Budget:</span>
+                                <span className="text-sm font-medium">{meeting.feedback.budgetRange}</span>
+                              </div>
+                            )}
+                            {meeting.feedback.timeline && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Timeline:</span>
+                                <span className="text-sm font-medium">{meeting.feedback.timeline}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       {/* General Info */}
                       <div>
                         <h3 className="mb-3 text-sm font-semibold text-gray-900">
