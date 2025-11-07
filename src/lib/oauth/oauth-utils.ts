@@ -370,7 +370,7 @@ export function generateSlackOAuthUrl(config: {
   const params = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
-    scope: config.scopes?.join(",") ?? "chat:write,users:read,users:read.email",
+    scope: config.scopes?.join(",") ?? "chat:write,users:read,users:read.email,channels:read,channels:write,groups:write,im:read,im:write,mpim:write",
     state: config.state,
   });
 

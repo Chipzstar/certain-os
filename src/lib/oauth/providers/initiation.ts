@@ -99,7 +99,7 @@ export function initiateSlackOAuth(
   const authUrl = generateSlackOAuthUrl({
     clientId: env.SLACK_OAUTH_CLIENT_ID,
     redirectUri: params.redirectUri,
-    scopes: ["chat:write", "users:read", "users:read.email"],
+    scopes: ["chat:write", "users:read", "users:read.email", "channels:read", "channels:write", "groups:write", "im:read", "im:write", "mpim:write"],
     state: params.state,
   });
 
