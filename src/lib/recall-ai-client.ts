@@ -90,7 +90,8 @@ export class RecallAIClient {
       };
     } catch (error) {
       logger.error("Failed to create Recall.ai calendar", {
-        error: error instanceof AxiosError ? error.message : String(error),
+        message: error instanceof AxiosError ? error.message : String(error),
+        error: error instanceof AxiosError ? error.response?.data as Record<string, unknown> : null,
         userEmail,
       });
       throw new Error(

@@ -88,9 +88,9 @@ export function UpcomingMeetingsSection({
     return meetings.filter((m) => m.status === "scheduled");
   }, [meetings]);
 
-  // Filter for completed discovery meetings
+  // Filter for meetings that are not scheduled
   const completedMeetings = useMemo(() => {
-    return meetings.filter((m) => m.status === "completed");
+    return meetings.filter((m) => m.status !== "scheduled");
   }, [meetings]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
