@@ -698,16 +698,19 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                     // Check if this is Slack or Salesloft that needs user linking
                     const isSlack = integration.id === "slack";
                     const isSalesloft = integration.id === "salesloft";
+                    const isBDR = !integrationsData?.isManager;
                     const needsSlackLinking =
                       isSlack &&
                       integrationsData?.hasSlackAccess &&
-                      !integrationsData?.hasSlackUserId;
+                      !integrationsData?.hasSlackUserId &&
+                      isBDR; // Only show on card for BDRs
                     const needsSalesloftLinking =
                       isSalesloft &&
                       integrationsData?.hasSalesloftAccess &&
-                      !integrationsData?.hasSalesloftUserId;
+                      !integrationsData?.hasSalesloftUserId &&
+                      isBDR; // Only show on card for BDRs
 
-                    // Show linking interface for BDRs
+                    // Show linking interface on card for BDRs only (mandatory)
                     if (needsSlackLinking) {
                       return (
                         <div className="space-y-2">
@@ -935,16 +938,20 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                   integrationsData?.hasSalesloftAccess)) && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
                   <h4 className="mb-2 text-sm font-semibold text-gray-900">
-                    Account Linking
+                    Account Linking {integrationsData?.isManager && "(Optional)"}
                   </h4>
                   <p className="mb-3 text-xs text-gray-600">
                     {selectedIntegration.id === "slack"
                       ? integrationsData?.hasSlackUserId
                         ? "Update your linked Slack account by entering your email"
-                        : "Link your Slack account to enable notifications and features"
+                        : integrationsData?.isManager
+                          ? "Optionally link your Slack account to receive personal notifications"
+                          : "Link your Slack account to enable notifications and features"
                       : integrationsData?.hasSalesloftUserId
                         ? "Update your linked Salesloft account by entering your email"
-                        : "Link your Salesloft account to sync your activities"}
+                        : integrationsData?.isManager
+                          ? "Optionally link your Salesloft account to track your personal activities"
+                          : "Link your Salesloft account to sync your activities"}
                   </p>
                   <div className="space-y-2">
                     <Input
