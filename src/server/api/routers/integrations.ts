@@ -387,7 +387,8 @@ export const integrationsRouter = createTRPCRouter({
           and(
             eq(integrationCredential.userId, userId),
             eq(integrationCredential.provider, input.provider),
-            eq(integrationCredential.scope, "user")
+            eq(integrationCredential.scope, "user"),
+            eq(integrationCredential.status, "active")
           )
         )
         .limit(1);
