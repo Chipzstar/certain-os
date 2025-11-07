@@ -99,14 +99,18 @@ export function initiateSlackOAuth(
   const authUrl = generateSlackOAuthUrl({
     clientId: env.SLACK_OAUTH_CLIENT_ID,
     redirectUri: params.redirectUri,
+    // Bot scopes - permissions for the bot token
     scopes: [
-      "chat:write", 
-      "users:read", 
-      "users:read.email", 
-      "channels:write", 
-      "groups:write", 
-      "im:write", 
-      "mpim:write",
+      "chat:write",       // Send messages as bot
+      "users:read",       // View users in workspace
+      "users:read.email", // View email addresses of users
+      "groups:write",     // Manage private channels
+      "im:write",         // Start direct messages
+      "mpim:write",       // Start group direct messages
+    ],
+    // User scopes - permissions for the user token
+    userScopes: [
+      "channels:write",   // Create and manage channels as the user
     ],
     state: params.state,
   });

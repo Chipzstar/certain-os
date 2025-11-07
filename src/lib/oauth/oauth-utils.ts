@@ -53,7 +53,7 @@ export function generateOAuthState(userId: string, provider: string, redirectTo?
     redirectTo,
     codeVerifier,
   };
-
+  logger.info("OAuth state", { state });
   // Encode state as base64url JSON
   return Buffer.from(JSON.stringify(state)).toString("base64url");
 }
@@ -341,9 +341,9 @@ export function generateSalesforceOAuthUrl(config: {
 
 interface SlackTokenResponse {
   ok: boolean;
-  access_token: string;
+  access_token: string; // Bot token
   token_type: string;
-  scope: string;
+  scope: string; // Bot scopes
   bot_user_id: string;
   app_id: string;
   team: {
@@ -352,6 +352,9 @@ interface SlackTokenResponse {
   };
   authed_user?: {
     id: string;
+    scope?: string; // User scopes
+    access_token?: string; // User token (when user scopes are requested)
+    token_type?: string;
   };
 }
 
@@ -365,14 +368,24 @@ export function generateSlackOAuthUrl(config: {
   clientId: string;
   redirectUri: string;
   state: string;
-  scopes?: string[];
+  scopes?: string[]; // Bot scopes
+  userScopes?: string[]; // User scopes
 }): string {
+  const defaultBotScopes = "chat:write,users:read,users:read.email,groups:write,im:write,mpim:write";
+  const defaultUserScopes = "channels:write";
+  
   const params = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
-    scope: config.scopes?.join(",") ?? "chat:write,users:read,users:read.email,channels:write,groups:write,im:write,mpim:write",
+    scope: config.scopes?.join(",") ?? defaultBotScopes,
     state: config.state,
   });
+
+  // Add user_scope if provided
+  const userScope = config.userScopes?.join(",") ?? defaultUserScopes;
+  if (userScope) {
+    params.set("user_scope", userScope);
+  }
 
   return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
 }

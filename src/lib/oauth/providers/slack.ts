@@ -83,8 +83,14 @@ export async function handleSlackCallback(
     // Encrypt bot token before storing
     const encryptedAccessToken = encryptToken(tokenResponse.access_token);
 
+    // Encrypt user token if provided (for user scopes like channels:write)
+    const encryptedUserToken = tokenResponse.authed_user?.access_token
+      ? encryptToken(tokenResponse.authed_user.access_token)
+      : null;
+
     // Parse granted scopes
-    const grantedScopes = tokenResponse.scope.split(",");
+    const grantedBotScopes = tokenResponse.scope.split(",");
+    const grantedUserScopes = tokenResponse.authed_user?.scope?.split(",") ?? [];
 
     // Store company-level credential
     await db.insert(integrationCredential).values({
@@ -94,16 +100,19 @@ export async function handleSlackCallback(
       companyId: teamId, // Use teamId as companyId for now
       provider: "slack",
       scope: "company",
-      encryptedAccessToken,
+      encryptedAccessToken, // Bot token
       encryptedRefreshToken: null, // Slack bot tokens don't expire
       tokenExpiresAt: null, // Bot tokens are long-lived
-      scopes: JSON.stringify(grantedScopes),
+      scopes: JSON.stringify(grantedBotScopes),
       status: "active",
       metadata: JSON.stringify({
         workspace_id: tokenResponse.team.id,
         workspace_name: tokenResponse.team.name,
         bot_user_id: tokenResponse.bot_user_id,
         app_id: tokenResponse.app_id,
+        authed_user_id: tokenResponse.authed_user?.id,
+        user_scopes: grantedUserScopes,
+        encrypted_user_token: encryptedUserToken, // User token (if user scopes were granted)
         setup_by: userId,
         setup_at: new Date().toISOString(),
       }),
