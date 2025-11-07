@@ -31,6 +31,7 @@ import {
 } from "../modals/ai-workflow-dialog";
 import { MeetingAIAssistantBar } from "./meeting-ai-assistant-bar";
 import { safeJsonParse } from "~/lib/utils";
+import { parseActionItems, type ActionItem } from "~/lib/utils/meeting-utils";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 
@@ -159,10 +160,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
   };
 
   // Parse AI action items
-  const actionItems: string[] =
-    meeting.aiActionItems && meeting.aiActionItems.length > 0
-      ? meeting.aiActionItems
-      : [];
+  const actionItems: ActionItem[] = parseActionItems(meeting.aiActionItems);
 
   // Parse attendees
   const attendees: Attendee[] = meeting.attendees ?? [];
@@ -183,14 +181,14 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
       { metric: "Sentiment:", value: meeting.sentiment ?? "Unknown" },
       { metric: "Action Items:", value: `${actionItems.length}` },
     ],
-    executionSteps: actionItems.slice(0, 4),
+    executionSteps: actionItems.slice(0, 4).map(item => item.task),
     workflowSummary: `Execute coaching workflow based on meeting insights from ${meeting.title}.`,
   };
 
   // Determine meeting topics based on meeting type and content
   const topics = [
     { label: "General Meeting", icon: "📝" as const },
-    ...(actionItems.some((item) => item.toLowerCase().includes("follow"))
+    ...(actionItems.some((item) => item.task.toLowerCase().includes("follow"))
       ? [{ label: "Follow-up Email", icon: "✍️" as const }]
       : []),
   ];
@@ -440,7 +438,7 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
                     {(() => {
                       const nextSteps = meeting.feedback?.nextSteps 
                         ? parseFeedbackArray(meeting.feedback.nextSteps)
-                        : actionItems;
+                        : actionItems.map(item => item.task);
                       
                       if (nextSteps.length === 0) return null;
                       

@@ -16,6 +16,7 @@ import {
   type WorkflowContext,
 } from "../modals/ai-workflow-dialog";
 import { MeetingDetailDrawer } from "./meeting-detail-drawer";
+import { parseActionItems } from "~/lib/utils/meeting-utils";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
@@ -130,13 +131,17 @@ export function UpcomingMeetingsSection({
             value: String(selectedMeeting.suggestedActions.length),
           },
         ],
-        executionSteps: selectedMeeting.aiActionItems
-          .slice(0, 3)
-          .concat(
-            selectedMeeting.aiActionItems.length > 3
-              ? ["Monitor meeting attendance and follow-up"]
-              : ["Ensure meeting preparation is complete"],
-          ),
+        executionSteps: (() => {
+          const actionItems = parseActionItems(selectedMeeting.aiActionItems);
+          const tasks = actionItems.map(item => item.task);
+          return tasks
+            .slice(0, 3)
+            .concat(
+              tasks.length > 3
+                ? ["Monitor meeting attendance and follow-up"]
+                : ["Ensure meeting preparation is complete"],
+            );
+        })(),
         workflowSummary:
           selectedMeeting.status === "cancelled"
             ? "Execute re-engagement and rescheduling workflow to recover this meeting opportunity."
@@ -266,13 +271,16 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
       .join(", "),
     attendees: dbMeeting.attendees,
     location: dbMeeting.location ?? dbMeeting.meetingLink ?? "Virtual Meeting",
-    aiRecommendations: dbMeeting.aiActionItems.length > 0
-      ? dbMeeting.aiActionItems
-      : [
-          "Send confirmation reminder 2 hours before meeting",
-          "Prepare meeting agenda and materials",
-          "Review prospect's background and company information",
-        ],
+    aiRecommendations: (() => {
+      const actionItems = parseActionItems(dbMeeting.aiActionItems);
+      return actionItems.length > 0
+        ? actionItems.map(item => item.task)
+        : [
+            "Send confirmation reminder 2 hours before meeting",
+            "Prepare meeting agenda and materials",
+            "Review prospect's background and company information",
+          ];
+    })(),
     booked: dbMeeting.booked,
     alerts: dbMeeting.alerts,
     probability: dbMeeting.probability,
@@ -283,7 +291,7 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
     recordingDuration: dbMeeting.recordingDuration,
     transcriptData: dbMeeting.transcriptData,
     aiSummary: dbMeeting.aiSummary,
-    aiActionItems: dbMeeting.aiActionItems.length > 0 ? JSON.stringify(dbMeeting.aiActionItems) : null,
+    aiActionItems: dbMeeting.aiActionItems, // Already a JSON string from the router
     sentiment: dbMeeting.sentiment,
   };
 }

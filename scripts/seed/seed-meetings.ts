@@ -107,9 +107,24 @@ export async function seedMeetings(
         : null,
       aiActionItems: isPastMeeting
         ? JSON.stringify([
-          `Follow up on pricing discussion`,
-          `Send product documentation`,
-          `Schedule demo with technical team`,
+          {
+            task: "Follow up on pricing discussion",
+            owner: "BDR",
+            priority: "high",
+            due_date: "next week"
+          },
+          {
+            task: "Send product documentation",
+            owner: "BDR",
+            priority: "medium",
+            due_date: null
+          },
+          {
+            task: "Schedule demo with technical team",
+            owner: "BDR",
+            priority: "high",
+            due_date: null
+          },
         ])
         : null,
       sentiment: isPastMeeting ? randomElement(sentiments) : null,

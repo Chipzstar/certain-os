@@ -3,6 +3,16 @@
  */
 
 /**
+ * Action item from meeting
+ */
+export interface ActionItem {
+  task: string;
+  owner: string;
+  priority: "high" | "medium" | "low";
+  due_date?: string | null;
+}
+
+/**
  * Format duration in seconds to human-readable string
  * @param seconds Duration in seconds
  * @returns Formatted string like "1h 23m" or "45m"
@@ -94,21 +104,11 @@ export function getSentimentVariant(
  * @param actionItemsJson JSON string of action items
  * @returns Array of action items or empty array
  */
-export function parseActionItems(actionItemsJson: string | null): Array<{
-  task: string;
-  owner: string;
-  priority: string;
-  due_date?: string;
-}> {
+export function parseActionItems(actionItemsJson: string | null): ActionItem[] {
   if (!actionItemsJson) return [];
 
   try {
-    const items = JSON.parse(actionItemsJson) as Array<{
-      task: string;
-      owner: string;
-      priority: string;
-      due_date?: string;
-    }>;
+    const items = JSON.parse(actionItemsJson) as ActionItem[];
     return Array.isArray(items) ? items : [];
   } catch {
     return [];
