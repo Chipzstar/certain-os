@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { IntegrationData } from "~/app/_components/integrations/types";
 import { logger } from "~/lib/logger";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
-import { hasSlackAccess } from "~/lib/oauth/providers/slack";
+import { hasSlackAccess, hasSlackUserIdLinked } from "~/lib/oauth/providers/slack";
+import { hasSalesloftAccess, hasSalesloftUserIdLinked } from "~/lib/oauth/providers/salesloft";
 import { getRecallAIClient } from "~/lib/recall-ai-client";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { decryptToken } from "~/server/crypto";
@@ -147,6 +148,11 @@ export const integrationsRouter = createTRPCRouter({
     // Check for company-level Salesforce access
     const hasSalesforce = await hasSalesforceAccess(teamId);
     const hasSlack = await hasSlackAccess(teamId);
+    const hasSalesloft = await hasSalesloftAccess(teamId);
+    
+    // Check if user has linked their Slack and Salesloft user IDs
+    const hasSlackUserId = await hasSlackUserIdLinked(userId);
+    const hasSalesloftUserId = await hasSalesloftUserIdLinked(userId);
 
     // Combine personal and company integrations
     const allIntegrations = new Map<string, IntegrationData[number]>();
@@ -195,12 +201,29 @@ export const integrationsRouter = createTRPCRouter({
       });
     }
 
+    // Add Salesloft if available through company access
+    if (hasSalesloft && !allIntegrations.has("salesloft")) {
+      allIntegrations.set("salesloft", {
+        provider: "salesloft",
+        scope: "company",
+        status: "active",
+        type: "company",
+        connected: true,
+        tokenExpiresAt: null,
+        lastSyncedAt: null,
+      });
+    }
+
     const integrations = Array.from(allIntegrations.values())
 
     return {
       integrations,
       isManager,
       hasSalesforceAccess: hasSalesforce,
+      hasSlackAccess: hasSlack,
+      hasSalesloftAccess: hasSalesloft,
+      hasSlackUserId,
+      hasSalesloftUserId,
     };
   }),
 
