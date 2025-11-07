@@ -107,6 +107,7 @@ export function initiateSlackOAuth(
       "groups:write",     // Manage private channels
       "im:write",         // Start direct messages
       "mpim:write",       // Start group direct messages
+      "team:read",        // View team information
     ],
     // User scopes - permissions for the user token
     userScopes: [
