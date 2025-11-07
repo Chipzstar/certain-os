@@ -134,6 +134,7 @@ export const meetingsRouter = createTRPCRouter({
   getMeetingById: managerProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
+      const { isAdmin } = ctx;
       const [meetingRecord] = await ctx.db
         .select({
           meeting: meeting,
@@ -178,7 +179,7 @@ export const meetingsRouter = createTRPCRouter({
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
-      if (!managedBdrIds.includes(m.bdrId)) {
+      if (!isAdmin && !managedBdrIds.includes(m.bdrId)) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "You can only view meetings for BDRs in your team",
