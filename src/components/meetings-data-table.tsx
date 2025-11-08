@@ -122,16 +122,20 @@ export function MeetingsDataTable({
         const account = row.original.account;
         const imageUrl = account?.imageUrl;
         const domain = account?.domain;
+        const accountName = account?.name ?? "Unknown";
         // Fallback to favicon service if no imageUrl is provided
         const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+        const isUnknown = accountName === "Unknown";
         
         return (
           <div className="flex items-center gap-2 ml-2">
-            {faviconUrl && (
+            {isUnknown ? (
+              <RiBuilding2Line className="h-5 w-5 shrink-0 text-gray-400" />
+            ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={faviconUrl}
-                alt={account?.name ?? "Account"}
+                alt={accountName}
                 className="h-5 w-5 shrink-0 rounded"
                 onError={(e) => {
                   // Hide image on error
@@ -139,9 +143,8 @@ export function MeetingsDataTable({
                 }}
               />
             )}
-            <span className={cn("text-gray-900", { 
-              "indent-7": !account?.name })}>
-              {account?.name ?? "Unknown"}
+            <span className="text-gray-900">
+              {accountName}
             </span>
           </div>
         );

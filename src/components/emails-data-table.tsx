@@ -150,6 +150,7 @@ export function EmailsDataTable({
             typeof account?.imageUrl === "string" ? account.imageUrl : undefined;
           const domain: string | undefined =
             typeof account?.domain === "string" ? account.domain : undefined;
+          const accountName = account?.name ?? "Unknown";
           // Fallback to favicon service if no imageUrl is provided
           const faviconUrl: string | null =
             imageUrl && imageUrl.length > 0
@@ -157,14 +158,17 @@ export function EmailsDataTable({
               : domain
                 ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32`
                 : null;
+          const isUnknown = accountName === "Unknown";
           
           return (
             <div className="flex items-center gap-2 ml-2">
-              {faviconUrl && (
+              {isUnknown ? (
+                <RiBuilding2Line className="h-5 w-5 shrink-0 text-gray-400" />
+              ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={faviconUrl}
-                  alt={account?.name ?? "Account"}
+                  alt={accountName}
                   className="h-5 w-5 shrink-0 rounded"
                   onError={(e) => {
                     // Hide image on error
@@ -173,9 +177,8 @@ export function EmailsDataTable({
                 />
               )}
               <div className="flex flex-col w-full">
-                <span className={cn("text-gray-900", { 
-                  "indent-7": !account?.name })}>
-                  {account?.name ?? "Unknown"}
+                <span className="text-gray-900">
+                  {accountName}
                 </span>
                 {account?.domain && (
                   <span className="text-xs text-gray-500">{account.domain}</span>
