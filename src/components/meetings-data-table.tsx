@@ -22,6 +22,7 @@ import {
   Activity,
   TrendingUp,
   AlertCircle,
+  FileText,
 } from "lucide-react";
 import { RiBuilding2Line } from "@remixicon/react";
 
@@ -149,6 +150,32 @@ export function MeetingsDataTable({
         const account = row.original.account;
         return account?.name === value;
       },
+    },
+    {
+      accessorKey: "title",
+      header: ({ column }) => (
+        <DataTableFilterHeader
+          column={column}
+          title="Meeting Name"
+          icon={FileText}
+        />
+      ),
+      cell: ({ row }) => {
+        const title = row.original.title;
+        return (
+          <div className="max-w-[200px]">
+            <span
+              className="text-gray-900 truncate block"
+              title={title ?? undefined}
+            >
+              {title ?? "Untitled Meeting"}
+            </span>
+          </div>
+        );
+      },
+      size: 200,
+      minSize: 150,
+      maxSize: 250,
     },
     {
       accessorKey: "prospect",
@@ -417,7 +444,10 @@ export function MeetingsDataTable({
                   onClick={() => onRowClick?.(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      className={cell.column.id === "title" ? "max-w-[200px]" : undefined}
+                    >
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext(),
