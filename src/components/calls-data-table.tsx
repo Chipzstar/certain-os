@@ -178,12 +178,12 @@ export function CallsDataTable({
             typeof account?.domain === "string" ? account.domain : undefined;
           const accountName = account?.name ?? "Unknown";
           // Fallback to favicon service if no imageUrl is provided
-          const faviconUrl: string | null =
+          const faviconUrl =
             imageUrl && imageUrl.length > 0
               ? imageUrl
               : domain
                 ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32`
-                : null;
+                : undefined;
           const isUnknown = accountName === "Unknown";
           
           return (

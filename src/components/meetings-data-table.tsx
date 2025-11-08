@@ -124,7 +124,7 @@ export function MeetingsDataTable({
         const domain = account?.domain;
         const accountName = account?.name ?? "Unknown";
         // Fallback to favicon service if no imageUrl is provided
-        const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : null);
+        const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : undefined);
         const isUnknown = accountName === "Unknown";
         
         return (
