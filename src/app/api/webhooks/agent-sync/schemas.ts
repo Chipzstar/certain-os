@@ -24,7 +24,7 @@ export const WebhookEventSchema = z.enum([
 export const WebhookPayloadSchema = z.object({
   event: WebhookEventSchema,
   data: z.object({
-    bdr_id: z.string().optional(),
+    bdr_id: z.string().optional().nullable(),
     team_id: z.string().optional(),
     company_id: z.string().uuid().optional(),
     agent_run_id: z.string().uuid().optional(),

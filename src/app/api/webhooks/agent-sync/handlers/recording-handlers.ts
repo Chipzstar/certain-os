@@ -39,6 +39,7 @@ export async function handleRecordingProcessed(data: WebhookPayload["data"]) {
   logger.info("Handling recording processed event", {
     meetingId: data.meeting_id,
     botId: data.bot_id,
+    bdrId: data.bdr_id,
   });
 
   if (!data.meeting_id) {
