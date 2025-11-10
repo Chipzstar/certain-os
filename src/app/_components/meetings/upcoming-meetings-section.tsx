@@ -221,7 +221,7 @@ export function UpcomingMeetingsSection({
             <TabsContent value="past" className="mt-0">
               <MeetingsDataTable
                 ref={pastTableRef}
-                data={completedMeetings}
+                data={completedMeetings.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())}
                 isLoading={isLoading}
                 onRowClick={handlePastMeetingClick}
               />

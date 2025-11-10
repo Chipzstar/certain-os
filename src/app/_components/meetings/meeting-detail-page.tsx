@@ -16,7 +16,7 @@ import {
 } from "@remixicon/react";
 import Video from "next-video";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ScrollArea } from "~/components/ui/scroll-area";
@@ -38,7 +38,7 @@ type DatabaseMeeting = RouterOutputs["meetings"]["getMeetingById"];
 interface MeetingDetailPageProps {
   meeting: DatabaseMeeting;
   onBack?: () => void;
-  isValidRecording: boolean;
+  initialRecordingValid: boolean;
 }
 
 interface Attendee {
@@ -66,7 +66,7 @@ function getQualificationColor(score: number | null): "default" | "secondary" | 
   return "destructive"; // Red
 }
 
-export function MeetingDetailPage({ meeting, onBack, isValidRecording }: MeetingDetailPageProps) {
+export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: MeetingDetailPageProps) {
   const router = useRouter();
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assistant");
@@ -75,6 +75,26 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
   
   // Get utils for invalidating queries
   const utils = api.useUtils();
+
+  // Query to validate recording URL on client side (can be refetched)
+  const {
+    data: recordingValidation,
+    refetch: refetchRecordingValidation,
+  } = api.meetings.validateRecordingUrl.useQuery(
+    { recordingUrl: meeting.recordingUrl ?? "" },
+    {
+      enabled: !!meeting.recordingUrl,
+      initialData: meeting.recordingUrl ? {
+        valid: initialRecordingValid,
+        contentType: undefined,
+        statusCode: initialRecordingValid ? 200 : 403,
+      } : undefined,
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // Consider data stale after 5 minutes
+    }
+  );
+
+  const isValidRecording = useMemo(() => Boolean(recordingValidation?.valid), [recordingValidation]);
 
   // Fetch transcript data via tRPC (server-side, no CORS issues)
   // Only fetch when transcript tab is active
@@ -107,6 +127,8 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
     onSuccess: async () => {
       // Invalidate meeting query to refetch with new URL
       await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
+      // Refetch recording validation with new URL
+      await refetchRecordingValidation();
       // Clear recording error
       setRecordingError(null);
     },
@@ -143,21 +165,6 @@ export function MeetingDetailPage({ meeting, onBack, isValidRecording }: Meeting
       });
     }
   }, [meeting.id, transcriptError, refreshTranscriptUrl]);
-
-  // Handle recording player errors (including expired URLs)
-  const handleRecordingError = (error: unknown) => {
-    console.error("Recording playback error:", error);
-    
-    // Check if error is due to expired URL
-    // This is a common error when the recording URL expires
-    if (meeting.recordingUrl && !refreshRecordingUrlPending) {
-      console.log("Recording URL may have expired, attempting to refresh...");
-      
-      void refreshRecordingUrl({
-        meetingId: meeting.id,
-      });
-    }
-  };
 
   // Parse AI action items
   const actionItems: ActionItem[] = parseActionItems(meeting.aiActionItems);

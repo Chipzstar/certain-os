@@ -544,6 +544,36 @@ export const meetingsRouter = createTRPCRouter({
       }
     }),
   /**
+   * Validate a recording URL by checking if it's accessible and returns video content
+   */
+  validateRecordingUrl: managerProcedure
+    .input(z.object({ recordingUrl: z.string().url() }))
+    .query(async ({ input }) => {
+      const { recordingUrl } = input;
+
+      try {
+        const response = await fetch(recordingUrl, { 
+          method: "HEAD",
+          signal: AbortSignal.timeout(5000), // 5 second timeout
+        });
+
+        const contentType = response.headers.get("Content-Type");
+        const isValid = response.ok && contentType?.startsWith("video/");
+
+        return {
+          valid: isValid,
+          contentType: contentType ?? undefined,
+          statusCode: response.status,
+        };
+      } catch (error) {
+        logger.error(`Failed to validate recording URL: ${error instanceof Error ? error.message : String(error)}`);
+        return {
+          valid: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
+      }
+    }),
+  /**
    * Refresh expired recording URL by fetching a new one from Python backend
    */
   refreshRecordingUrl: managerProcedure
