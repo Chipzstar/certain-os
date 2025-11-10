@@ -17,7 +17,6 @@ import { formatDistanceToNow } from "date-fns";
 import {
   User,
   Users,
-  Calendar,
   Clock,
   Activity,
   TrendingUp,
@@ -36,9 +35,10 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
+import { DataTableQueryBuilder, type QueryBuilderFilter } from "~/components/data-table/data-table-query-builder";
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import type { RouterOutputs } from "~/trpc/react";
-import { cn } from "~/lib/utils";
+import { evaluateQueryFilter } from "~/lib/filter-utils";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
 
@@ -107,15 +107,17 @@ export function MeetingsDataTable({
       .map((name) => ({ label: name, value: name }));
   }, [data]);
 
-  const columns: ColumnDef<DatabaseMeeting>[] = [
+  const columns: ColumnDef<DatabaseMeeting>[] = React.useMemo(() => [
     {
       accessorKey: "account",
+      accessorFn: (row) => row.account?.name ?? "Unknown",
       header: ({ column }) => (
-        <DataTableFilterHeader
+        <DataTableQueryBuilder
           column={column}
           title="Account"
           filterOptions={accountOptions}
           icon={RiBuilding2Line}
+          tableKey="meetings"
         />
       ),
       cell: ({ row }) => {
@@ -149,10 +151,20 @@ export function MeetingsDataTable({
           </div>
         );
       },
-      filterFn: (row, id, value: string) => {
+      filterFn: (row, id, value: string | QueryBuilderFilter) => {
         const account = row.original.account;
-        return account?.name === value;
+        const accountName = account?.name ?? "Unknown";
+        
+        // Handle complex query filter
+        if (typeof value === "object" && "conditions" in value) {
+          return evaluateQueryFilter(accountName, value);
+        }
+        
+        // Fallback to simple filter
+        return accountName === value;
       },
+      sortingFn: "alphanumeric",
+      enableSorting: true,
     },
     {
       accessorKey: "title",
@@ -182,12 +194,14 @@ export function MeetingsDataTable({
     },
     {
       accessorKey: "prospect",
+      accessorFn: (row) => row.prospect?.name ?? "Unknown",
       header: ({ column }) => (
-        <DataTableFilterHeader
+        <DataTableQueryBuilder
           column={column}
           title="Prospect"
           filterOptions={prospectOptions}
           icon={User}
+          tableKey="meetings"
         />
       ),
       cell: ({ row }) => {
@@ -205,19 +219,31 @@ export function MeetingsDataTable({
           </div>
         );
       },
-      filterFn: (row, id, value: string) => {
+      filterFn: (row, id, value: string | QueryBuilderFilter) => {
         const prospect = row.original.prospect;
-        return prospect?.name === value;
+        const prospectName = prospect?.name ?? "Unknown";
+        
+        // Handle complex query filter
+        if (typeof value === "object" && "conditions" in value) {
+          return evaluateQueryFilter(prospectName, value);
+        }
+        
+        // Fallback to simple filter
+        return prospectName === value;
       },
+      sortingFn: "alphanumeric",
+      enableSorting: true,
     },
     {
       accessorKey: "bdr",
+      accessorFn: (row) => row.bdr?.name ?? "Unknown Rep",
       header: ({ column }) => (
-        <DataTableFilterHeader
+        <DataTableQueryBuilder
           column={column}
           title="Rep"
           filterOptions={repOptions}
           icon={Users}
+          tableKey="meetings"
         />
       ),
       cell: ({ row }) => {
@@ -236,36 +262,20 @@ export function MeetingsDataTable({
           </div>
         );
       },
-      filterFn: (row, id, value: string) => {
+      filterFn: (row, id, value: string | QueryBuilderFilter) => {
         const bdr = row.original.bdr;
-        return bdr?.name === value;
+        const repName = bdr?.name ?? "Unknown Rep";
+        
+        // Handle complex query filter
+        if (typeof value === "object" && "conditions" in value) {
+          return evaluateQueryFilter(repName, value);
+        }
+        
+        // Fallback to simple filter
+        return repName === value;
       },
-    },
-    {
-      accessorKey: "meetingType",
-      header: ({ column }) => (
-        <DataTableFilterHeader
-          column={column}
-          title="Meeting Type"
-          filterOptions={[
-            { label: "Discovery", value: "discovery" },
-            { label: "Demo", value: "demo" },
-            { label: "Follow-up", value: "follow-up" },
-            { label: "Check-in", value: "check-in" },
-          ]}
-          icon={Calendar}
-        />
-      ),
-      cell: ({ row }) => {
-        const type = row.original.meetingType;
-        return (
-          <span className="text-gray-700">
-            {type
-              ? `${type.charAt(0).toUpperCase() + type.slice(1)} Call`
-              : "Meeting"}
-          </span>
-        );
-      },
+      sortingFn: "alphanumeric",
+      enableSorting: true,
     },
     {
       accessorKey: "startTime",
@@ -377,7 +387,7 @@ export function MeetingsDataTable({
         return <span className="text-xs text-gray-400">No alerts</span>;
       },
     },
-  ];
+  ], [accountOptions, prospectOptions, repOptions]);
 
   const table = useReactTable({
     data,
