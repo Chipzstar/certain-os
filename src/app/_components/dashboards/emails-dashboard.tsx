@@ -3,7 +3,7 @@
 import { RiDownloadLine, RiRefreshLine } from "@remixicon/react";
 import { FileText, MoreVertical } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
 import {
@@ -87,10 +87,6 @@ export function EmailsDashboard({
 
   // tRPC utils for invalidating queries
   const utils = api.useUtils();
-
-  useEffect(() => {
-    console.log("emailStats", JSON.stringify(emailStats, null, 2));
-  }, [emailStats]);
 
   // Handler for syncing all team members
   async function handleSyncAllEmails() {

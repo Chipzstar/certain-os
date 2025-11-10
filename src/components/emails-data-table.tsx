@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useMemo, useState } from "react";
 import {
   type ColumnDef,
@@ -33,10 +34,17 @@ import {
 } from "~/components/ui/table";
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
+import { DataTableQueryBuilder, type QueryBuilderFilter } from "~/components/data-table/data-table-query-builder";
 import { type RouterOutputs } from "~/trpc/react";
-import { cn, labelize } from "~/lib/utils";
+import { labelize } from "~/lib/utils";
+import { evaluateQueryFilter } from "~/lib/filter-utils";
+import { clearTableFilters } from "~/lib/filter-store";
 
 type DatabaseEmailConversation = RouterOutputs["emails"]["getConversations"][number];
+
+export interface EmailsDataTableHandle {
+  clearAllFilters: () => void;
+}
 
 interface EmailsDataTableProps {
   data: DatabaseEmailConversation[];
@@ -78,11 +86,10 @@ function getIntentVariant(
   }
 }
 
-export function EmailsDataTable({
-  data,
-  isLoading = false,
-  onRowClick,
-}: EmailsDataTableProps) {
+export const EmailsDataTable = React.forwardRef<
+  EmailsDataTableHandle,
+  EmailsDataTableProps
+>(function EmailsDataTable({ data, isLoading = false, onRowClick }, ref) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
@@ -129,16 +136,28 @@ export function EmailsDataTable({
     { label: "Unclear", value: "unclear" },
   ], []);
 
+  // Expose clearAllFilters method to parent via ref
+  React.useImperativeHandle(ref, () => ({
+    clearAllFilters: () => {
+      // Clear local table filters
+      setColumnFilters([]);
+      // Clear persistent store filters
+      clearTableFilters("emails");
+    },
+  }));
+
   const columns: ColumnDef<DatabaseEmailConversation>[] = useMemo(
     () => [
       {
         accessorKey: "account",
+        accessorFn: (row) => row.account?.name ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader
+          <DataTableQueryBuilder
             column={column}
             title="Account"
             filterOptions={accountOptions}
             icon={RiBuilding2Line}
+            tableKey="emails"
           />
         ),
         cell: ({ row }) => {
@@ -187,19 +206,30 @@ export function EmailsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const accountName = row.original.account?.name ?? "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(accountName, value);
+          }
+          
+          // Fallback to simple filter
           return accountName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "prospect",
+        accessorFn: (row) => row.prospect?.name ?? row.participants?.[0]?.name ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader
+          <DataTableQueryBuilder
             column={column}
             title="Prospect"
             filterOptions={prospectOptions}
             icon={User}
+            tableKey="emails"
           />
         ),
         cell: ({ row }) => {
@@ -216,15 +246,31 @@ export function EmailsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const prospectName = row.original.prospect?.name ?? row.original.participants?.[0]?.name ?? "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(prospectName, value);
+          }
+          
+          // Fallback to simple filter
           return prospectName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "bdr",
+        accessorFn: (row) => row.bdr?.name ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader column={column} title="Rep" filterOptions={repOptions} icon={Users} />
+          <DataTableQueryBuilder
+            column={column}
+            title="Rep"
+            filterOptions={repOptions}
+            icon={Users}
+            tableKey="emails"
+          />
         ),
         cell: ({ row }) => {
           const bdr = row.original.bdr;
@@ -242,10 +288,19 @@ export function EmailsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const repName = row.original.bdr?.name ?? "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(repName, value);
+          }
+          
+          // Fallback to simple filter
           return repName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "subject",
@@ -403,5 +458,5 @@ export function EmailsDataTable({
       <DataTablePagination table={table} />
     </div>
   );
-}
+});
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import * as React from "react";
+import { RiBuilding2Line } from "@remixicon/react";
 import {
   type ColumnDef,
   type ColumnFiltersState,
@@ -14,14 +15,17 @@ import {
 } from "@tanstack/react-table";
 import { formatDistanceToNow } from "date-fns";
 import {
+  CheckCircle,
+  Clock,
+  Smile,
+  Target,
   User,
   Users,
-  Clock,
-  Target,
-  Smile,
-  CheckCircle,
 } from "lucide-react";
-import { RiBuilding2Line } from "@remixicon/react";
+import { useMemo, useState } from "react";
+import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
+import { DataTablePagination } from "~/components/data-table/data-table-pagination";
+import { DataTableQueryBuilder, type QueryBuilderFilter } from "~/components/data-table/data-table-query-builder";
 import { Badge } from "~/components/ui/badge";
 import {
   Table,
@@ -31,12 +35,16 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { DataTablePagination } from "~/components/data-table/data-table-pagination";
-import { DataTableFilterHeader } from "~/components/data-table/data-table-filter-header";
-import { cn, labelize } from "~/lib/utils";
+import { clearTableFilters } from "~/lib/filter-store";
+import { evaluateQueryFilter } from "~/lib/filter-utils";
+import { labelize } from "~/lib/utils";
 import { type RouterOutputs } from "~/trpc/react";
 
 type DatabaseCall = RouterOutputs["calls"]["getCalls"][number];
+
+export interface CallsDataTableHandle {
+  clearAllFilters: () => void;
+}
 
 interface CallsDataTableProps {
   data: DatabaseCall[];
@@ -84,11 +92,10 @@ function getCallIntent(call: DatabaseCall): string {
   return "no-contact";
 }
 
-export function CallsDataTable({
-  data,
-  isLoading = false,
-  onRowClick,
-}: CallsDataTableProps) {
+export const CallsDataTable = React.forwardRef<
+  CallsDataTableHandle,
+  CallsDataTableProps
+>(function CallsDataTable({ data, isLoading = false, onRowClick }, ref) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
@@ -155,16 +162,28 @@ export function CallsDataTable({
     [],
   );
 
+  // Expose clearAllFilters method to parent via ref
+  React.useImperativeHandle(ref, () => ({
+    clearAllFilters: () => {
+      // Clear local table filters
+      setColumnFilters([]);
+      // Clear persistent store filters
+      clearTableFilters("calls");
+    },
+  }));
+
   const columns: ColumnDef<DatabaseCall>[] = useMemo(
     () => [
       {
         accessorKey: "account",
+        accessorFn: (row) => row.account?.name ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader
+          <DataTableQueryBuilder
             column={column}
             title="Account"
             filterOptions={accountOptions}
             icon={RiBuilding2Line}
+            tableKey="calls"
           />
         ),
         cell: ({ row }) => {
@@ -213,19 +232,30 @@ export function CallsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const accountName = row.original.account?.name ?? "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(accountName, value);
+          }
+          
+          // Fallback to simple filter
           return accountName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "prospect",
+        accessorFn: (row) => row.prospect?.name ?? row.contactName ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader
+          <DataTableQueryBuilder
             column={column}
             title="Prospect"
             filterOptions={prospectOptions}
             icon={User}
+            tableKey="calls"
           />
         ),
         cell: ({ row }) => {
@@ -241,22 +271,33 @@ export function CallsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const prospectName =
             row.original.prospect?.name ??
             row.original.contactName ??
             "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(prospectName, value);
+          }
+          
+          // Fallback to simple filter
           return prospectName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "bdr",
+        accessorFn: (row) => row.bdr?.name ?? "Unknown",
         header: ({ column }) => (
-          <DataTableFilterHeader
+          <DataTableQueryBuilder
             column={column}
             title="Rep"
             filterOptions={repOptions}
             icon={Users}
+            tableKey="calls"
           />
         ),
         cell: ({ row }) => {
@@ -280,10 +321,19 @@ export function CallsDataTable({
             </div>
           );
         },
-        filterFn: (row, id, value) => {
+        filterFn: (row, id, value: string | QueryBuilderFilter) => {
           const repName = row.original.bdr?.name ?? "Unknown";
+          
+          // Handle complex query filter
+          if (typeof value === "object" && "conditions" in value) {
+            return evaluateQueryFilter(repName, value);
+          }
+          
+          // Fallback to simple filter
           return repName === value;
         },
+        sortingFn: "alphanumeric",
+        enableSorting: true,
       },
       {
         accessorKey: "startTime",
@@ -478,4 +528,4 @@ export function CallsDataTable({
       <DataTablePagination table={table} />
     </div>
   );
-}
+});
