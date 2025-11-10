@@ -97,7 +97,9 @@ export function UpcomingMeetingsSection({
 
   // Filter for meetings that are not scheduled
   const completedMeetings = useMemo(() => {
-    return meetings.filter((m) => m.status !== "scheduled");
+    return meetings
+      .filter((m) => m.status !== "scheduled")
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   }, [meetings]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -215,15 +217,17 @@ export function UpcomingMeetingsSection({
                 data={upcomingMeetings}
                 isLoading={isLoading}
                 onRowClick={handleMeetingClick}
+                type="upcoming"
               />
             </TabsContent>
             
             <TabsContent value="past" className="mt-0">
               <MeetingsDataTable
                 ref={pastTableRef}
-                data={completedMeetings.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())}
+                data={completedMeetings.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())}
                 isLoading={isLoading}
                 onRowClick={handlePastMeetingClick}
+                type="past"
               />
             </TabsContent>
           </Tabs>

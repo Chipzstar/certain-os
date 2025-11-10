@@ -51,6 +51,7 @@ interface MeetingsDataTableProps {
   data: DatabaseMeeting[];
   isLoading?: boolean;
   onRowClick?: (meeting: DatabaseMeeting) => void;
+  type: "upcoming" | "past";
 }
 
 const statusConfig = {
@@ -63,9 +64,9 @@ const statusConfig = {
 export const MeetingsDataTable = React.forwardRef<
   MeetingsDataTableHandle,
   MeetingsDataTableProps
->(function MeetingsDataTable({ data, isLoading = false, onRowClick }, ref) {
+>(function MeetingsDataTable({ data, isLoading = false, onRowClick, type }, ref) {
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: "startTime", desc: false }, // Sort by start time ascending (upcoming first)
+    { id: "startTime", desc: type === "upcoming" ? false : true }, // Sort by start time ascending (upcoming first)
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
