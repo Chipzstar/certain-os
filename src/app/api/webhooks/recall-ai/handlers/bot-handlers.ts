@@ -44,6 +44,7 @@ export async function handleBotEvent(event: string, data: BotData) {
   // Track recording start time
   if (event === "bot.in_call_recording" && !meetingRecord.recordingStartedAt) {
     updateData.recordingStartedAt = new Date();
+    updateData.status = "in-progress";
   }
 
   // Track recording completion

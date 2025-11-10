@@ -56,6 +56,7 @@ interface MeetingsDataTableProps {
 
 const statusConfig = {
   scheduled: { label: "Scheduled", variant: "warning" as const },
+  "in-progress": { label: "In Progress", variant: "in-progress" as const },
   completed: { label: "Completed", variant: "success" as const },
   cancelled: { label: "Cancelled", variant: "error" as const },
   "no-show": { label: "No Show", variant: "error" as const },
@@ -321,6 +322,7 @@ export const MeetingsDataTable = React.forwardRef<
           title="Status"
           filterOptions={[
             { label: "Scheduled", value: "scheduled" },
+            { label: "In Progress", value: "in-progress" },
             { label: "Completed", value: "completed" },
             { label: "Cancelled", value: "cancelled" },
             { label: "No Show", value: "no-show" },

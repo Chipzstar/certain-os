@@ -38,7 +38,7 @@ interface Meeting {
   account: string | undefined;
   accountId?: string | null; // For touchpoints section
   time: string;
-  status: "accepted" | "pending" | "declined";
+  status: "accepted" | "pending" | "declined" | "in-progress";
   meetingType: string;
   showProbability: string;
   participants: string;
@@ -90,15 +90,15 @@ export function UpcomingMeetingsSection({
   const upcomingTableRef = useRef<MeetingsDataTableHandle>(null);
   const pastTableRef = useRef<MeetingsDataTableHandle>(null);
 
-  // Filter for scheduled meetings only
+  // Filter for scheduled and in-progress meetings
   const upcomingMeetings = useMemo(() => {
-    return meetings.filter((m) => m.status === "scheduled");
+    return meetings.filter((m) => m.status === "scheduled" || m.status === "in-progress");
   }, [meetings]);
 
-  // Filter for meetings that are not scheduled
+  // Filter for meetings that are not scheduled or in-progress
   const completedMeetings = useMemo(() => {
     return meetings
-      .filter((m) => m.status !== "scheduled")
+      .filter((m) => m.status !== "scheduled" && m.status !== "in-progress")
       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   }, [meetings]);
 
@@ -259,12 +259,14 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
     timeDisplay = format(meetingTime, "EEE, MMM d, h:mm a");
   }
 
-  let uiStatus: "accepted" | "pending" | "declined";
+  let uiStatus: "accepted" | "pending" | "declined" | "in-progress";
   if (dbMeeting.status === "scheduled") {
     const acceptedAttendees = dbMeeting.attendees.filter(
       (a) => a.responseStatus === "accepted",
     );
     uiStatus = acceptedAttendees.length > 0 ? "accepted" : "pending";
+  } else if (dbMeeting.status === "in-progress") {
+    uiStatus = "in-progress";
   } else if (dbMeeting.status === "cancelled") {
     uiStatus = "declined";
   } else {

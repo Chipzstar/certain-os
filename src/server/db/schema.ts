@@ -296,7 +296,7 @@ export const meeting = createTable("meeting", {
   meetingLink: text("meetingLink"),
   location: text("location"),
   
-  status: text("status", { enum: ["scheduled", "completed", "cancelled", "no-show"] }).notNull().default("scheduled"),
+  status: text("status", { enum: ["scheduled", "in-progress", "completed", "cancelled", "no-show"] }).notNull().default("scheduled"),
   
   // AI-generated fields
   aiSummary: text("aiSummary"),

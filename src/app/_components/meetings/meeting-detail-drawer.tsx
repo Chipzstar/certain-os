@@ -69,7 +69,7 @@ interface Meeting {
   account: string | undefined;
   accountId?: string | null; // For touchpoints section
   time: string;
-  status: "accepted" | "pending" | "declined";
+  status: "accepted" | "pending" | "declined" | "in-progress";
   meetingType: string;
   showProbability: string;
   participants: string;
@@ -113,6 +113,7 @@ const statusConfig = {
   accepted: { label: "Accepted", variant: "success" as const },
   pending: { label: "Pending", variant: "warning" as const },
   declined: { label: "Declined", variant: "error" as const },
+  "in-progress": { label: "In Progress", variant: "in-progress" as const },
 };
 
 function getProbabilityExplanation(meeting: Meeting): string {
