@@ -39,8 +39,13 @@ import { DataTableQueryBuilder, type QueryBuilderFilter } from "~/components/dat
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import type { RouterOutputs } from "~/trpc/react";
 import { evaluateQueryFilter } from "~/lib/filter-utils";
+import { clearTableFilters } from "~/lib/filter-store";
 
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
+
+export interface MeetingsDataTableHandle {
+  clearAllFilters: () => void;
+}
 
 interface MeetingsDataTableProps {
   data: DatabaseMeeting[];
@@ -55,11 +60,10 @@ const statusConfig = {
   "no-show": { label: "No Show", variant: "error" as const },
 };
 
-export function MeetingsDataTable({
-  data,
-  isLoading = false,
-  onRowClick,
-}: MeetingsDataTableProps) {
+export const MeetingsDataTable = React.forwardRef<
+  MeetingsDataTableHandle,
+  MeetingsDataTableProps
+>(function MeetingsDataTable({ data, isLoading = false, onRowClick }, ref) {
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "startTime", desc: false }, // Sort by start time ascending (upcoming first)
   ]);
@@ -106,6 +110,16 @@ export function MeetingsDataTable({
       .sort()
       .map((name) => ({ label: name, value: name }));
   }, [data]);
+
+  // Expose clearAllFilters method to parent via ref
+  React.useImperativeHandle(ref, () => ({
+    clearAllFilters: () => {
+      // Clear local table filters
+      setColumnFilters([]);
+      // Clear persistent store filters
+      clearTableFilters("meetings");
+    },
+  }));
 
   const columns: ColumnDef<DatabaseMeeting>[] = React.useMemo(() => [
     {
@@ -485,6 +499,6 @@ export function MeetingsDataTable({
       <DataTablePagination table={table} />
     </div>
   );
-}
+});
 
 

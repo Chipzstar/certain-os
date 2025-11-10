@@ -5,11 +5,13 @@ import {
   isToday as isTodayFn,
   isTomorrow as isTomorrowFn,
 } from "date-fns";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { FilterX } from "lucide-react";
 import { CustomCard } from "~/components/CustomCard";
-import { MeetingsDataTable } from "~/components/meetings-data-table";
+import { MeetingsDataTable, type MeetingsDataTableHandle } from "~/components/meetings-data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Button } from "~/components/ui/button";
 import type { RouterOutputs } from "~/trpc/react";
 import {
   AIWorkflowDialog,
@@ -84,6 +86,10 @@ export function UpcomingMeetingsSection({
   const defaultTab = searchParams.get('tab') === 'past' ? 'past' : 'upcoming';
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
+  // Refs for table instances
+  const upcomingTableRef = useRef<MeetingsDataTableHandle>(null);
+  const pastTableRef = useRef<MeetingsDataTableHandle>(null);
+
   // Filter for scheduled meetings only
   const upcomingMeetings = useMemo(() => {
     return meetings.filter((m) => m.status === "scheduled");
@@ -97,6 +103,14 @@ export function UpcomingMeetingsSection({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<DatabaseMeeting | null>(null);
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
+
+  function handleClearFilters() {
+    if (activeTab === "upcoming") {
+      upcomingTableRef.current?.clearAllFilters();
+    } else {
+      pastTableRef.current?.clearAllFilters();
+    }
+  }
 
   function handleMeetingClick(meeting: DatabaseMeeting) {
     setSelectedMeeting(meeting);
@@ -169,23 +183,35 @@ export function UpcomingMeetingsSection({
       <section className="mb-8">
         <CustomCard className="rounded-none border-l-0 border-r-0 border-t-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="mb-6 bg-transparent p-0 h-auto border-b border-gray-200 rounded-none w-full justify-start">
-              <TabsTrigger 
-                value="upcoming"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2"
+            <TabsList className="mb-6 bg-transparent p-0 h-auto border-b border-gray-200 rounded-none w-full justify-between">
+              <div className="flex">
+                <TabsTrigger 
+                  value="upcoming"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2"
+                >
+                  Upcoming
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="past"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2"
+                >
+                  Past
+                </TabsTrigger>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearFilters}
+                className="h-8 gap-2 text-gray-600 hover:text-gray-900"
               >
-                Upcoming
-              </TabsTrigger>
-              <TabsTrigger 
-                value="past"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2"
-              >
-                Past
-              </TabsTrigger>
+                <FilterX className="h-4 w-4" />
+                Clear all filters
+              </Button>
             </TabsList>
             
             <TabsContent value="upcoming" className="mt-0">
               <MeetingsDataTable
+                ref={upcomingTableRef}
                 data={upcomingMeetings}
                 isLoading={isLoading}
                 onRowClick={handleMeetingClick}
@@ -194,6 +220,7 @@ export function UpcomingMeetingsSection({
             
             <TabsContent value="past" className="mt-0">
               <MeetingsDataTable
+                ref={pastTableRef}
                 data={completedMeetings}
                 isLoading={isLoading}
                 onRowClick={handlePastMeetingClick}
