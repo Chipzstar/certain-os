@@ -1,10 +1,12 @@
+import 'server-only';
+
 import axios, { AxiosError } from "axios";
 import { env } from "~/env";
 
 const { PYTHON_BACKEND_URL, PYTHON_BACKEND_API_KEY } = env;
 
 // Create a custom axios instance for the Python backend
-export const pythonClient = axios.create({
+const pythonClient = axios.create({
     baseURL: PYTHON_BACKEND_URL,
     headers: {
         "Content-Type": "application/json",
@@ -38,6 +40,54 @@ export async function triggerBDRSync(
         } else {
             console.error('Failed to trigger sync:', error);
             throw new Error(`Failed to trigger sync: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+}
+
+export interface CalendarSyncPayload {
+    calendarId: string;
+    lastUpdatedTs: string | number | null | undefined;
+}
+
+export async function forwardCalendarSync(payload: CalendarSyncPayload) {
+    try {
+        await pythonClient.post("/api/calendar/process-sync", {
+            calendar_id: payload.calendarId,
+            last_updated_ts: payload.lastUpdatedTs ?? null,
+        });
+    } catch (error: unknown) {
+        if (error instanceof AxiosError) {
+            console.error("Failed to forward calendar sync:", {
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                url: error.config?.url,
+            });
+            const message = (error.response?.data as { message?: string })?.message;
+            throw new Error(message ?? "Failed to forward calendar sync");
+        } else {
+            console.error("Failed to forward calendar sync:", error);
+            throw new Error(`Failed to forward calendar sync: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+}
+
+export async function forwardCalendarDeletion(calendarId: string) {
+    try {
+        await pythonClient.post("/api/calendar/handle-deletion", {
+            calendar_id: calendarId,
+        });
+    } catch (error: unknown) {
+        if (error instanceof AxiosError) {
+            console.error("Failed to forward calendar deletion:", {
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                url: error.config?.url,
+            });
+            const message = (error.response?.data as { message?: string })?.message;
+            throw new Error(message ?? "Failed to forward calendar deletion");
+        } else {
+            console.error("Failed to forward calendar deletion:", error);
+            throw new Error(`Failed to forward calendar deletion: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 }

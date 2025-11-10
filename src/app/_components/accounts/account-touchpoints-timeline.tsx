@@ -40,8 +40,8 @@ function getTouchpointColor(type: string): string {
   }
 }
 
-function formatDateTime(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
+function formatDateTime(date: Date, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -124,7 +124,7 @@ export function AccountTouchpointsTimeline({
                   <RiUserLine className="h-3 w-3" />
                   <span>BDR: {touchpoint.bdr.name ?? "Unknown"}</span>
                 </div>
-                {touchpoint.prospect.name && (
+                {touchpoint.prospect?.name && (
                   <div className="flex items-center gap-1">
                     <RiUserLine className="h-3 w-3" />
                     <span>Contact: {touchpoint.prospect.name}</span>

@@ -6,8 +6,9 @@
  * - calendar.deleted: Forward to Python backend for cleanup
  */
 
+import { env } from "~/env";
 import { logger } from "~/lib/logger";
-import { pythonClient } from "~/lib/python-client";
+import { forwardCalendarDeletion, forwardCalendarSync } from "~/lib/python-client";
 import type { CalendarData, CalendarEvent } from "../schemas";
 
 /**
@@ -35,16 +36,16 @@ export async function handleCalendarEvent(
     if (event === "calendar.sync_events") {
       // Forward to Python backend for bot scheduling
       logger.info("Forwarding calendar sync to Python backend", {
-        backendUrl: pythonClient.defaults.baseURL,
+        backendUrl: env.PYTHON_BACKEND_URL,
         calendarId,
         lastUpdatedTs,
       });
 
       // Call Python backend asynchronously (fire and forget)
       // Python backend will process sync in background
-      void pythonClient.post("/api/calendar/process-sync", {
-        calendar_id: calendarId,
-        last_updated_ts: lastUpdatedTs,
+      void forwardCalendarSync({
+        calendarId,
+        lastUpdatedTs,
       }).catch((error: unknown) => {
         logger.error("Failed to forward calendar sync to Python backend", {
           error: error instanceof Error ? error.message : String(error),
@@ -61,9 +62,7 @@ export async function handleCalendarEvent(
         calendarId,
       });
 
-      await pythonClient.post("/api/calendar/handle-deletion", {
-        calendar_id: calendarId,
-      });
+      await forwardCalendarDeletion(calendarId);
 
       logger.info("Calendar deletion processed", {
         calendarId,

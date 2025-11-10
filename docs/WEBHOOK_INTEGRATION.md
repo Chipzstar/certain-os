@@ -299,7 +299,8 @@ python scripts/test_webhook.py
 1. **Signature Verification:** All webhook requests MUST include a valid signature
 2. **Timing-Safe Comparison:** Signature verification uses `timingSafeEqual` to prevent timing attacks
 3. **Secret Management:** Store `WEBHOOK_SECRET` securely in environment variables or secret managers
-4. **Secret Rotation:** Use the same secret in both Next.js and Python backend
+4. **Secret Synchronization:** Use the same secret in both Next.js and Python backend
+5. **Secret Rotation:** When rotating secrets, update both services simultaneously and consider supporting multiple valid secrets during the transition period
 5. **HTTPS Only:** In production, only accept webhooks over HTTPS
 6. **Input Validation:** All webhook payloads are validated using Zod schemas
 

@@ -5,6 +5,7 @@ import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { logger } from "~/lib/logger";
+import { safeJsonParse } from "~/lib/utils";
 
 /**
  * Teams tRPC Router
@@ -227,9 +228,7 @@ export const teamsRouter = createTRPCRouter({
           duration: totalCallDuration,
           recent: recentCalls.map(c => {
             const insight = callInsights.find(i => i.callId === c.id);
-            const recommendations = insight?.recommendations
-              ? (JSON.parse(insight.recommendations) as string[])
-              : [];
+            const recommendations = safeJsonParse<string[]>(insight?.recommendations, []);
 
             return {
               id: c.id,

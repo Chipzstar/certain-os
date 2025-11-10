@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { MeetingDetailPage } from "~/app/_components/meetings/meeting-detail-page";
 import { api, HydrateClient } from "~/trpc/server";
 import { auth } from "~/lib/auth";
+import { revalidatePath } from "next/cache";
 
 interface MeetingDetailRouteProps {
   params: Promise<{ id: string }>;
@@ -13,7 +14,7 @@ export const metadata = {
   description: "View detailed meeting insights and analytics",
 };
 
-// pages/api/validate-video.js
+// Helper function to validate video URL
 async function validateVideo(url: string): Promise<{ valid: boolean; contentType?: string | null; error?: string }> {
   try {
     const resp = await fetch(url, { method: 'HEAD' }); // or method: 'GET'
@@ -59,6 +60,8 @@ export default async function MeetingDetailRoute({
       }
     });
   }
+
+  // void revalidatePath(`/meetings/${id}`);
 
   return (
     <HydrateClient>

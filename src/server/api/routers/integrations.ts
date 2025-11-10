@@ -47,7 +47,7 @@ async function refreshAndRevalidateToken(
       provider: integration.provider,
       userId,
     });
-    
+
     return {
       isValid: false,
       error: "Token refresh failed",
@@ -61,26 +61,25 @@ async function refreshAndRevalidateToken(
   });
 
   // Fetch the updated credential to get the new token
-  const updatedCredentials = await db
+  const [updatedCredential] = await db
     .select()
     .from(integrationCredential)
     .where(eq(integrationCredential.id, integration.id))
     .limit(1);
 
-  if (updatedCredentials.length === 0) {
+  if (!updatedCredential) {
     logger.error("Failed to fetch updated credential after refresh", {
       provider: integration.provider,
       userId,
     });
-    
+
     return {
       isValid: false,
       error: "Failed to fetch updated credential",
-      refreshed: true,
+      refreshed: true, // We still consider it refreshed because the token was refreshed
     };
   }
 
-  const updatedCredential = updatedCredentials[0]!;
   const accessToken = decryptToken(updatedCredential.encryptedAccessToken);
 
   // Re-validate with the refreshed token
@@ -108,7 +107,7 @@ async function refreshAndRevalidateToken(
 export const integrationsRouter = createTRPCRouter({
   // Get all integrations status for the current user
   getIntegrations: protectedProcedure.query(async ({ ctx }) => {
-    const {user: {id: userId }, isManager, teamId} = ctx;
+    const { user: { id: userId }, isManager, teamId } = ctx;
 
     // Get connected integrations for this user (personal)
     const connectedIntegrations = await db
@@ -149,7 +148,7 @@ export const integrationsRouter = createTRPCRouter({
     const hasSalesforce = await hasSalesforceAccess(teamId);
     const hasSlack = await hasSlackAccess(teamId);
     const hasSalesloft = await hasSalesloftAccess(teamId);
-    
+
     // Check if user has linked their Slack and Salesloft user IDs
     const hasSlackUserId = await hasSlackUserIdLinked(userId);
     const hasSalesloftUserId = await hasSalesloftUserIdLinked(userId);
@@ -233,7 +232,7 @@ export const integrationsRouter = createTRPCRouter({
       provider: IntegrationIdSchema
     }))
     .query(async ({ ctx, input }) => {
-      const {user: {id: userId }, teamId} = ctx;
+      const { user: { id: userId }, teamId } = ctx;
 
       // Check personal integration first
       const [personalCredential] = await db
@@ -307,7 +306,7 @@ export const integrationsRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const { user: { id: userId }, teamId, isManager } = ctx;
-      
+
       // First check if this is a personal or company integration
       const [personalIntegration] = await db
         .select()
@@ -378,7 +377,7 @@ export const integrationsRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const { user: { id: userId }, teamId, isManager } = ctx;
-      
+
       // First check if this is a personal integration
       const [personalIntegration] = await db
         .select()
@@ -449,7 +448,7 @@ export const integrationsRouter = createTRPCRouter({
       provider: IntegrationIdSchema
     }))
     .query(async ({ ctx, input }) => {
-      const {user: {id: userId }, isManager, teamId} = ctx;
+      const { user: { id: userId }, isManager, teamId } = ctx;
 
       // Check current connection status
       const status = await db
@@ -518,7 +517,7 @@ export const integrationsRouter = createTRPCRouter({
 
   // Get integration statistics
   getIntegrationStats: protectedProcedure.query(async ({ ctx }) => {
-    const {user: {id: userId }, teamId} = ctx;
+    const { user: { id: userId }, teamId } = ctx;
 
     // Count personal integrations
     const personalCount = await db
@@ -565,7 +564,7 @@ export const integrationsRouter = createTRPCRouter({
   validateIntegrations: protectedProcedure
     .mutation(async ({ ctx }) => {
       const { user: { id: userId }, teamId } = ctx;
-      
+
       logger.info("Validating integrations", { userId, teamId });
 
       // Get all active integrations for this user (personal and company)
@@ -690,7 +689,7 @@ export const integrationsRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const { user: { id: userId }, teamId } = ctx;
-      
+
       // Find the integration credential
       const credentials = await db
         .select()
@@ -793,7 +792,7 @@ export const integrationsRouter = createTRPCRouter({
     }))
     .mutation(async ({ ctx, input }) => {
       const { user: { id: userId, email: userEmail } } = ctx;
-      
+
       logger.info("Connecting calendar for recording", { userId, provider: input.provider });
 
       try {
@@ -827,13 +826,12 @@ export const integrationsRouter = createTRPCRouter({
           };
         }
 
-        if(!calendarCredential.encryptedRefreshToken) {
+        if (!calendarCredential.encryptedRefreshToken) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: "Please connect your calendar first before enabling recording",
+            message: "Calendar connection is missing refresh token. Please reconnect your calendar.",
           });
         }
-
         // Decrypt OAuth access token
         const refreshToken = decryptToken(calendarCredential.encryptedRefreshToken);
 
@@ -915,7 +913,7 @@ export const integrationsRouter = createTRPCRouter({
   disconnectCalendarRecording: protectedProcedure
     .mutation(async ({ ctx }) => {
       const { user: { id: userId } } = ctx;
-      
+
       logger.info("Disconnecting calendar recording", { userId });
 
       try {
@@ -977,7 +975,7 @@ export const integrationsRouter = createTRPCRouter({
   getCalendarRecordingStatus: protectedProcedure
     .query(async ({ ctx }) => {
       const { user: { id: userId, email: userEmail } } = ctx;
-      
+
       try {
         // Query database for calendar credential
         const [calendarCredential] = await db

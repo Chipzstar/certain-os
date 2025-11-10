@@ -136,6 +136,25 @@ export function EmailsDashboard({
     }
   }
 
+  function handleExport() {
+    console.log("Exporting emails...");
+    // TODO: Implement export functionality
+    // For now, we'll simulate a CSV export
+    const csvData = conversationsData?.map(conversation => [
+      conversation.subject,
+      conversation.participants?.map(participant => participant.email).join(",") ?? "",
+      conversation.lastMessageAt.toISOString(),
+    ]) ?? [] as string[][];
+    const csvContent = csvData.map(row => row.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `emails-export-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <main className="relative min-h-screen w-full py-8 pr-4">
       <div className="mb-4 flex items-center justify-between pl-4">
@@ -166,7 +185,7 @@ export function EmailsDashboard({
                   View Reports
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExport} disabled>
                 <RiDownloadLine className="mr-2 h-4 w-4" />
                 Export
               </DropdownMenuItem>

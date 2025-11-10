@@ -81,9 +81,14 @@ export async function seedCalls(
     const callId = generateUUID();
     
     // Assign account and prospect (70% of calls have both)
+    // Assign account and prospect (70% of calls have both)
     const hasAccountProspect = Math.random() > 0.3;
-    const accountId = hasAccountProspect && accountIds.length > 0 ? randomElement(accountIds) : null;
-    const prospectId = hasAccountProspect && prospectIds.length > 0 ? randomElement(prospectIds) : null;
+    let accountId: string | null = null;
+    let prospectId: string | null = null;
+    if (hasAccountProspect) {
+      accountId = randomElement(accountIds);
+      prospectId = randomElement(prospectIds);
+    }
 
     callIds.push(callId);
 

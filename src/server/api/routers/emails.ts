@@ -181,8 +181,8 @@ export const emailsRouter = createTRPCRouter({
         ...conversation,
         account: accountData ?? undefined,
         prospect: prospectData ?? undefined,
-        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
+        participants: safeJsonParse<EmailParticipant[]>(conversation.participants, [], "participants"),
+        labels: safeJsonParse<string[]>(conversation.labels, [], "labels"),
         messages: messages.map((m) => ({
           ...m,
           to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],

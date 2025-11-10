@@ -11,6 +11,7 @@ import { processRecallTranscript, type RecallTranscriptSegment, groupConsecutive
 import { logger } from "~/lib/logger";
 import { env } from "~/env";
 import { safeJsonParse } from "~/lib/utils";
+import { calculateShowRateFromMeetings } from "../helpers/meeting-helpers";
 
 /**
  * Meetings tRPC Router
@@ -270,45 +271,14 @@ export const meetingsRouter = createTRPCRouter({
         // Calculate statistics
         const completed = meetingsWithBdr.filter((m) => m.meeting.status === "completed").length;
         const noShows = meetingsWithBdr.filter((m) => m.meeting.status === "no-show").length;
-        
+
         // Calculate show rate based on attendee responseStatus
         // Only count meetings where at least one prospect attendee (not the BDR/organizer) has "accepted"
-        let completedWithAcceptedAttendees = 0;
-        let noShowsWithAcceptedAttendees = 0;
+        // Use the helper function to calculate show rate and related counts
+        // This relies on meeting-helpers' calculateShowRateFromMeetings
 
-        for (const { meeting: m, bdrEmail, organizer } of meetingsWithBdr) {
-          // Parse attendees
-          const attendees = safeJsonParse<Array<Attendee>>(m.attendees, []);
-          if (attendees.length === 0) continue;
-
-          // Parse organizer to get organizer email
-          const organizerData = organizer ? safeJsonParse<{ email?: string }>(organizer, {}) : null;
-          const organizerEmail = organizerData?.email?.toLowerCase() ?? bdrEmail?.toLowerCase();
-
-          // Check if any attendee (excluding BDR/organizer) has accepted
-          const hasAcceptedAttendee = attendees.some((attendee) => {
-            const attendeeEmail = attendee.email?.toLowerCase();
-            // Skip if this attendee is the BDR or organizer
-            if (attendeeEmail === organizerEmail || attendeeEmail === bdrEmail?.toLowerCase()) {
-              return false;
-            }
-            // Check if attendee has accepted
-            return attendee.responseStatus?.toLowerCase() === "accepted";
-          });
-
-          if (hasAcceptedAttendee) {
-            if (m.status === "completed") {
-              completedWithAcceptedAttendees++;
-            } else if (m.status === "no-show") {
-              noShowsWithAcceptedAttendees++;
-            }
-          }
-        }
-
-        // Show rate = completed / (completed + no-shows) for meetings with accepted attendees
-        const showRate = completedWithAcceptedAttendees + noShowsWithAcceptedAttendees > 0
-          ? (completedWithAcceptedAttendees / (completedWithAcceptedAttendees + noShowsWithAcceptedAttendees)) * 100
-          : 0;
+        const { showRate } =
+          calculateShowRateFromMeetings(meetingsWithBdr);
 
         const stats = {
           totalMeetings: meetingsWithBdr.length,
@@ -442,6 +412,7 @@ export const meetingsRouter = createTRPCRouter({
   getTranscriptData: managerProcedure
     .input(z.object({ meetingId: z.string() }))
     .query(async ({ ctx, input }) => {
+      const { isAdmin } = ctx;
       const { meetingId } = input;
 
       const [meetingRecord] = await ctx.db
@@ -457,20 +428,29 @@ export const meetingsRouter = createTRPCRouter({
         });
       }
 
+      // Verify BDR is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+      if (!isAdmin && !managedBdrIds.includes(meetingRecord.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view transcript data for meetings in your team",
+        });
+      }
+
       // Fetch transcript data from recall.ai (server-side to avoid CORS)
       const response = await fetch(meetingRecord.transcriptUrl);
-      
+
       // Check if URL has expired
       if (!response.ok) {
         const errorData = await response.json().catch(() => null) as { code?: string; detail?: string } | null;
-        
+
         if (errorData?.code === "permission_denied" && errorData?.detail?.includes("Expired token")) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "TRANSCRIPT_URL_EXPIRED",
           });
         }
-        
+
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to fetch transcript data",

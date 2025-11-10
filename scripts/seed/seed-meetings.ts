@@ -156,7 +156,7 @@ export async function seedMeetings(
       hasRecording,
       recordingStartedAt: hasRecording ? new Date(startTime.getTime() + 2 * 60 * 1000) : null, // 2 minutes after start
       recordingCompletedAt: hasRecording ? new Date(endTime.getTime() + 5 * 60 * 1000) : null, // 5 minutes after end
-      recordingDuration: hasRecording ? 3600 : null, // 1 hour
+      recordingDuration: hasRecording ? Math.floor((endTime.getTime() - startTime.getTime()) / 1000) + (3 * 60) : null, // Duration + buffer time
       recordingError: null,
       createdAt: new Date(),
       updatedAt: new Date(),

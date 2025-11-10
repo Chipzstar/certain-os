@@ -91,6 +91,8 @@ export async function seedAccounts(
   }
 
   // Create 15 accounts
+  // Create 15 accounts
+  const accountsToInsert: typeof schema.accountEntity.$inferInsert[] = [];
   for (let i = 0; i < 15; i++) {
     const accountId = generateUUID();
     const companyName = COMPANY_NAMES[i] ?? `Company ${i + 1}`;
@@ -101,7 +103,7 @@ export async function seedAccounts(
 
     accountIds.push(accountId);
 
-    await db.insert(schema.accountEntity).values({
+    accountsToInsert.push({
       id: accountId,
       teamId,
       name: companyName,
@@ -129,6 +131,10 @@ export async function seedAccounts(
       createdAt: randomDate(thirtyDaysAgo, now),
       updatedAt: now,
     });
+  }
+
+  if (accountsToInsert.length > 0) {
+    await db.insert(schema.accountEntity).values(accountsToInsert);
   }
 
   console.log(`✅ Created ${accountIds.length} account entities`);
@@ -182,9 +188,18 @@ export async function seedProspects(
     await db.delete(schema.prospect).where(eq(schema.prospect.teamId, teamId));
   }
 
+  const accounts = await db
+   .select({ id: schema.accountEntity.id, domain: schema.accountEntity.domain })
+   .from(schema.accountEntity)
+   .where(eq(schema.accountEntity.teamId, teamId));
+ 
+ const accountDomainMap = new Map(accounts.map(a => [a.id, a.domain ?? "company.com"]));
+
   const firstNames = ["John", "Jane", "Michael", "Sarah", "David", "Emily", "Robert", "Lisa", "James", "Jennifer", "William", "Mary", "Richard", "Patricia", "Thomas", "Linda", "Charles", "Barbara", "Christopher", "Susan", "Daniel", "Jessica", "Matthew", "Karen", "Anthony", "Nancy", "Mark", "Betty", "Donald", "Helen"];
   const lastNames = ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Perez", "Thompson", "White", "Harris", "Sanchez", "Clark", "Ramirez", "Lewis", "Robinson"];
   const titles = ["CEO", "CTO", "VP of Engineering", "VP of Sales", "Director of Operations", "Head of Product", "Engineering Manager", "Sales Manager", "Product Manager", "Operations Manager"];
+
+  const prospectsToInsert: typeof schema.prospect.$inferInsert[] = [];
 
   // Create 2 prospects per account on average (30 prospects for 15 accounts)
   for (let i = 0; i < 30; i++) {
@@ -201,16 +216,11 @@ export async function seedProspects(
 
     prospectIds.push(prospectId);
 
-    // Get account domain for email
-    const [account] = await db
-      .select({ domain: schema.accountEntity.domain })
-      .from(schema.accountEntity)
-      .where(eq(schema.accountEntity.id, accountId));
+    const domain = accountDomainMap.get(accountId) ?? "company.com";
 
-    const domain = account?.domain ?? "company.com";
     const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}@${domain}`;
 
-    await db.insert(schema.prospect).values({
+    prospectsToInsert.push({
       id: prospectId,
       teamId,
       accountId,
@@ -244,6 +254,10 @@ export async function seedProspects(
       createdAt: randomDate(thirtyDaysAgo, now),
       updatedAt: now,
     });
+  }
+
+  if (prospectsToInsert.length > 0) {
+    await db.insert(schema.prospect).values(prospectsToInsert);
   }
 
   console.log(`✅ Created ${prospectIds.length} prospects`);

@@ -68,8 +68,8 @@ Salesloft OAuth application requires the following scopes:
 ### Token Lifecycle
 
 1. **Initial Authorization**: Team manager connects Salesloft account
-2. **Access Token**: Valid for 2 hours
-3. **Refresh Token**: Long-lived token for automatic renewal
+2. **Access Token**: Valid for 2 hours — see [Salesloft OAuth docs](https://developer.salesloft.com/docs/platform/api-basics/oauth-authentication/)
+3. **Refresh Token**: Long-lived token for automatic renewal; rotated on each use, so persist the latest token after every refresh to prevent auth failures
 4. **Auto-Refresh**: Background service refreshes tokens before expiration
 
 ### Provider Handler

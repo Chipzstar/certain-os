@@ -99,9 +99,15 @@ export function MeetingsDashboard({
     // Sync each team member sequentially
     for (const member of teamMembers) {
       try {
-        await triggerSyncMutation.mutateAsync({
-          bdrId: member.id,
-        });
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Sync timeout')), 30000)
+        );
+        await Promise.race([
+          triggerSyncMutation.mutateAsync({
+            bdrId: member.id,
+          }),
+          timeoutPromise,
+        ]);
         successCount++;
         toast.success(`Synced calendar for ${member.name ?? member.email}`);
       } catch (error) {
