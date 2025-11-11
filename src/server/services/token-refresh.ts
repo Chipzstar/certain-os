@@ -4,12 +4,14 @@
  */
 
 import { db } from "~/server/db";
+import { z } from "zod";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and, lt } from "drizzle-orm";
 import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken, refreshSalesloftToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
 import { ONE_DAY_IN_MS } from "~/lib/constants";
+import { IntegrationIdSchema } from "../validators/integrations";
 
 /**
  * Update a credential after a token refresh.
@@ -240,7 +242,7 @@ export async function refreshExpiringTokens(
  */
 export async function refreshUserToken(
   userId: string,
-  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom" | "salesloft"
+  provider: z.infer<typeof IntegrationIdSchema>
 ): Promise<boolean> {
   try {
     // Find the user's credential for this provider

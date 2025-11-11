@@ -30,13 +30,13 @@ export default async function MeetingDetailRoute({
 
   // Fetch meeting data
   const meeting = await api.meetings.getMeetingById({ id });
-  
+
   // Perform initial server-side validation if recording URL exists
   let initialRecordingValid = false;
   if (meeting.recordingUrl) {
     try {
-      const validationResult = await api.meetings.validateRecordingUrl({ 
-        recordingUrl: meeting.recordingUrl 
+      const validationResult = await api.meetings.validateRecordingUrl({
+        recordingUrl: meeting.recordingUrl,
       });
       initialRecordingValid = Boolean(validationResult.valid);
     } catch (error) {
@@ -47,9 +47,10 @@ export default async function MeetingDetailRoute({
 
   return (
     <HydrateClient>
-      <MeetingDetailPage 
-        meeting={meeting} 
-        initialRecordingValid={initialRecordingValid} 
+      <MeetingDetailPage
+        meeting={meeting}
+        initialRecordingUrl={meeting.recordingUrl}
+        initialRecordingValid={initialRecordingValid}
       />
     </HydrateClient>
   );

@@ -267,7 +267,7 @@ export const accountsRouter = createTRPCRouter({
       // const { managedTeamIds } = ctx;
       const { accountId, type, startDate, endDate, limit, offset } = input;
 
-      // Verify account exists and manager has access
+      // Verify account exists
       const [account] = await ctx.db
         .select({ teamId: accountEntity.teamId })
         .from(accountEntity)

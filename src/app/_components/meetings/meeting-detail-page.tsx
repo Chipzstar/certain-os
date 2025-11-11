@@ -12,7 +12,7 @@ import {
   RiMessage3Line,
   RiPlayCircleLine,
   RiQuestionLine,
-  RiVolumeUpLine
+  RiVolumeUpLine,
 } from "@remixicon/react";
 import Video from "next-video";
 import { useRouter } from "next/navigation";
@@ -21,9 +21,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import {
-  formatTimestamp,
-} from "~/lib/transcript-processor";
+import { formatTimestamp } from "~/lib/transcript-processor";
 import { api, type RouterOutputs } from "~/trpc/react";
 import {
   AIWorkflowDialog,
@@ -39,6 +37,7 @@ interface MeetingDetailPageProps {
   meeting: DatabaseMeeting;
   onBack?: () => void;
   initialRecordingValid: boolean;
+  initialRecordingUrl: string | null;
 }
 
 interface Attendee {
@@ -54,11 +53,16 @@ function parseFeedbackArray(data: string | null | undefined): string[] {
     const parsed = safeJsonParse<string[]>(data, []);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return data.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+    return data
+      .split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 }
 
-function getQualificationColor(score: number | null): "default" | "secondary" | "destructive" | "outline" {
+function getQualificationColor(
+  score: number | null,
+): "default" | "secondary" | "destructive" | "outline" {
   if (!score) return "outline";
   if (score >= 80) return "default"; // Green
   if (score >= 60) return "secondary"; // Blue
@@ -66,38 +70,29 @@ function getQualificationColor(score: number | null): "default" | "secondary" | 
   return "destructive"; // Red
 }
 
-export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: MeetingDetailPageProps) {
+export function MeetingDetailPage({
+  meeting,
+  onBack,
+  initialRecordingValid,
+  initialRecordingUrl,
+}: MeetingDetailPageProps) {
   const router = useRouter();
   const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assistant");
   const [rightColumnTab, setRightColumnTab] = useState("about");
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(
+    initialRecordingUrl,
+  );
   const [recordingError, setRecordingError] = useState<string | null>(null);
-  
-  // Get utils for invalidating queries
-  const utils = api.useUtils();
 
-  // Query to validate recording URL on client side (can be refetched)
-  const {
-    data: recordingValidation,
-    refetch: refetchRecordingValidation,
-  } = api.meetings.validateRecordingUrl.useQuery(
-    { recordingUrl: meeting.recordingUrl ?? "" },
-    {
-      enabled: !!meeting.recordingUrl,
-      initialData: meeting.recordingUrl ? {
-        valid: initialRecordingValid,
-        contentType: undefined,
-        statusCode: initialRecordingValid ? 200 : 403,
-      } : undefined,
-      refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000, // Consider data stale after 5 minutes
-    }
+  const isValidRecording = useMemo(
+    () => initialRecordingValid || recordingUrl !== initialRecordingUrl,
+    [initialRecordingValid, recordingUrl, initialRecordingUrl],
   );
 
-  const isValidRecording = useMemo(() => Boolean(recordingValidation?.valid), [recordingValidation]);
+  const utils = api.useUtils();
 
   // Fetch transcript data via tRPC (server-side, no CORS issues)
-  // Only fetch when transcript tab is active
   const {
     data: transcriptData,
     isLoading: transcriptLoading,
@@ -109,11 +104,14 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
       enabled: !!meeting.transcriptUrl,
       retry: false, // Don't auto-retry on expired URL
       refetchOnWindowFocus: false,
-    }
+    },
   );
 
   // Mutation for refreshing expired transcript URLs
-  const {mutateAsync: refreshTranscriptUrl, isPending: refreshTranscriptUrlPending} = api.meetings.refreshTranscriptUrl.useMutation({
+  const {
+    mutateAsync: refreshTranscriptUrl,
+    isPending: refreshTranscriptUrlPending,
+  } = api.meetings.refreshTranscriptUrl.useMutation({
     onSuccess: async () => {
       // Invalidate meeting query to refetch with new URL
       await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
@@ -123,17 +121,20 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
   });
 
   // Mutation for refreshing expired recording URLs
-  const {mutateAsync: refreshRecordingUrl, isPending: refreshRecordingUrlPending} = api.meetings.refreshRecordingUrl.useMutation({
-    onSuccess: async () => {
+  const {
+    mutateAsync: refreshRecordingUrl,
+    isPending: refreshRecordingUrlPending,
+  } = api.meetings.refreshRecordingUrl.useMutation({
+    onSuccess: async (result) => {
       // Invalidate meeting query to refetch with new URL
       await utils.meetings.getMeetingById.invalidate({ id: meeting.id });
       // Refetch recording validation with new URL
-      await refetchRecordingValidation();
-      // Clear recording error
-      setRecordingError(null);
+      setRecordingUrl(result.recordingUrl);
     },
     onError: (error) => {
-      setRecordingError(error.message);
+      console.error("Failed to refresh recording URL", error);
+      setRecordingUrl(null);
+      // setRecordingError(error.message);
     },
   });
 
@@ -142,12 +143,21 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
       onBack();
     } else {
       // Check if we came from past tab
-      const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-      const tab = searchParams.get('tab');
-      const url = tab === 'past' ? '/meetings?tab=past' : '/meetings';
+      const searchParams = new URLSearchParams(
+        typeof window !== "undefined" ? window.location.search : "",
+      );
+      const tab = searchParams.get("tab");
+      const url = tab === "past" ? "/meetings?tab=past" : "/meetings";
       router.push(url);
     }
   };
+
+  // const handleRecordingError = () => {
+  //   setRecordingError("Failed to load recording");
+  //   void refreshRecordingUrl({
+  //     meetingId: meeting.id,
+  //   });
+  // };
 
   // Handle expired transcript URL error
   useEffect(() => {
@@ -158,13 +168,21 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
       transcriptError.message === "TRANSCRIPT_URL_EXPIRED"
     ) {
       console.log("Transcript URL expired, refreshing...");
-      
+
       // Trigger URL refresh
       void refreshTranscriptUrl({
         meetingId: meeting.id,
       });
     }
   }, [meeting.id, transcriptError, refreshTranscriptUrl]);
+
+  useEffect(() => {
+    if (!initialRecordingValid) {
+      void refreshRecordingUrl({
+        meetingId: meeting.id,
+      });
+    }
+  }, [initialRecordingValid, meeting.id, refreshRecordingUrl]);
 
   // Parse AI action items
   const actionItems: ActionItem[] = parseActionItems(meeting.aiActionItems);
@@ -188,7 +206,7 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
       { metric: "Sentiment:", value: meeting.sentiment ?? "Unknown" },
       { metric: "Action Items:", value: `${actionItems.length}` },
     ],
-    executionSteps: actionItems.slice(0, 4).map(item => item.task),
+    executionSteps: actionItems.slice(0, 4).map((item) => item.task),
     workflowSummary: `Execute coaching workflow based on meeting insights from ${meeting.title}.`,
   };
 
@@ -243,13 +261,13 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {meeting.recordingUrl && isValidRecording ? (
+              {recordingUrl && isValidRecording ? (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    if (!meeting.recordingUrl) return;
-                    window.open(meeting.recordingUrl, "_blank");
+                    if (!recordingUrl) return;
+                    window.open(recordingUrl, "_blank");
                   }}
                 >
                   <RiDownloadLine className="h-4 w-4" />
@@ -296,7 +314,7 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
               </div>
 
               {/* AI Assistant Tab */}
-              <TabsContent value="assistant" className="mt-0 relative">
+              <TabsContent value="assistant" className="relative mt-0">
                 <ScrollArea className="h-[calc(100vh-200px)] pb-24">
                   <div className="space-y-8 px-6 py-6">
                     {/* Topics */}
@@ -409,11 +427,14 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                         </div>
                         <ul className="space-y-3 pl-1">
                           {(() => {
-                            const content = meeting.feedback?.aiInsights ?? meeting.aiSummary;
+                            const content =
+                              meeting.feedback?.aiInsights ?? meeting.aiSummary;
                             if (!content) return null;
-                            
-                            const lines = content.split("\n").filter((line) => line.trim());
-                            
+
+                            const lines = content
+                              .split("\n")
+                              .filter((line) => line.trim());
+
                             if (lines.length > 0) {
                               return lines.map((highlight, idx) => (
                                 <li
@@ -427,7 +448,7 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                                 </li>
                               ));
                             }
-                            
+
                             return (
                               <li className="flex items-start gap-3">
                                 <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gray-900"></span>
@@ -443,12 +464,12 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
 
                     {/* Key Decisions & Next Steps */}
                     {(() => {
-                      const nextSteps = meeting.feedback?.nextSteps 
+                      const nextSteps = meeting.feedback?.nextSteps
                         ? parseFeedbackArray(meeting.feedback.nextSteps)
-                        : actionItems.map(item => item.task);
-                      
+                        : actionItems.map((item) => item.task);
+
                       if (nextSteps.length === 0) return null;
-                      
+
                       return (
                         <div className="space-y-4">
                           <div className="flex items-center gap-2">
@@ -476,19 +497,25 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                     {/* Outstanding Questions */}
                     {(() => {
                       // Prioritize feedback questions, fall back to transcript extraction
-                      const feedbackQuestions = meeting.feedback?.outstandingQuestions 
-                        ? parseFeedbackArray(meeting.feedback.outstandingQuestions)
+                      const feedbackQuestions = meeting.feedback
+                        ?.outstandingQuestions
+                        ? parseFeedbackArray(
+                            meeting.feedback.outstandingQuestions,
+                          )
                         : [];
-                      
-                      const questions = feedbackQuestions.length > 0
-                        ? feedbackQuestions
-                        : transcriptData
-                            ?.filter((entry) => entry.text.trim().endsWith("?"))
-                            .slice(0, 5)
-                            .map((entry) => entry.text.trim()) ?? [];
-                      
+
+                      const questions =
+                        feedbackQuestions.length > 0
+                          ? feedbackQuestions
+                          : (transcriptData
+                              ?.filter((entry) =>
+                                entry.text.trim().endsWith("?"),
+                              )
+                              .slice(0, 5)
+                              .map((entry) => entry.text.trim()) ?? []);
+
                       if (questions.length === 0) return null;
-                      
+
                       return (
                         <div className="space-y-4">
                           <div className="flex items-center gap-2">
@@ -517,24 +544,32 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                       const feedbackPainPoints = meeting.feedback?.painPoints
                         ? parseFeedbackArray(meeting.feedback.painPoints)
                         : [];
-                      
-                      const concerns = feedbackPainPoints.length > 0
-                        ? feedbackPainPoints
-                        : (() => {
-                            if (!transcriptData) return [];
-                            const concernKeywords = ["concern", "risk", "issue", "problem", "worry", "challenge"];
-                            return transcriptData
-                              .filter((entry) => 
-                                concernKeywords.some((keyword) => 
-                                  entry.text.toLowerCase().includes(keyword)
+
+                      const concerns =
+                        feedbackPainPoints.length > 0
+                          ? feedbackPainPoints
+                          : (() => {
+                              if (!transcriptData) return [];
+                              const concernKeywords = [
+                                "concern",
+                                "risk",
+                                "issue",
+                                "problem",
+                                "worry",
+                                "challenge",
+                              ];
+                              return transcriptData
+                                .filter((entry) =>
+                                  concernKeywords.some((keyword) =>
+                                    entry.text.toLowerCase().includes(keyword),
+                                  ),
                                 )
-                              )
-                              .slice(0, 5)
-                              .map((entry) => entry.text.trim());
-                          })();
-                      
+                                .slice(0, 5)
+                                .map((entry) => entry.text.trim());
+                            })();
+
                       if (concerns.length === 0) return null;
-                      
+
                       return (
                         <div className="space-y-4">
                           <div className="flex items-center gap-2">
@@ -561,36 +596,47 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                     {(() => {
                       // Build future topics from feedback data
                       const futureItems: string[] = [];
-                      
+
                       if (meeting.feedback?.timeline) {
-                        futureItems.push(`Timeline: ${meeting.feedback.timeline}`);
+                        futureItems.push(
+                          `Timeline: ${meeting.feedback.timeline}`,
+                        );
                       }
-                      
+
                       const decisionMakers = meeting.feedback?.decisionMakers
                         ? parseFeedbackArray(meeting.feedback.decisionMakers)
                         : [];
-                      
+
                       if (decisionMakers.length > 0) {
-                        futureItems.push(`Key stakeholders: ${decisionMakers.join(", ")}`);
+                        futureItems.push(
+                          `Key stakeholders: ${decisionMakers.join(", ")}`,
+                        );
                       }
-                      
+
                       // Fall back to transcript extraction if no feedback data
                       if (futureItems.length === 0 && transcriptData) {
-                        const futureKeywords = ["next", "future", "follow-up", "later", "upcoming", "will discuss"];
+                        const futureKeywords = [
+                          "next",
+                          "future",
+                          "follow-up",
+                          "later",
+                          "upcoming",
+                          "will discuss",
+                        ];
                         const topics = transcriptData
-                          .filter((entry) => 
-                            futureKeywords.some((keyword) => 
-                              entry.text.toLowerCase().includes(keyword)
-                            )
+                          .filter((entry) =>
+                            futureKeywords.some((keyword) =>
+                              entry.text.toLowerCase().includes(keyword),
+                            ),
                           )
                           .slice(0, 5)
                           .map((entry) => entry.text.trim());
-                        
+
                         futureItems.push(...topics);
                       }
-                      
+
                       if (futureItems.length === 0) return null;
-                      
+
                       return (
                         <div className="space-y-4">
                           <div className="flex items-center gap-2">
@@ -614,10 +660,10 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                     })()}
                   </div>
                 </ScrollArea>
-                
+
                 {/* Floating AI Assistant Bar */}
-                <MeetingAIAssistantBar 
-                  meetingId={meeting.id} 
+                <MeetingAIAssistantBar
+                  meetingId={meeting.id}
                   meetingTitle={meeting.title}
                 />
               </TabsContent>
@@ -645,26 +691,41 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                             <ul className="space-y-2">
                               {(() => {
                                 // Analyze transcript for positive indicators
-                                const hostEntries = transcriptData.filter((e) => e.isHost);
-                                const positiveKeywords = ["great", "excellent", "perfect", "understood", "agreed", "yes"];
+                                const hostEntries = transcriptData.filter(
+                                  (e) => e.isHost,
+                                );
+                                const positiveKeywords = [
+                                  "great",
+                                  "excellent",
+                                  "perfect",
+                                  "understood",
+                                  "agreed",
+                                  "yes",
+                                ];
                                 const positiveMoments = hostEntries
                                   .filter((entry) =>
                                     positiveKeywords.some((keyword) =>
-                                      entry.text.toLowerCase().includes(keyword)
-                                    )
+                                      entry.text
+                                        .toLowerCase()
+                                        .includes(keyword),
+                                    ),
                                   )
                                   .slice(0, 3);
 
                                 if (positiveMoments.length === 0) {
                                   return (
                                     <li className="text-sm text-gray-500 italic">
-                                      Analyze transcript to identify positive moments
+                                      Analyze transcript to identify positive
+                                      moments
                                     </li>
                                   );
                                 }
 
                                 return positiveMoments.map((moment, idx) => (
-                                  <li key={idx} className="flex items-start gap-3">
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-3"
+                                  >
                                     <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-600"></span>
                                     <span className="text-sm text-gray-700">
                                       {moment.text.substring(0, 150)}
@@ -684,26 +745,40 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                             <ul className="space-y-2">
                               {(() => {
                                 // Analyze transcript for improvement opportunities
-                                const hostEntries = transcriptData.filter((e) => e.isHost);
-                                const improvementKeywords = ["maybe", "perhaps", "could", "might", "not sure"];
+                                const hostEntries = transcriptData.filter(
+                                  (e) => e.isHost,
+                                );
+                                const improvementKeywords = [
+                                  "maybe",
+                                  "perhaps",
+                                  "could",
+                                  "might",
+                                  "not sure",
+                                ];
                                 const improvementMoments = hostEntries
                                   .filter((entry) =>
                                     improvementKeywords.some((keyword) =>
-                                      entry.text.toLowerCase().includes(keyword)
-                                    )
+                                      entry.text
+                                        .toLowerCase()
+                                        .includes(keyword),
+                                    ),
                                   )
                                   .slice(0, 3);
 
                                 if (improvementMoments.length === 0) {
                                   return (
                                     <li className="text-sm text-gray-500 italic">
-                                      Analyze transcript to identify areas for improvement
+                                      Analyze transcript to identify areas for
+                                      improvement
                                     </li>
                                   );
                                 }
 
                                 return improvementMoments.map((moment, idx) => (
-                                  <li key={idx} className="flex items-start gap-3">
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-3"
+                                  >
                                     <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-orange-600"></span>
                                     <span className="text-sm text-gray-700">
                                       {moment.text.substring(0, 150)}
@@ -716,9 +791,10 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                           </div>
                         </>
                       ) : (
-                        <div className="text-center py-8">
+                        <div className="py-8 text-center">
                           <p className="text-sm text-gray-500">
-                            Transcript not available. Coaching insights will be generated once transcript is processed.
+                            Transcript not available. Coaching insights will be
+                            generated once transcript is processed.
                           </p>
                         </div>
                       )}
@@ -748,7 +824,7 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
           <div className="bg-white lg:col-span-1">
             <div className="sticky top-0">
               {/* Recording Player */}
-              {meeting.hasRecording && meeting.recordingUrl ? (
+              {meeting.hasRecording && recordingUrl ? (
                 refreshRecordingUrlPending ? (
                   <div className="flex aspect-video items-center justify-center bg-gray-900">
                     <div className="text-center">
@@ -761,16 +837,16 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                 ) : recordingError ? (
                   <div className="flex aspect-video items-center justify-center bg-gray-900">
                     <div className="text-center">
-                      <p className="text-sm text-red-400">
-                        {recordingError}
-                      </p>
+                      <p className="text-sm text-red-400">{recordingError}</p>
                       <Button
                         variant="outline"
                         size="sm"
                         className="mt-4"
-                        onClick={() => void refreshRecordingUrl({
-                          meetingId: meeting.id,
-                        })}
+                        onClick={() =>
+                          void refreshRecordingUrl({
+                            meetingId: meeting.id,
+                          })
+                        }
                       >
                         Retry
                       </Button>
@@ -779,7 +855,7 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                 ) : (
                   <div className="aspect-video bg-gray-900">
                     <Video
-                      src={meeting.recordingUrl}
+                      src={recordingUrl}
                       className="h-full w-full"
                       controls
                       // onError={handleRecordingError}
@@ -829,26 +905,42 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                       {/* Meeting Outcome */}
                       {meeting.feedback && (
                         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                          <h3 className="mb-3 text-sm font-semibold text-gray-900">Meeting Outcome</h3>
+                          <h3 className="mb-3 text-sm font-semibold text-gray-900">
+                            Meeting Outcome
+                          </h3>
                           <div className="space-y-2">
                             {meeting.feedback.qualificationScore !== null && (
                               <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600">Qualification:</span>
-                                <Badge variant={getQualificationColor(meeting.feedback.qualificationScore)}>
+                                <span className="text-sm text-gray-600">
+                                  Qualification:
+                                </span>
+                                <Badge
+                                  variant={getQualificationColor(
+                                    meeting.feedback.qualificationScore,
+                                  )}
+                                >
                                   {meeting.feedback.qualificationScore}/100
                                 </Badge>
                               </div>
                             )}
                             {meeting.feedback.budgetRange && (
                               <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600">Budget:</span>
-                                <span className="text-sm font-medium">{meeting.feedback.budgetRange}</span>
+                                <span className="text-sm text-gray-600">
+                                  Budget:
+                                </span>
+                                <span className="text-sm font-medium">
+                                  {meeting.feedback.budgetRange}
+                                </span>
                               </div>
                             )}
                             {meeting.feedback.timeline && (
                               <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600">Timeline:</span>
-                                <span className="text-sm font-medium">{meeting.feedback.timeline}</span>
+                                <span className="text-sm text-gray-600">
+                                  Timeline:
+                                </span>
+                                <span className="text-sm font-medium">
+                                  {meeting.feedback.timeline}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -985,13 +1077,16 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                         <div className="text-center">
                           <p className="text-sm text-red-600">
                             {(() => {
-                              const errorMessage = transcriptError.message || "Failed to load transcript";
+                              const errorMessage =
+                                transcriptError.message ||
+                                "Failed to load transcript";
                               return errorMessage === "TRANSCRIPT_URL_EXPIRED"
                                 ? "Transcript URL expired, refreshing..."
                                 : errorMessage;
                             })()}
                           </p>
-                          {transcriptError.message !== "TRANSCRIPT_URL_EXPIRED" && (
+                          {transcriptError.message !==
+                            "TRANSCRIPT_URL_EXPIRED" && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -1009,17 +1104,13 @@ export function MeetingDetailPage({ meeting, onBack, initialRecordingValid }: Me
                           <div
                             key={idx}
                             className={`space-y-2 rounded-lg p-3 ${
-                              entry.isHost
-                                ? "bg-indigo-50/50"
-                                : "bg-gray-50/50"
+                              entry.isHost ? "bg-indigo-50/50" : "bg-gray-50/50"
                             }`}
                           >
                             <div className="flex items-center gap-2">
                               <div
                                 className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${
-                                  entry.isHost
-                                    ? "bg-indigo-100"
-                                    : "bg-gray-200"
+                                  entry.isHost ? "bg-indigo-100" : "bg-gray-200"
                                 }`}
                               >
                                 <span
