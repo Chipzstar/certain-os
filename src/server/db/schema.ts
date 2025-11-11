@@ -380,6 +380,9 @@ export const meetingFeedback = createTable("meeting_feedback", {
   aiInsights: text("aiInsights"),
   keyQuotes: text("keyQuotes"), // JSON array
   outstandingQuestions: text("outstandingQuestions"), // JSON array of unanswered questions
+  whatWentWell: text("whatWentWell"), // JSON array - positive moments/achievements
+  areasForImprovement: text("areasForImprovement"), // JSON array - coaching improvements
+  futureTopics: text("futureTopics"), // JSON array - future topics & timeline
   
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
