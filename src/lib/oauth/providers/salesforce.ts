@@ -4,7 +4,7 @@
  */
 
 import { and, eq } from "drizzle-orm";
-import { ONE_DAY_IN_MS } from "~/lib/constants";
+import { ONE_HOUR_IN_MS } from "~/lib/constants";
 import { logger } from "~/lib/logger";
 import { exchangeSalesforceCode, type OAuthCallbackParamsWithPKCE, type OAuthCallbackResult } from "~/lib/oauth/oauth-utils";
 import { getUserTeamInfo } from "~/server/api/helpers/team-context";
@@ -115,7 +115,7 @@ export async function handleSalesforceCallback(
       scope: "company",
       encryptedAccessToken,
       encryptedRefreshToken,
-      tokenExpiresAt: new Date(Date.now() + ONE_DAY_IN_MS), // 24 hours
+      tokenExpiresAt: new Date(Date.now() + ONE_HOUR_IN_MS * 2), // 2 hours
       scopes: JSON.stringify(grantedScopes),
       status: "active",
       metadata: JSON.stringify({

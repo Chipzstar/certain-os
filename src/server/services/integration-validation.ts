@@ -103,6 +103,7 @@ export async function validateSalesforceToken(
   instanceUrl: string
 ): Promise<ValidationResult> {
   try {
+    logger.info("Validating Salesforce token", { instanceUrl });
     const response = await fetch(
       `${instanceUrl}/services/oauth2/userinfo`,
       {
@@ -114,6 +115,7 @@ export async function validateSalesforceToken(
     );
 
     if (response.ok) {
+      logger.info("Salesforce token validation successful", { response });
       return { isValid: true };
     }
 
@@ -126,6 +128,7 @@ export async function validateSalesforceToken(
       };
     }
 
+    logger.info("Unexpected status in Salesforce token validation", { statusCode });
     return {
       isValid: false,
       error: `Unexpected status: ${statusCode}`,

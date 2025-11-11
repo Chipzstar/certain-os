@@ -10,7 +10,7 @@ import { eq, and, lt } from "drizzle-orm";
 import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken, refreshSalesloftToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
-import { ONE_DAY_IN_MS } from "~/lib/constants";
+import { ONE_HOUR_IN_MS } from "~/lib/constants";
 import { IntegrationIdSchema } from "../validators/integrations";
 
 /**
@@ -113,7 +113,7 @@ export async function refreshCredential(
         if (tokenResponse.refresh_token) {
           newRefreshToken = tokenResponse.refresh_token;
         }
-        expiresIn = ONE_DAY_IN_MS;
+        expiresIn = ONE_HOUR_IN_MS * 2;
         break;
       }
 
