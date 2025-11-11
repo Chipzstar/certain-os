@@ -26,4 +26,7 @@ export {
   handleTranscriptFailed,
 } from "./transcript-handlers";
 
-
+export {
+  handleSalesforceNoteCreated,
+  handleSalesforceNoteFailed,
+} from "./salesforce-note-handlers";

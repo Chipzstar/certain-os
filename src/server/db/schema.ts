@@ -670,6 +670,52 @@ export const slackMessage = createTable("slack_message", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
 
+// Salesforce notes (audit log for AI-generated notes synced to Salesforce)
+export const salesforceNote = createTable("salesforce_note", {
+  id: text("id").primaryKey(),
+  
+  // Creator and team
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  
+  // Salesforce metadata
+  salesforceNoteId: text("salesforceNoteId"), // ContentNote ID in Salesforce
+  salesforceContactId: text("salesforceContactId"), // Contact it's linked to
+  salesforceAccountId: text("salesforceAccountId"), // Account it's linked to
+  
+  // Note content and metadata
+  noteType: text("noteType", { enum: ["meeting", "call", "email"] }).notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(), // The AI-generated note content
+  
+  // Related touchpoint
+  relatedEntityId: text("relatedEntityId").notNull(), // meeting_id, call_id, email_message_id
+  relatedEntityType: text("relatedEntityType", { enum: ["meeting", "call", "email"] }).notNull(),
+  
+  // AI generation metadata
+  llmProvider: text("llmProvider", { enum: ["gemini", "openai"] }).notNull(), // Which LLM was used
+  llmModel: text("llmModel").notNull(), // e.g., "gemini-2.5-flash", "gpt-4o-mini"
+  generationDuration: integer("generationDuration"), // milliseconds
+  
+  // Account/Prospect mapping
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
+  
+  // Status tracking
+  status: text("status", { enum: ["pending", "created", "failed"] }).notNull().default("pending"),
+  errorMessage: text("errorMessage"), // If failed
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  syncedAt: timestamp("syncedAt"), // When successfully created in Salesforce
+}, (t) => [
+  index("salesforce_note_bdr_idx").on(t.bdrId),
+  index("salesforce_note_team_idx").on(t.teamId),
+  index("salesforce_note_contact_idx").on(t.salesforceContactId),
+  index("salesforce_note_account_idx").on(t.salesforceAccountId),
+  index("salesforce_note_entity_idx").on(t.relatedEntityId),
+  index("salesforce_note_status_idx").on(t.status),
+]);
+
 // Agent run history (audit and debugging)
 export const agentRun = createTable("agent_run", {
   id: text("id").primaryKey(),

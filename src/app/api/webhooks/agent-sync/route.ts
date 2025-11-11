@@ -14,6 +14,8 @@ import {
   handleRecordingFailed,
   handleTranscriptProcessed,
   handleTranscriptFailed,
+  handleSalesforceNoteCreated,
+  handleSalesforceNoteFailed,
 } from "./handlers";
 
 /**
@@ -119,6 +121,12 @@ export async function POST(request: NextRequest) {
         break;
       case "transcript_failed":
         await handleTranscriptFailed(payload.data);
+        break;
+      case "salesforce_note_created":
+        await handleSalesforceNoteCreated(payload.data);
+        break;
+      case "salesforce_note_failed":
+        await handleSalesforceNoteFailed(payload.data);
         break;
       default:
         logger.warn("Unknown webhook event type", { event: payload.event });
