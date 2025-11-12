@@ -435,6 +435,10 @@ export const call = createTable("call", {
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
   
+  // Polling metadata
+  salesloftSyncedAt: timestamp("salesloftSyncedAt"), // When fetched from Salesloft API
+  aiProcessedAt: timestamp("aiProcessedAt"), // When AI analysis completed
+  
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -591,6 +595,11 @@ export const callInsight = createTable("call_insight", {
   recommendations: text("recommendations"), // JSON: string array
   
   metadata: text("metadata"), // JSON: additional context (call duration, key metrics, etc.)
+  
+  // AI analysis metadata
+  confidence: real("confidence"), // AI confidence score (0-1)
+  processingDuration: integer("processingDuration"), // Milliseconds for AI analysis
+  qualityScore: integer("qualityScore"), // 0-100 for Cold Call Quality KPI
   
   dismissedAt: timestamp("dismissedAt"),
   dismissedBy: text("dismissedBy").references(() => user.id),

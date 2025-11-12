@@ -134,6 +134,13 @@
       "when": 1762894121640,
       "tag": "0018_hot_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1762955961319,
+      "tag": "0019_useful_colossus",
+      "breakpoints": true
     }
   ]
 }

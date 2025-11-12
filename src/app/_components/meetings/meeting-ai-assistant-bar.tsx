@@ -70,7 +70,7 @@ export function MeetingAIAssistantBar({
   };
 
   return (
-    <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 px-0">
+    <div className="absolute bottom-5 left-0 right-0 z-50 mx-auto w-[calc(100%-2rem)] px-0">
       {/* Floating Assistant Bar */}
       <div className="rounded-2xl border border-blue-200 bg-white/95 p-3 shadow-xl ring-1 ring-black/5 backdrop-blur supports-[backdrop-filter]:bg-white/80">
         <form onSubmit={handleSubmit} className="flex items-center gap-3">

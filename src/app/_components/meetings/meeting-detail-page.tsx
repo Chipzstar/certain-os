@@ -303,19 +303,12 @@ export function MeetingDetailPage({
                     <RiLightbulbLine className="mr-2 h-4 w-4" />
                     AI Coach
                   </TabsTrigger>
-                  <TabsTrigger
-                    value="comments"
-                    className="rounded-none border-b-2 border-transparent px-0 py-3 font-medium data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                  >
-                    <RiMessage3Line className="mr-2 h-4 w-4" />
-                    Comments
-                  </TabsTrigger>
                 </TabsList>
               </div>
 
               {/* AI Assistant Tab */}
               <TabsContent value="assistant" className="relative mt-0">
-                <ScrollArea className="h-[calc(100vh-200px)] pb-24">
+                <ScrollArea className="h-[calc(100vh-120px)] pb-24">
                   <div className="space-y-8 px-6 py-6">
                     {/* Topics */}
                     <div>
@@ -680,21 +673,6 @@ export function MeetingDetailPage({
                           </p>
                         </div>
                       )}
-                    </div>
-                  </div>
-                </ScrollArea>
-              </TabsContent>
-
-              {/* Comments Tab */}
-              <TabsContent value="comments" className="mt-0">
-                <ScrollArea className="h-[calc(100vh-200px)]">
-                  <div className="p-6">
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                      <RiMessage3Line className="mb-3 h-12 w-12 text-gray-300" />
-                      <p className="text-sm text-gray-500">No comments yet</p>
-                      <p className="mt-1 text-xs text-gray-400">
-                        Add a comment to start the conversation
-                      </p>
                     </div>
                   </div>
                 </ScrollArea>
