@@ -4,6 +4,7 @@ import { logger } from "~/lib/logger";
 import { eq } from "drizzle-orm";
 import { findMeetingByBotId, triggerRecordingProcessing } from "../utils";
 import type { RecordingData, MeetingUpdateData } from "../schemas";
+import { safeTimestamp } from "~/lib/utils";
 
 
 /**
@@ -23,7 +24,7 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
   logger.debug("Handling recording event", JSON.stringify(data, null, 2));
   const botId = data.bot.id;
   const recordingId = data.recording?.id;
-  
+
   logger.info("Handling recording event", {
     event,
     botId,
@@ -32,15 +33,26 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
     subCode: data.data.sub_code,
   });
 
-  const meetingRecord = await findMeetingByBotId(botId);
-
-  if (!meetingRecord) {
-    logger.warn("No meeting found for bot ID", { botId });
+  let meetingRecord;
+  try {
+    meetingRecord = await findMeetingByBotId(botId);
+  } catch (error) {
+    logger.error("Failed to find meeting by bot ID", {
+      error,
+      botId,
+      event,
+    });
     return;
   }
 
+  if (!meetingRecord) {
+    logger.warn("No meeting found for bot ID", { botId, event });
+    return;
+  }
+
+  const meetingId = meetingRecord.id;
   const updateData: MeetingUpdateData = {
-    updatedAt: new Date(),
+    updatedAt: safeTimestamp(data.data.updated_at),
   };
 
   switch (event) {
@@ -53,25 +65,65 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
       updateData.status = "completed";
       updateData.hasRecording = true;
       updateData.recordingCompletedAt = new Date();
-      
-      // Update database first
-      await db
-        .update(meeting)
-        .set(updateData)
-        .where(eq(meeting.id, meetingRecord.id));
 
-      logger.info("Updated meeting recording status to completed", {
-        meetingId: meetingRecord.id,
-        recordingId,
-      });
-      
+      // Update database first
+      try {
+        await db
+          .update(meeting)
+          .set(updateData)
+          .where(eq(meeting.id, meetingId));
+
+        logger.info("Updated meeting recording status to completed", {
+          meetingId,
+          recordingId,
+          botId,
+        });
+      } catch (error) {
+        logger.error("Failed to update meeting recording status to completed", {
+          error,
+          meetingId,
+          botId,
+          recordingId,
+          event,
+        });
+        
+        // Try to mark as failed
+        try {
+          await db
+            .update(meeting)
+            .set({
+              recordingStatus: "failed",
+              recordingError: "Database update failed during recording completion",
+              updatedAt: new Date(),
+            })
+            .where(eq(meeting.id, meetingId));
+        } catch (fallbackError) {
+          logger.error("Failed to mark recording as failed after DB error", {
+            error: fallbackError,
+            meetingId,
+            botId,
+          });
+        }
+        return;
+      }
+
       // Trigger Python backend to fetch recording and generate AI insights
-      await triggerRecordingProcessing(meetingRecord.id, botId);
+      try {
+        await triggerRecordingProcessing(meetingId, botId);
+      } catch (error) {
+        logger.error("Failed to trigger recording processing", {
+          error,
+          meetingId,
+          botId,
+          recordingId,
+        });
+        // Don't return - recording is already marked complete in DB
+      }
       return;
 
     case "recording.failed": {
       updateData.recordingStatus = "failed";
-      const errorMessage = data.data.sub_code 
+      const errorMessage = data.data.sub_code
         ? `Recording failed: ${data.data.sub_code}`
         : "Recording failed: unknown";
       updateData.recordingError = errorMessage;
@@ -79,20 +131,38 @@ export async function handleRecordingEvent(event: string, data: RecordingData) {
     }
 
     case "recording.deleted":
-      logger.info("Recording deleted", { meetingId: meetingRecord.id, recordingId });
+      logger.info("Recording deleted", { meetingId, recordingId, botId });
       // Don't update status - keep existing data
+      return;
+
+    default:
+      logger.warn("Unknown recording event type", { event, meetingId, botId });
       return;
   }
 
-  await db
-    .update(meeting)
-    .set(updateData)
-    .where(eq(meeting.id, meetingRecord.id));
+  // Update DB for all cases except recording.done (handled separately above)
+  try {
+    await db
+      .update(meeting)
+      .set(updateData)
+      .where(eq(meeting.id, meetingId));
 
-  logger.info("Updated meeting recording status", {
-    meetingId: meetingRecord.id,
-    event,
-  });
+    logger.info("Updated meeting recording status", {
+      meetingId,
+      botId,
+      event,
+      status: updateData.recordingStatus,
+    });
+  } catch (error) {
+    logger.error("Failed to update meeting recording status", {
+      error,
+      meetingId,
+      botId,
+      event,
+      targetStatus: updateData.recordingStatus,
+    });
+    return;
+  }
 }
 
 

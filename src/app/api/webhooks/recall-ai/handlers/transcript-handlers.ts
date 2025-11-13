@@ -26,7 +26,7 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
   const botId = data.bot.id;
   const transcriptId = data.transcript.id;
   const recordingId = data.recording.id;
-  
+
   logger.info("Handling transcript event", {
     event,
     botId,
@@ -45,7 +45,7 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
 
   const updateData: MeetingUpdateData = {
     updatedAt: new Date(),
-  }
+  };
 
   switch (event) {
     case "transcript.processing":
@@ -76,14 +76,14 @@ export async function handleTranscriptEvent(event: string, data: TranscriptData)
       return;
 
     case "transcript.failed":
-      {
       updateData.recordingStatus = "failed";
-      const errorMessage = data.data.sub_code 
-        ? `Transcript failed: ${data.data.sub_code}`
-        : "Transcript failed: unknown";
-      updateData.recordingError = errorMessage;
-      break;
+      {
+        const errorMessage = data.data.sub_code
+          ? `Transcript failed: ${data.data.sub_code}`
+          : "Transcript failed: unknown";
+        updateData.recordingError = errorMessage;
       }
+      break;
 
     case "transcript.deleted":
       logger.info("Transcript deleted", { meetingId: meetingRecord.id, transcriptId });

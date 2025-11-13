@@ -113,3 +113,16 @@ export function getComparisonSubtitle(timeFilter: TimeRange): string {
 
   return timeFilterMap[timeFilter];
 }
+/**
+ * Safe timestamp parser - returns current date if invalid
+ */
+export function safeTimestamp(dateString?: string): Date {
+  if (!dateString) return new Date();
+
+  try {
+    const date = new Date(dateString);
+    return isNaN(date.getTime()) ? new Date() : date;
+  } catch {
+    return new Date();
+  }
+}
