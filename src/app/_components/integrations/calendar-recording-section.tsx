@@ -17,6 +17,8 @@ import {
 import { api } from "~/trpc/react";
 import { toast } from "sonner";
 import { Loader2, Video, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
+import { errorUtil } from "node_modules/zod/v3/helpers/errorUtil.cjs";
+import { logger } from "~/lib/logger";
 
 /**
  * Calendar Recording Section
@@ -37,49 +39,50 @@ export function CalendarRecordingSection() {
   });
 
   // Mutations
-  const { mutateAsync: connectRecording, isPending: isConnecting } =
-    api.integrations.connectCalendarForRecording.useMutation();
+  const { mutate: connectRecording, isPending: isConnecting } =
+    api.integrations.connectCalendarForRecording.useMutation({
+      onSuccess: (result) => {
+        if (result.alreadyConnected) {
+          toast.info("Calendar is already connected for recording");
+        } else {
+          toast.success("Calendar connected for recording successfully!");
+        }
+        void refetchStatus();
+      },
+      onError: (error) => {
+        if (error.message.includes("Please connect Google Calendar first")) {
+          toast.error("Please connect Google Calendar first", {
+            description: "You need to connect your Google Calendar before enabling recording",
+          });
+        } else {
+          toast.error("Failed to connect calendar for recording", {
+            description: error.message,
+          });
+        }
+      },
+    });
 
-  const { mutateAsync: disconnectRecording, isPending: isDisconnecting } =
-    api.integrations.disconnectCalendarRecording.useMutation();
+  const { mutate: disconnectRecording, isPending: isDisconnecting } =
+    api.integrations.disconnectCalendarRecording.useMutation({
+      onSuccess: () => {
+        toast.success("Calendar recording disconnected successfully");
+        setDisconnectOpen(false);
+        void refetchStatus();
+      },
+      onError: (error) => {
+        toast.error("Failed to disconnect calendar recording", {
+          description: error.message,
+        });
+        logger.error("Failed to disconnect calendar recording", error);
+      },
+    });
 
-  const handleConnect = async () => {
-    try {
-      const result = await connectRecording({ provider: "google" });
-      
-      if (result.alreadyConnected) {
-        toast.info("Calendar is already connected for recording");
-      } else {
-        toast.success("Calendar connected for recording successfully!");
-      }
-      
-      await refetchStatus();
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      
-      if (errorMessage.includes("connect Google Calendar first")) {
-        toast.error("Please connect Google Calendar first", {
-          description: "You need to connect your Google Calendar before enabling recording",
-        });
-      } else {
-        toast.error("Failed to connect calendar for recording", {
-          description: errorMessage,
-        });
-      }
-    }
+  const handleConnect = () => {
+    void connectRecording({ provider: "google" });
   };
 
-  const handleDisconnect = async () => {
-    try {
-      await disconnectRecording();
-      toast.success("Calendar recording disconnected successfully");
-      setDisconnectOpen(false);
-      await refetchStatus();
-    } catch (error) {
-      toast.error("Failed to disconnect calendar recording", {
-        description: error instanceof Error ? error.message : String(error),
-      });
-    }
+  const handleDisconnect = () => {
+    void disconnectRecording();
   };
 
   const isConnected = recordingStatus?.isConnected ?? false;

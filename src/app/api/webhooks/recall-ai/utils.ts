@@ -42,19 +42,11 @@ export function mapBotEventToStatus(event: string) {
  */
 export async function triggerRecordingProcessing(meetingId: string, botId: string) {
   try {
-    const pythonBackendUrl = env.PYTHON_BACKEND_URL;
-    const apiKey = env.PYTHON_BACKEND_API_KEY;
-
-    if (!pythonBackendUrl) {
-      logger.warn("Python backend URL not configured");
-      return;
-    }
-
-    const response = await fetch(`${pythonBackendUrl}/api/recording/process`, {
+    const response = await fetch(`${env.PYTHON_BACKEND_URL}/api/recording/process`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-API-Key": apiKey,
+        "X-API-Key": env.PYTHON_BACKEND_API_KEY,
       },
       body: JSON.stringify({
         meeting_id: meetingId,
@@ -85,19 +77,12 @@ export async function fetchAsynchronousTranscript(
   transcriptId: string
 ) {
   try {
-    const pythonBackendUrl = env.PYTHON_BACKEND_URL;
-    const apiKey = env.PYTHON_BACKEND_API_KEY;
 
-    if (!pythonBackendUrl) {
-      logger.warn("Python backend URL not configured");
-      return;
-    }
-
-    const response = await fetch(`${pythonBackendUrl}/api/transcript/fetch`, {
+    const response = await fetch(`${env.PYTHON_BACKEND_URL}/api/transcript/fetch`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-API-Key": apiKey,
+        "X-API-Key": env.PYTHON_BACKEND_API_KEY,
       },
       signal: AbortSignal.timeout(30000), // 30 second timeout
       body: JSON.stringify({

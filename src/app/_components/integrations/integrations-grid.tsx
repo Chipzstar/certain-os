@@ -223,7 +223,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
         const result = await validateIntegrations();
 
         // Show success toast if any integrations were automatically refreshed
-        if (result.refreshedIntegrations && result.refreshedIntegrations.length > 0) {
+        if (result?.refreshedIntegrations.length > 0) {
           toast.success(
             `${result.refreshedIntegrations.length} integration(s) automatically refreshed`,
             {
@@ -233,7 +233,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
         }
 
         // Show toast if any integrations failed validation after refresh attempt
-        if (result.failedIntegrations.length > 0) {
+        if (result?.failedIntegrations.length > 0) {
           toast.error(
             `${result.failedIntegrations.length} integration(s) need reconnection`,
             {

@@ -140,7 +140,8 @@ export function AccountTouchpointsTimeline({
                       {touchpoint.metadata.emailCount} messages
                     </Badge>
                   )}
-                  {touchpoint.metadata.duration && (
+                  {touchpoint.metadata.duration && 
+                   !isNaN(Number(touchpoint.metadata.duration)) && (
                     <Badge variant="secondary" className="text-xs">
                       {Math.floor(Number(touchpoint.metadata.duration) / 60)} min
                     </Badge>

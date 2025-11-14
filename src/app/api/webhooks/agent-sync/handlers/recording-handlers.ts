@@ -1,23 +1,10 @@
 import { db } from "~/server/db";
 import { meeting } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
+import { safeTimestamp } from "~/lib/utils";
 import { eq } from "drizzle-orm";
 import type { WebhookPayload } from "../schemas";
 import type { MeetingUpdateData } from "../../recall-ai/schemas";
-
-/**
- * Safe timestamp parser - returns current date if invalid
- */
-function safeTimestamp(timestamp?: string | Date): Date {
-  if (!timestamp) return new Date();
-  
-  try {
-    const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
-    return isNaN(date.getTime()) ? new Date() : date;
-  } catch {
-    return new Date();
-  }
-}
 
 /**
  * Handle recording started event

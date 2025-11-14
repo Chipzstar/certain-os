@@ -697,6 +697,7 @@ export const salesforceNote = createTable("salesforce_note", {
   
   // Note content and metadata
   noteType: text("noteType", { enum: ["meeting", "call", "email"] }).notNull(),
+  noteLevel: text("noteLevel", { enum: ["contact", "account"] }).notNull().default("contact"),
   title: text("title").notNull(),
   content: text("content").notNull(), // The AI-generated note content
   

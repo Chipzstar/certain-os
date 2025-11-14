@@ -298,8 +298,9 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
     showProbability: `${dbMeeting.probability ?? 50}%`,
     participants: dbMeeting.attendees
       .map((a) => {
-        const domain = a.email.split("@")[1];
-        return domain ? `${a.name} (${domain})` : a.name;
+        const emailParts = a.email?.split("@");
+        const domain = emailParts && emailParts.length > 1 ? emailParts[1] : null;
+        return domain ? `${a.name ?? a.email} (${domain})` : (a.name ?? a.email ?? "Unknown");
       })
       .join(", "),
     attendees: dbMeeting.attendees,

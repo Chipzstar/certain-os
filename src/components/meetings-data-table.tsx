@@ -55,6 +55,7 @@ interface MeetingsDataTableProps {
 }
 
 const statusConfig = {
+  accepted: { label: "Accepted", variant: "success" as const },
   scheduled: { label: "Scheduled", variant: "warning" as const },
   "in-progress": { label: "In Progress", variant: "in-progress" as const },
   completed: { label: "Completed", variant: "success" as const },
@@ -321,6 +322,7 @@ export const MeetingsDataTable = React.forwardRef<
           column={column}
           title="Status"
           filterOptions={[
+            { label: "Accepted", value: "accepted" },
             { label: "Scheduled", value: "scheduled" },
             { label: "In Progress", value: "in-progress" },
             { label: "Completed", value: "completed" },
@@ -331,7 +333,8 @@ export const MeetingsDataTable = React.forwardRef<
         />
       ),
       cell: ({ row }) => {
-        const status = row.original.status;
+        const isAccepted = row.original.status === 'scheduled' && row.original.attendees?.every((attendee) => attendee.responseStatus === "accepted");
+        const status = isAccepted ? "accepted" : row.original.status;
         return (
           <Badge variant={statusConfig[status].variant}>
             {statusConfig[status].label}

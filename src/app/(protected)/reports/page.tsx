@@ -14,7 +14,7 @@ export default async function ReportsPage() {
     redirect("/sign-in");
   }
 
-  // Fetch all reports data on the server (without context filter to get all)
+  // Fetch reports data on the server for each context
   const [meetingsReports, callsReports, emailsReports] = await Promise.all([
     api.reports.getReports({
       context: "meetings",
