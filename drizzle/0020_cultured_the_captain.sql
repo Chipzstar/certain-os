@@ -1,1 +1,0 @@
-ALTER TABLE "certain-os_salesforce_note" ADD COLUMN "noteLevel" text DEFAULT 'contact' NOT NULL;

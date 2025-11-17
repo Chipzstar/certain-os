@@ -651,6 +651,67 @@ export const performanceMetric = createTable("performance_metric", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
+// CRM actions log (tasks, notes, stage updates)
+export const crmAction = createTable("crm_action", {
+  id: text("id").primaryKey(),
+  bdrId: text("bdrId")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId")
+    .notNull()
+    .references(() => team.id, { onDelete: "cascade" }),
+
+  // Trigger context
+  triggerType: text("triggerType", { enum: ["email", "call", "meeting"] }).notNull(),
+  triggerId: text("triggerId").notNull(),
+  triggerDate: timestamp("triggerDate").notNull(),
+
+  // Contact metadata
+  contactEmail: text("contactEmail"),
+  contactName: text("contactName"),
+  contactExternalId: text("contactExternalId"),
+
+  // CRM target system
+  crmSystem: text("crmSystem", { enum: ["salesforce", "salesloft"] }).notNull(),
+
+  // Task actions
+  taskCreated: boolean("taskCreated").notNull().default(false),
+  taskId: text("taskId"),
+  taskSubject: text("taskSubject"),
+  taskPriority: text("taskPriority"),
+  taskDueDate: timestamp("taskDueDate"),
+
+  // Note actions
+  noteCreated: boolean("noteCreated").notNull().default(false),
+  noteId: text("noteId"),
+  notePreview: text("notePreview"),
+
+  // Stage updates
+  stageUpdated: boolean("stageUpdated").notNull().default(false),
+  previousStage: text("previousStage"),
+  newStage: text("newStage"),
+  stageUpdateReason: text("stageUpdateReason"),
+
+  // AI metadata
+  intentDetected: text("intentDetected"),
+  confidenceScore: real("confidenceScore"),
+  aiReasoning: text("aiReasoning"),
+
+  // Processing metadata
+  processedAt: timestamp("processedAt").notNull().defaultNow(),
+  processingTimeMs: integer("processingTimeMs").notNull().default(0),
+  errorMessage: text("errorMessage"),
+
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("crm_action_bdr_idx").on(t.bdrId),
+  index("crm_action_team_idx").on(t.teamId),
+  index("crm_action_trigger_idx").on(t.triggerType, t.triggerId),
+  index("crm_action_date_idx").on(t.triggerDate),
+  index("crm_action_contact_email_idx").on(t.contactEmail),
+]);
+
 // Slack messages sent by BDMs to BDRs (or automated by AI system)
 export const slackMessage = createTable("slack_message", {
   id: text("id").primaryKey(),
@@ -688,7 +749,7 @@ export const salesforceNote = createTable("salesforce_note", {
   
   // Creator and team
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
-  teamId: text("teamId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
   
   // Salesforce metadata
   salesforceNoteId: text("salesforceNoteId"), // ContentNote ID in Salesforce
@@ -727,6 +788,7 @@ export const salesforceNote = createTable("salesforce_note", {
   index("salesforce_note_account_idx").on(t.salesforceAccountId),
   index("salesforce_note_entity_idx").on(t.relatedEntityId),
   index("salesforce_note_status_idx").on(t.status),
+  uniqueIndex("salesforce_note_id_idx").on(t.salesforceNoteId)
 ]);
 
 // Agent run history (audit and debugging)

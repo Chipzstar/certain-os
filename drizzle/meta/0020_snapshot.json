@@ -1,5 +1,5 @@
 {
-  "id": "4aa2fe05-44c1-48e2-bda0-3aa776c08e2d",
+  "id": "f4139e2a-632f-406e-b21e-22875560433c",
   "prevId": "e7e79e85-5882-4850-8130-684f984c7f78",
   "version": "7",
   "dialect": "postgresql",
@@ -3444,6 +3444,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "salesforce_note_id_idx": {
+          "name": "salesforce_note_id_idx",
+          "columns": [
+            {
+              "expression": "salesforceNoteId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3460,10 +3475,10 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "certain-os_salesforce_note_teamId_certain-os_user_id_fk": {
-          "name": "certain-os_salesforce_note_teamId_certain-os_user_id_fk",
+        "certain-os_salesforce_note_teamId_certain-os_team_id_fk": {
+          "name": "certain-os_salesforce_note_teamId_certain-os_team_id_fk",
           "tableFrom": "certain-os_salesforce_note",
-          "tableTo": "certain-os_user",
+          "tableTo": "certain-os_team",
           "columnsFrom": [
             "teamId"
           ],

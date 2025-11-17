@@ -40,8 +40,8 @@ export const WebhookPayloadSchema = z.object({
     failed: z.number().optional(),
     meetings_synced: z.number().optional(), // Calendar V2 meetings synced count
     error_message: z.string().optional(),
-    recording_url: z.string().optional(),
-    transcript_url: z.string().optional(),
+    recording_url: z.string().optional().nullable(),
+    transcript_url: z.string().optional().nullable(),
     timestamp: z.string().datetime(),
     metadata: z.record(z.unknown()).optional(),
     // Salesforce note fields
