@@ -6,10 +6,15 @@
 import { and, eq } from "drizzle-orm";
 import { logger } from "~/lib/logger";
 import { exchangeSalesloftCode, type OAuthCallbackParams, type OAuthCallbackResult } from "~/lib/oauth/oauth-utils";
+import {
+  createWebhookSubscription,
+  generateCallbackToken,
+} from "~/lib/salesloft-webhook-client";
 import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 import { encryptToken } from "~/server/crypto";
 import { db } from "~/server/db";
 import { integrationCredential, user } from "~/server/db/schema";
+import { env } from "~/env";
 
 /**
  * Check if company-level Salesloft integration already exists for the team.
@@ -97,7 +102,50 @@ export async function handleSalesloftCallback(
     // Calculate token expiration (typically 2 hours for Salesloft)
     const expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
 
-    // Store company-level credential
+    // Generate callback token and create webhook subscriptions
+    const callbackToken = generateCallbackToken();
+    const callbackUrl = `${env.BETTER_AUTH_URL}/api/webhooks/salesloft`;
+    const webhookSubscriptions: Record<
+      string,
+      { id: number; callback_token: string }
+    > = {};
+
+    // Create webhook subscriptions for call data record events
+    const eventTypes = [
+      "call_data_record_created",
+      "call_data_record_updated",
+    ] as const;
+
+    for (const eventType of eventTypes) {
+      try {
+        const subscription = await createWebhookSubscription(
+          tokenResponse.access_token,
+          {
+            callback_url: callbackUrl,
+            callback_token: callbackToken,
+            event_type: eventType,
+          }
+        );
+        webhookSubscriptions[eventType] = {
+          id: subscription.id,
+          callback_token: callbackToken,
+        };
+        logger.info("Webhook subscription created", {
+          eventType,
+          subscriptionId: subscription.id,
+          teamId,
+        });
+      } catch (error) {
+        // Log error but don't fail OAuth - webhooks can be set up later
+        logger.error("Failed to create webhook subscription", {
+          eventType,
+          error: error instanceof Error ? error.message : String(error),
+          teamId,
+        });
+      }
+    }
+
+    // Store company-level credential with webhook subscription metadata
     await db.insert(integrationCredential).values({
       id: `company_${teamId}_salesloft_${Date.now()}`,
       userId, // Manager who set it up
@@ -113,13 +161,18 @@ export async function handleSalesloftCallback(
       metadata: JSON.stringify({
         setup_by: userId,
         setup_at: new Date().toISOString(),
+        webhook_subscriptions: webhookSubscriptions,
       }),
       lastSyncedAt: new Date(),
       createdAt: new Date(),
       updatedAt: new Date(),
     });
 
-    logger.info("Salesloft integration created or updated", { userId, teamId });
+    logger.info("Salesloft integration created or updated", {
+      userId,
+      teamId,
+      webhookSubscriptionsCreated: Object.keys(webhookSubscriptions).length,
+    });
 
     return {
       success: true,

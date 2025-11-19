@@ -23,8 +23,6 @@ const publicInvitePaths = [
 const publicPaths = [
   "/zoom-integration",
   "/api/cron/refresh-tokens",
-  '/api/webhooks/agent-sync',
-  '/api/webhooks/recall-ai',
 ];
 
 const authPages = [
@@ -46,7 +44,7 @@ export async function middleware(request: NextRequest) {
   const isInviteSignupPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/signup");
   const isInviteSignInPage = request.nextUrl.pathname.includes("/invite/") && request.nextUrl.pathname.endsWith("/sign-in");
   const isPublicInvitePage = isInvitePage || publicInvitePaths.includes(request.nextUrl.pathname) || isInviteSignupPage || isInviteSignInPage;
-  const isPublicPage = publicPaths.includes(request.nextUrl.pathname);
+  const isPublicPage = publicPaths.includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith('/api/webhooks/');
 
   // If no session and not on sign-in page or public invite pages, redirect to sign-in
   if (!session && !isAuthPage && !isPublicInvitePage && !isPublicPage) {

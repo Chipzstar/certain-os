@@ -2,6 +2,12 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import type { IntegrationData } from "~/app/_components/integrations/types";
 import { logger } from "~/lib/logger";
+import {
+  createWebhookSubscription,
+  updateWebhookSubscription,
+  deleteWebhookSubscription,
+  generateCallbackToken,
+} from "~/lib/salesloft-webhook-client";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { hasSlackAccess, hasSlackUserIdLinked } from "~/lib/oauth/providers/slack";
 import { hasSalesloftAccess, hasSalesloftUserIdLinked } from "~/lib/oauth/providers/salesloft";
@@ -14,6 +20,7 @@ import { validateProviderToken } from "~/server/services/integration-validation"
 import { refreshCredential } from "~/server/services/token-refresh";
 import { IntegrationIdSchema } from "~/server/validators/integrations";
 import { TRPCError } from "@trpc/server";
+import { env } from "~/env";
 
 /**
  * Extended validation result that includes refresh information
@@ -1012,5 +1019,315 @@ export const integrationsRouter = createTRPCRouter({
           message: `Failed to get calendar recording status: ${error instanceof Error ? error.message : String(error)}`,
         });
       }
+    }),
+
+  // ============================================================================
+  // Salesloft Webhook Subscription Management
+  // ============================================================================
+
+  /**
+   * Get Salesloft webhook subscription status
+   */
+  getSalesloftWebhookStatus: protectedProcedure.query(async ({ ctx }) => {
+    const { teamId, isManager } = ctx;
+
+    if (!teamId) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "User must be part of a team",
+      });
+    }
+
+    if (!isManager) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only team managers can view webhook status",
+      });
+    }
+
+    // Get company-level Salesloft integration
+    const [integration] = await db
+      .select()
+      .from(integrationCredential)
+      .where(
+        and(
+          eq(integrationCredential.teamId, teamId),
+          eq(integrationCredential.provider, "salesloft"),
+          eq(integrationCredential.scope, "company"),
+          eq(integrationCredential.status, "active")
+        )
+      )
+      .limit(1);
+
+    if (!integration) {
+      return {
+        hasWebhooks: false,
+        subscriptions: {},
+      };
+    }
+
+    try {
+      const metadata = integration.metadata
+        ? (JSON.parse(integration.metadata) as {
+            webhook_subscriptions?: Record<
+              string,
+              { id: number; callback_token: string }
+            >;
+          })
+        : {};
+
+      const subscriptions = metadata.webhook_subscriptions ?? {};
+
+      return {
+        hasWebhooks: Object.keys(subscriptions).length > 0,
+        subscriptions,
+      };
+    } catch (error) {
+      logger.error("Failed to parse webhook metadata", { error, teamId });
+      return {
+        hasWebhooks: false,
+        subscriptions: {},
+      };
+    }
+  }),
+
+  /**
+   * Update Salesloft webhook subscription
+   */
+  updateSalesloftWebhookSubscription: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const { user: { id: userId }, teamId, isManager } = ctx;
+
+      if (!teamId) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "User must be part of a team",
+        });
+      }
+
+      if (!isManager) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only team managers can update webhook subscriptions",
+        });
+      }
+
+      // Get company-level Salesloft integration
+      const [integration] = await db
+        .select()
+        .from(integrationCredential)
+        .where(
+          and(
+            eq(integrationCredential.teamId, teamId),
+            eq(integrationCredential.provider, "salesloft"),
+            eq(integrationCredential.scope, "company"),
+            eq(integrationCredential.status, "active")
+          )
+        )
+        .limit(1);
+
+      if (!integration) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Salesloft integration not found",
+        });
+      }
+
+      // Decrypt access token
+      const accessToken = decryptToken(integration.encryptedAccessToken);
+
+      // Generate new callback token
+      const newCallbackToken = generateCallbackToken();
+      const callbackUrl = `${env.BETTER_AUTH_URL}/api/webhooks/salesloft`;
+
+      // Parse existing metadata
+      const metadata = integration.metadata
+        ? (JSON.parse(integration.metadata) as {
+            setup_by?: string;
+            setup_at?: string;
+            webhook_subscriptions?: Record<
+              string,
+              { id: number; callback_token: string }
+            >;
+          })
+        : {};
+
+      const existingSubscriptions = metadata.webhook_subscriptions ?? {};
+      const eventTypes = [
+        "call_data_record_created",
+        "call_data_record_updated",
+      ] as const;
+
+      const updatedSubscriptions: Record<
+        string,
+        { id: number; callback_token: string }
+      > = {};
+
+      // Update or create webhook subscriptions
+      for (const eventType of eventTypes) {
+        try {
+          const existing = existingSubscriptions[eventType];
+          if (existing) {
+            // Update existing subscription
+            const updated = await updateWebhookSubscription(
+              accessToken,
+              existing.id,
+              {
+                callback_url: callbackUrl,
+                callback_token: newCallbackToken,
+              }
+            );
+            updatedSubscriptions[eventType] = {
+              id: updated.id,
+              callback_token: newCallbackToken,
+            };
+          } else {
+            // Create new subscription
+            const created = await createWebhookSubscription(accessToken, {
+              callback_url: callbackUrl,
+              callback_token: newCallbackToken,
+              event_type: eventType,
+            });
+            updatedSubscriptions[eventType] = {
+              id: created.id,
+              callback_token: newCallbackToken,
+            };
+          }
+        } catch (error) {
+          logger.error("Failed to update webhook subscription", {
+            eventType,
+            error: error instanceof Error ? error.message : String(error),
+            teamId,
+          });
+          // Continue with other subscriptions
+        }
+      }
+
+      // Update metadata with new subscriptions
+      const updatedMetadata = {
+        ...metadata,
+        webhook_subscriptions: updatedSubscriptions,
+      };
+
+      await db
+        .update(integrationCredential)
+        .set({
+          metadata: JSON.stringify(updatedMetadata),
+          updatedAt: new Date(),
+        })
+        .where(eq(integrationCredential.id, integration.id));
+
+      logger.info("Salesloft webhook subscriptions updated", {
+        teamId,
+        userId,
+        subscriptionsUpdated: Object.keys(updatedSubscriptions).length,
+      });
+
+      return {
+        success: true,
+        subscriptions: updatedSubscriptions,
+      };
+   
+  }),
+
+  /**
+   * Delete Salesloft webhook subscriptions
+   */
+  deleteSalesloftWebhookSubscription: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const { user: { id: userId }, teamId, isManager } = ctx;
+
+      if (!teamId) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "User must be part of a team",
+        });
+      }
+
+      if (!isManager) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only team managers can delete webhook subscriptions",
+        });
+      }
+
+      // Get company-level Salesloft integration
+      const [integration] = await db
+        .select()
+        .from(integrationCredential)
+        .where(
+          and(
+            eq(integrationCredential.teamId, teamId),
+            eq(integrationCredential.provider, "salesloft"),
+            eq(integrationCredential.scope, "company"),
+            eq(integrationCredential.status, "active")
+          )
+        )
+        .limit(1);
+
+      if (!integration) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Salesloft integration not found",
+        });
+      }
+
+      // Decrypt access token
+      const accessToken = decryptToken(integration.encryptedAccessToken);
+
+      // Parse existing metadata
+      const metadata = integration.metadata
+        ? (JSON.parse(integration.metadata) as {
+            setup_by?: string;
+            setup_at?: string;
+            webhook_subscriptions?: Record<
+              string,
+              { id: number; callback_token: string }
+            >;
+          })
+        : {};
+
+      const existingSubscriptions = metadata.webhook_subscriptions ?? {};
+
+      // Delete all webhook subscriptions
+      const deletedIds: number[] = [];
+      for (const subscription of Object.values(existingSubscriptions)) {
+        try {
+          await deleteWebhookSubscription(accessToken, subscription.id);
+          deletedIds.push(subscription.id);
+        } catch (error) {
+          logger.error("Failed to delete webhook subscription", {
+            subscriptionId: subscription.id,
+            error: error instanceof Error ? error.message : String(error),
+            teamId,
+          });
+          // Continue with other subscriptions
+        }
+      }
+
+      // Clear webhook subscriptions from metadata
+      const updatedMetadata = {
+        ...metadata,
+        webhook_subscriptions: {},
+      };
+
+      await db
+        .update(integrationCredential)
+        .set({
+          metadata: JSON.stringify(updatedMetadata),
+          updatedAt: new Date(),
+        })
+        .where(eq(integrationCredential.id, integration.id));
+
+      logger.info("Salesloft webhook subscriptions deleted", {
+        teamId,
+        userId,
+        deletedCount: deletedIds.length,
+      });
+
+      return {
+        success: true,
+        deletedCount: deletedIds.length,
+      };
     }),
 });

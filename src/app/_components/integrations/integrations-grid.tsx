@@ -39,6 +39,7 @@ import Image from "next/image";
 import type { IntegrationConfig } from "./types";
 import { logger } from "~/lib/logger";
 import { Input } from "~/components/ui/input";
+import { SalesloftWebhookSettings } from "./salesloft-webhook-settings";
 
 interface IntegrationsGridProps {
   _integrationsData: RouterOutputs["integrations"]["getIntegrations"];
@@ -186,12 +187,14 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
         void refetchIntegrations();
       },
     });
-  const { mutateAsync: linkSalesloftUser, isPending: linkSalesloftUserPending } =
-    api.onboarding.linkSalesloftUser.useMutation({
-      onSuccess: () => {
-        void refetchIntegrations();
-      },
-    });
+  const {
+    mutateAsync: linkSalesloftUser,
+    isPending: linkSalesloftUserPending,
+  } = api.onboarding.linkSalesloftUser.useMutation({
+    onSuccess: () => {
+      void refetchIntegrations();
+    },
+  });
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -938,7 +941,8 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                   integrationsData?.hasSalesloftAccess)) && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
                   <h4 className="mb-2 text-sm font-semibold text-gray-900">
-                    Account Linking {integrationsData?.isManager && "(Optional)"}
+                    Account Linking{" "}
+                    {integrationsData?.isManager && "(Optional)"}
                   </h4>
                   <p className="mb-3 text-xs text-gray-600">
                     {selectedIntegration.id === "slack"
@@ -989,8 +993,8 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                       }}
                       disabled={
                         selectedIntegration.id === "slack"
-                          ? linkSlackUserPending ?? !slackEmail
-                          : linkSalesloftUserPending ?? !salesloftEmail
+                          ? (linkSlackUserPending ?? !slackEmail)
+                          : (linkSalesloftUserPending ?? !salesloftEmail)
                       }
                       className="w-full"
                       size="sm"
@@ -1011,53 +1015,70 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                 </div>
               )}
 
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  Sync Settings
-                </h4>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Auto-sync
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Automatically sync data at regular intervals
-                    </p>
+              {/* Webhook Management for Salesloft (Managers only) */}
+              {selectedIntegration.id === "salesloft" ? (
+                <SalesloftWebhookSettings
+                  isManager={integrationsData?.isManager ?? false}
+                  hasSalesloftAccess={
+                    integrationsData?.hasSalesloftAccess ?? false
+                  }
+                  onUpdate={() => void refetchIntegrations()}
+                />
+              ) : (
+                <>
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-gray-900">
+                      Sync Settings
+                    </h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">
+                          Auto-sync
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Automatically sync data at regular intervals
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">
+                          Real-time updates
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Receive updates as they happen
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
                   </div>
-                  <Switch defaultChecked />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Real-time updates
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Receive updates as they happen
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-              </div>
 
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  Data Sync
-                </h4>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Contacts</span>
-                    <Switch defaultChecked />
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-gray-900">
+                      Data Sync
+                    </h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">Contacts</span>
+                        <Switch defaultChecked />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">
+                          Activities
+                        </span>
+                        <Switch defaultChecked />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">
+                          Opportunities
+                        </span>
+                        <Switch defaultChecked />
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Activities</span>
-                    <Switch defaultChecked />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Opportunities</span>
-                    <Switch defaultChecked />
-                  </div>
-                </div>
-              </div>
+                </>
+              )}
             </div>
           )}
 
