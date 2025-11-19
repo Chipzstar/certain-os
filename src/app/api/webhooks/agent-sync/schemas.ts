@@ -7,7 +7,7 @@ export const WebhookEventSchema = z.enum([
   "email_sync_complete",
   "calendar_sync_complete",
   "calendar_v2_sync_complete", // Calendar V2 webhook-driven sync
-  "calls_sync_complete",
+  "call_sync_complete",
   "agent_error",
   "recording_started",
   "recording_processed",

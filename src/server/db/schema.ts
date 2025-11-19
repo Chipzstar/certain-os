@@ -2,6 +2,7 @@
 // https://orm.drizzle.team/docs/sql-schema-declaration
 
 import { index, uniqueIndex, pgTableCreator, timestamp, text, boolean, integer, real } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 /**
  * This is an example of how to use the multi-project schema feature of Drizzle ORM. Use the same
@@ -117,15 +118,15 @@ export const teamInvite = createTable("team_invite", {
 export const accountEntity = createTable("account_entity", {
   id: text("id").primaryKey(),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   // Account identifiers
   name: text("name").notNull(),
   domain: text("domain"), // Primary email domain for auto-mapping
-  
+
   // External IDs
   salesforceAccountId: text("salesforceAccountId"),
   salesloftAccountId: text("salesloftAccountId"),
-  
+
   // Lightweight metadata
   industry: text("industry"),
   website: text("website"),
@@ -133,20 +134,20 @@ export const accountEntity = createTable("account_entity", {
   employeeCount: integer("employeeCount"),
   annualRevenue: integer("annualRevenue"),
   location: text("location"),
-  
+
   // Engagement metrics
   totalTouchpoints: integer("totalTouchpoints").notNull().default(0),
   lastTouchedAt: timestamp("lastTouchedAt"),
   engagementScore: real("engagementScore"), // 0-100
   engagementTrend: text("engagementTrend", { enum: ["increasing", "steady", "decreasing"] }),
-  
+
   // Status
   status: text("status", { enum: ["active", "inactive", "archived"] }).notNull().default("active"),
-  
+
   // Full Salesforce/Salesloft data (on-demand)
   salesforceData: text("salesforceData"), // JSON: fetched on-demand
   salesloftData: text("salesloftData"), // JSON: fetched on-demand
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -164,42 +165,42 @@ export const prospect = createTable("prospect", {
   id: text("id").primaryKey(),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
-  
+
   // Contact identifiers
   email: text("email").notNull(),
   name: text("name"),
   firstName: text("firstName"),
   lastName: text("lastName"),
-  
+
   // External IDs
   salesforceContactId: text("salesforceContactId"),
   salesloftPersonId: text("salesloftPersonId"),
-  
+
   // Contact details
   title: text("title"),
   phone: text("phone"),
   mobilePhone: text("mobilePhone"),
-  
+
   // Engagement metrics
   totalTouchpoints: integer("totalTouchpoints").notNull().default(0),
   lastTouchedAt: timestamp("lastTouchedAt"),
   engagementScore: real("engagementScore"), // 0-100
   responseRate: real("responseRate"), // % of emails responded to
   averageResponseTime: integer("averageResponseTime"), // hours
-  
+
   // Meeting behavior
   meetingsScheduled: integer("meetingsScheduled").notNull().default(0),
   meetingsAttended: integer("meetingsAttended").notNull().default(0),
   meetingsNoShow: integer("meetingsNoShow").notNull().default(0),
   showUpRate: real("showUpRate"), // %
-  
+
   // Status
   status: text("status", { enum: ["active", "inactive", "archived"] }).notNull().default("active"),
-  
+
   // Full data (on-demand)
   salesforceData: text("salesforceData"),
   salesloftData: text("salesloftData"),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -219,20 +220,20 @@ export const prospect = createTable("prospect", {
 export const touchpointMapping = createTable("touchpoint_mapping", {
   id: text("id").primaryKey(),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   // Email domain or contact email
   identifier: text("identifier").notNull(), // domain or email
   identifierType: text("identifierType", { enum: ["domain", "email"] }).notNull(),
-  
+
   // Manual mapping
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
-  
+
   // Override metadata
   source: text("source", { enum: ["auto", "manual"] }).notNull(),
   createdBy: text("createdBy").references(() => user.id, { onDelete: "set null" }),
   confidence: real("confidence"), // 0-1 for auto mappings
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -246,31 +247,31 @@ export const touchpointMapping = createTable("touchpoint_mapping", {
 // OAuth Integration Credentials (encrypted at rest)
 export const integrationCredential = createTable("integration_credential", {
   id: text("id").primaryKey(),
-  
+
   // Ownership
   userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").references(() => team.id, { onDelete: "cascade" }),
   companyId: text("companyId"),
-  
+
   // Integration details
   provider: text("provider", { enum: ["gmail", "calendar", "salesforce", "slack", "hubspot", "zoom", "tableau", "salesloft", "linkedin"] }).notNull(),
   scope: text("scope", { enum: ["user", "team", "company"] }).notNull(),
-  
+
   // Encrypted tokens
   encryptedAccessToken: text("encryptedAccessToken").notNull(),
   encryptedRefreshToken: text("encryptedRefreshToken"),
   tokenExpiresAt: timestamp("tokenExpiresAt"),
   scopes: text("scopes"), // JSON array of granted scopes
-  
+
   // Recall.ai Calendar V2 integration
   recallCalendarId: text("recallCalendarId"), // Recall.ai calendar ID when connected for recording
-  
+
   // Status and metadata
   status: text("status", { enum: ["active", "inactive", "expired", "revoked", "error"] }).notNull().default("active"),
   lastSyncedAt: timestamp("lastSyncedAt"),
   lastRefreshed: timestamp("lastRefreshed"),
   metadata: text("metadata"), // JSON: provider-specific data (instance URL, workspace ID, etc.)
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
@@ -280,43 +281,43 @@ export const meeting = createTable("meeting", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   externalId: text("externalId").notNull().unique(), // Google Calendar event ID
   title: text("title").notNull(),
   description: text("description"),
-  
+
   startTime: timestamp("startTime").notNull(),
   endTime: timestamp("endTime").notNull(),
   timezone: text("timezone"),
-  
+
   attendees: text("attendees"), // JSON array: [{email, name, responseStatus}]
   organizer: text("organizer"), // JSON: {email, name}
-  
+
   meetingType: text("meetingType", { enum: ["discovery", "demo", "follow-up", "check-in"] }),
   meetingLink: text("meetingLink"),
   location: text("location"),
-  
+
   status: text("status", { enum: ["scheduled", "in-progress", "completed", "cancelled", "no-show"] }).notNull().default("scheduled"),
-  
+
   // AI-generated fields
   aiSummary: text("aiSummary"),
   aiActionItems: text("aiActionItems"), // JSON array
   sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
-  
+
   // New meeting tracking fields
   booked: timestamp("booked"), // When the meeting was originally booked/scheduled
   alerts: text("alerts"), // JSON array: [{type, severity, message, createdAt}]
   probability: real("probability").default(50), // Show-up probability (0-100)
   suggestedActions: text("suggestedActions"), // JSON array: [{action, priority, dueDate?}]
-  
+
   // Account/Prospect mapping
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
-  
+
   // Recall.ai recording fields
   recallBotId: text("recallBotId"),
-  recordingStatus: text("recordingStatus", { 
-    enum: ["idle", "scheduled", "joining", "recording", "processing", "completed", "failed"] 
+  recordingStatus: text("recordingStatus", {
+    enum: ["idle", "scheduled", "joining", "recording", "processing", "completed", "failed"]
   }).default("idle"),
   recordingUrl: text("recordingUrl"),
   recordingData: text("recordingData"), /* Example: {
@@ -341,7 +342,7 @@ export const meeting = createTable("meeting", {
   recordingCompletedAt: timestamp("recordingCompletedAt"),
   recordingDuration: integer("recordingDuration"), // seconds
   recordingError: text("recordingError"),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -362,7 +363,7 @@ export const meetingFeedback = createTable("meeting_feedback", {
   id: text("id").primaryKey(),
   meetingId: text("meetingId").notNull().references(() => meeting.id, { onDelete: "cascade" }),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
-  
+
   // Qualification data
   prospectQualification: text("prospectQualification", { enum: ["qualified", "not-qualified", "needs-nurture"] }),
   painPoints: text("painPoints"), // JSON array
@@ -371,11 +372,11 @@ export const meetingFeedback = createTable("meeting_feedback", {
   timeline: text("timeline"),
   decisionMakers: text("decisionMakers"), // JSON array
   nextSteps: text("nextSteps"),
-  
+
   // Sentiment and scoring
   sentiment: text("sentiment", { enum: ["very positive", "positive", "neutral", "negative", "very negative"] }),
   qualificationScore: integer("qualificationScore"), // 0-100
-  
+
   // AI insights
   aiInsights: text("aiInsights"),
   keyQuotes: text("keyQuotes"), // JSON array
@@ -383,7 +384,7 @@ export const meetingFeedback = createTable("meeting_feedback", {
   whatWentWell: text("whatWentWell"), // JSON array - positive moments/achievements
   areasForImprovement: text("areasForImprovement"), // JSON array - coaching improvements
   futureTopics: text("futureTopics"), // JSON array - future topics & timeline
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
@@ -393,52 +394,53 @@ export const call = createTable("call", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   // External IDs
-  salesforceId: text("salesforceId").notNull().unique(), // Salesforce Task/Activity ID
+  salesforceId: text("salesforceId"), // Salesforce Task/Activity ID (nullable)
   salesloftId: text("salesloftId"), // Salesloft call ID (if available in SF metadata)
-  
+  salesloftCallDataRecordId: text("salesloftCallDataRecordId"), // Salesloft call data record ID
+
   // Contact information
   contactEmail: text("contactEmail"),
   contactName: text("contactName"),
   contactPhone: text("contactPhone"),
   opportunityId: text("opportunityId"), // Related opportunity
-  
+
   // Call details
   direction: text("direction", { enum: ["inbound", "outbound"] }).notNull(),
   disposition: text("disposition", { enum: ["connected", "voicemail", "no-answer", "busy", "wrong-number"] }),
   duration: integer("duration"), // seconds
   startTime: timestamp("startTime").notNull(),
   endTime: timestamp("endTime"),
-  
+
   // Content
   subject: text("subject"),
   description: text("description"), // Call notes from Salesforce
   recordingUrl: text("recordingUrl"),
   transcription: text("transcription"),
-  
+
   // Outcomes and classification
   callOutcome: text("callOutcome", { enum: ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified", "objection"] }),
   callPurpose: text("callPurpose", { enum: ["cold-call", "follow-up", "demo", "discovery"] }),
-  
+
   // AI analysis
   aiSummary: text("aiSummary"),
   sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
   keyTopics: text("keyTopics"), // JSON array
   talkTime: integer("talkTime"), // BDR talk time in seconds
   listenTime: integer("listenTime"), // Prospect talk time in seconds
-  
+
   // Salesforce metadata
   salesforceData: text("salesforceData"), // JSON: full SF data for reference
-  
+
   // Account/Prospect mapping
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
-  
+
   // Polling metadata
   salesloftSyncedAt: timestamp("salesloftSyncedAt"), // When fetched from Salesloft API
   aiProcessedAt: timestamp("aiProcessedAt"), // When AI analysis completed
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -446,9 +448,12 @@ export const call = createTable("call", {
   index("call_team_idx").on(t.teamId),
   index("call_salesforce_idx").on(t.salesforceId),
   index("call_salesloft_idx").on(t.salesloftId),
+  index("call_salesloft_cdr_idx").on(t.salesloftCallDataRecordId),
   index("call_start_time_idx").on(t.startTime),
   index("call_account_idx").on(t.accountId),
   index("call_prospect_idx").on(t.prospectId),
+  uniqueIndex("call_salesloft_id_unique").on(t.salesloftId).where(sql`"salesloftId" IS NOT NULL`),
+  uniqueIndex("call_salesloft_cdr_id_unique").on(t.salesloftCallDataRecordId).where(sql`"salesloftCallDataRecordId" IS NOT NULL`),
 ]);
 
 // Email conversations (from Gmail)
@@ -456,32 +461,32 @@ export const emailConversation = createTable("email_conversation", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   threadId: text("threadId").notNull().unique(), // Gmail thread ID
   subject: text("subject").notNull(),
-  
+
   lastMessageAt: timestamp("lastMessageAt").notNull(),
   messageCount: integer("messageCount").notNull().default(1),
   participants: text("participants"), // JSON array of email addresses
-  
+
   status: text("status", { enum: ["active", "archived", "snoozed"] }).notNull().default("active"),
   labels: text("labels"), // JSON array of Gmail labels
-  
+
   // Conversation-level AI analysis (from latest message)
-  latestIntent: text("latestIntent", { 
-    enum: ["interested", "question", "reschedule", "not-interested", "out-of-office", "neutral-reply", "unclear"] 
+  latestIntent: text("latestIntent", {
+    enum: ["interested", "question", "reschedule", "not-interested", "out-of-office", "neutral-reply", "unclear"]
   }),
-  latestSentiment: text("latestSentiment", { 
-    enum: ["positive", "neutral", "negative"] 
+  latestSentiment: text("latestSentiment", {
+    enum: ["positive", "neutral", "negative"]
   }),
-  latestUrgency: text("latestUrgency", { 
-    enum: ["high", "medium", "low"] 
+  latestUrgency: text("latestUrgency", {
+    enum: ["high", "medium", "low"]
   }),
-  
+
   // Account/Prospect mapping
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
@@ -499,28 +504,28 @@ export const emailMessage = createTable("email_message", {
   conversationId: text("conversationId")
     .notNull()
     .references(() => emailConversation.id, { onDelete: "cascade" }),
-  
+
   messageId: text("messageId").notNull().unique(), // Gmail message ID
   from: text("from").notNull(),
   to: text("to").notNull(), // JSON array
   cc: text("cc"), // JSON array
   bcc: text("bcc"), // JSON array
-  
+
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   bodyHtml: text("bodyHtml"),
   snippet: text("snippet"),
-  
+
   receivedAt: timestamp("receivedAt").notNull(),
   isRead: boolean("isRead").notNull().default(false),
   direction: text("direction", { enum: ["sent", "received"] }).notNull(),
-  
+
   // AI classification
   intent: text("intent", { enum: ["interested", "question", "reschedule", "not-interested", "out-of-office", "neutral-reply", "unclear"] }),
   intentConfidence: real("intentConfidence"), // 0-1
   sentiment: text("sentiment", { enum: ["positive", "neutral", "negative"] }),
   urgency: text("urgency", { enum: ["high", "medium", "low"] }),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 }, (t) => [
   index("email_message_conversation_idx").on(t.conversationId),
@@ -533,32 +538,32 @@ export const emailInsight = createTable("email_insight", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
-  insightType: text("insightType", { 
+
+  insightType: text("insightType", {
     enum: [
-      "response_time_slow", 
-      "engagement_spike", 
-      "hot_lead", 
-      "follow_up_needed", 
-      "competitor_mentioned", 
-      "pricing_question", 
+      "response_time_slow",
+      "engagement_spike",
+      "hot_lead",
+      "follow_up_needed",
+      "competitor_mentioned",
+      "pricing_question",
       "decision_maker_engaged"
-    ] 
+    ]
   }).notNull(),
-  
+
   title: text("title").notNull(),
   description: text("description").notNull(),
   severity: text("severity", { enum: ["info", "warning", "critical"] }).notNull(),
   actionable: boolean("actionable").notNull().default(false),
-  
+
   relatedEntityId: text("relatedEntityId"), // email_id, conversation_id, contact_id
   relatedEntityType: text("relatedEntityType", { enum: ["email", "conversation", "contact"] }),
-  
+
   metadata: text("metadata"), // JSON: additional context
-  
+
   dismissedAt: timestamp("dismissedAt"),
   dismissedBy: text("dismissedBy").references(() => user.id),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
 
@@ -567,8 +572,8 @@ export const callInsight = createTable("call_insight", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
-  insightType: text("insightType", { 
+
+  insightType: text("insightType", {
     enum: [
       "low_question_count",
       "missing_follow_up",
@@ -578,32 +583,32 @@ export const callInsight = createTable("call_insight", {
       "call_quality_low",
       "discovery_gap",
       "next_steps_unclear"
-    ] 
+    ]
   }).notNull(),
-  
+
   title: text("title").notNull(),
   description: text("description").notNull(),
   severity: text("severity", { enum: ["info", "warning", "critical"] }).notNull(),
   priority: text("priority", { enum: ["low", "medium", "high", "best-practice"] }).notNull(),
   actionable: boolean("actionable").notNull().default(false),
-  
+
   // Related call
   callId: text("callId").notNull().references(() => call.id, { onDelete: "cascade" }),
-  
+
   // Detailed analysis data (JSON)
   analysisData: text("analysisData"), // JSON: [{type, title, description}, ...]
   recommendations: text("recommendations"), // JSON: string array
-  
+
   metadata: text("metadata"), // JSON: additional context (call duration, key metrics, etc.)
-  
+
   // AI analysis metadata
   confidence: real("confidence"), // AI confidence score (0-1)
   processingDuration: integer("processingDuration"), // Milliseconds for AI analysis
   qualityScore: integer("qualityScore"), // 0-100 for Cold Call Quality KPI
-  
+
   dismissedAt: timestamp("dismissedAt"),
   dismissedBy: text("dismissedBy").references(() => user.id),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 }, (t) => [
   index("call_insight_bdr_idx").on(t.bdrId),
@@ -617,21 +622,21 @@ export const performanceMetric = createTable("performance_metric", {
   id: text("id").primaryKey(),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   date: timestamp("date").notNull(),
-  
+
   // Email metrics
   emailsSent: integer("emailsSent").notNull().default(0),
   emailsReceived: integer("emailsReceived").notNull().default(0),
   emailResponseRate: real("emailResponseRate"), // percentage
   avgEmailResponseTime: integer("avgEmailResponseTime"), // hours
-  
+
   // Meeting metrics
   meetingsScheduled: integer("meetingsScheduled").notNull().default(0),
   meetingsCompleted: integer("meetingsCompleted").notNull().default(0),
   meetingNoShows: integer("meetingNoShows").notNull().default(0),
   meetingConversionRate: real("meetingConversionRate"), // scheduled -> completed %
-  
+
   // Call metrics
   callsMade: integer("callsMade").notNull().default(0),
   callsConnected: integer("callsConnected").notNull().default(0),
@@ -640,13 +645,13 @@ export const performanceMetric = createTable("performance_metric", {
   averageCallDuration: integer("averageCallDuration"), // seconds
   callConnectRate: real("callConnectRate"), // percentage
   talkToListenRatio: real("talkToListenRatio"), // ideal is ~40:60
-  
+
   // Conversion metrics
   leadsGenerated: integer("leadsGenerated").notNull().default(0),
   leadsQualified: integer("leadsQualified").notNull().default(0),
   opportunitiesCreated: integer("opportunitiesCreated").notNull().default(0),
   pipelineValue: integer("pipelineValue"), // in cents
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
@@ -688,8 +693,8 @@ export const crmAction = createTable("crm_action", {
 
   // Stage updates
   stageUpdated: boolean("stageUpdated").notNull().default(false),
-  previousStage: text("previousStage"),
-  newStage: text("newStage"),
+  previousStage: text("previousStage", { enum: ["prospecting", "qualified", "engaged", "demo-scheduled", "disqualified"] }),
+  newStage: text("newStage", { enum: ["prospecting", "qualified", "engaged", "demo-scheduled", "disqualified"] }),
   stageUpdateReason: text("stageUpdateReason"),
 
   // AI metadata
@@ -715,70 +720,70 @@ export const crmAction = createTable("crm_action", {
 // Slack messages sent by BDMs to BDRs (or automated by AI system)
 export const slackMessage = createTable("slack_message", {
   id: text("id").primaryKey(),
-  
+
   // Sender and recipient (sentByBdmId nullable for automated messages)
   sentByBdmId: text("sentByBdmId").references(() => user.id, { onDelete: "cascade" }),
   sentToBdrId: text("sentToBdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   // Slack metadata
   slackMessageId: text("slackMessageId"), // Slack message timestamp
   slackChannelId: text("slackChannelId"), // DM channel ID
   slackWorkspaceId: text("slackWorkspaceId").notNull(),
-  
+
   // Message content
   messageType: text("messageType", { enum: ["insight", "action", "alert", "feedback"] }).notNull(),
   title: text("title"),
   content: text("content").notNull(),
-  
+
   // Related entities
   relatedEntityId: text("relatedEntityId"), // email_id, meeting_id, call_id, insight_id
   relatedEntityType: text("relatedEntityType", { enum: ["email", "meeting", "call", "insight"] }),
-  
+
   // Status
   status: text("status", { enum: ["sent", "delivered", "read", "failed"] }).notNull().default("sent"),
   sentAt: timestamp("sentAt").notNull(),
   deliveredAt: timestamp("deliveredAt"),
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
 
 // Salesforce notes (audit log for AI-generated notes synced to Salesforce)
 export const salesforceNote = createTable("salesforce_note", {
   id: text("id").primaryKey(),
-  
+
   // Creator and team
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
-  
+
   // Salesforce metadata
   salesforceNoteId: text("salesforceNoteId"), // ContentNote ID in Salesforce
   salesforceContactId: text("salesforceContactId"), // Contact it's linked to
   salesforceAccountId: text("salesforceAccountId"), // Account it's linked to
-  
+
   // Note content and metadata
   noteType: text("noteType", { enum: ["meeting", "call", "email"] }).notNull(),
   noteLevel: text("noteLevel", { enum: ["contact", "account"] }).notNull().default("contact"),
   title: text("title").notNull(),
   content: text("content").notNull(), // The AI-generated note content
-  
+
   // Related touchpoint
   relatedEntityId: text("relatedEntityId").notNull(), // meeting_id, call_id, email_message_id
   relatedEntityType: text("relatedEntityType", { enum: ["meeting", "call", "email"] }).notNull(),
-  
+
   // AI generation metadata
   llmProvider: text("llmProvider", { enum: ["gemini", "openai"] }).notNull(), // Which LLM was used
   llmModel: text("llmModel").notNull(), // e.g., "gemini-2.5-flash", "gpt-4o-mini"
   generationDuration: integer("generationDuration"), // milliseconds
-  
+
   // Account/Prospect mapping
   accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
   prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
-  
+
   // Status tracking
   status: text("status", { enum: ["pending", "created", "failed"] }).notNull().default("pending"),
   errorMessage: text("errorMessage"), // If failed
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   syncedAt: timestamp("syncedAt"), // When successfully created in Salesforce
 }, (t) => [
@@ -794,23 +799,23 @@ export const salesforceNote = createTable("salesforce_note", {
 // Agent run history (audit and debugging)
 export const agentRun = createTable("agent_run", {
   id: text("id").primaryKey(),
-  
+
   // What was run
   agentType: text("agentType", { enum: ["gmail_monitor", "calendar_sync", "salesforce_sync", "slack_bot"] }).notNull(),
   scope: text("scope", { enum: ["bdr", "team", "company"] }).notNull(),
   scopeId: text("scopeId"), // user_id, team_id, or company_id
-  
+
   // Status
   status: text("status", { enum: ["running", "completed", "failed", "partial"] }).notNull(),
   startedAt: timestamp("startedAt").notNull(),
   completedAt: timestamp("completedAt"),
-  
+
   // Results
   itemsProcessed: integer("itemsProcessed").notNull().default(0),
   itemsFailed: integer("itemsFailed").notNull().default(0),
   errorMessage: text("errorMessage"),
   metadata: text("metadata"), // JSON: run details, errors, etc.
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 }, (t) => [
   index("agent_run_type_idx").on(t.agentType),
@@ -823,21 +828,21 @@ export const report = createTable("report", {
   id: text("id").primaryKey(),
   userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").references(() => team.id, { onDelete: "cascade" }),
-  
+
   reportName: text("reportName").notNull(),
-  context: text("context", { 
-    enum: ["forecasts", "pipeline", "revenue", "home", "deals", "meetings", "calls", "emails"] 
+  context: text("context", {
+    enum: ["forecasts", "pipeline", "revenue", "home", "deals", "meetings", "calls", "emails"]
   }).notNull(),
-  
+
   fileType: text("fileType", { enum: ["excel", "sheets", "pdf", "docs", "csv"] }).notNull(),
   gcsPath: text("gcsPath").notNull(), // GCS bucket path
   fileSize: integer("fileSize"), // bytes
-  
+
   status: text("status", { enum: ["generating", "completed", "failed", "archived"] }).notNull().default("generating"),
   errorMessage: text("errorMessage"),
-  
+
   promptUsed: text("promptUsed"), // The generation prompt
-  
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 }, (t) => [
