@@ -28,6 +28,12 @@ export interface UpdateWebhookSubscriptionParams {
   callback_token?: string;
 }
 
+export const webhookEventTypes = [
+  "call_data_record_created",
+  "call_data_record_updated",
+  "conversation_transcript_created",
+] as const;
+
 /**
  * Create a webhook subscription in Salesloft
  */

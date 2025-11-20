@@ -7,6 +7,7 @@ import {
   updateWebhookSubscription,
   deleteWebhookSubscription,
   generateCallbackToken,
+  webhookEventTypes,
 } from "~/lib/salesloft-webhook-client";
 import { hasSalesforceAccess } from "~/lib/oauth/providers/salesforce";
 import { hasSlackAccess, hasSlackUserIdLinked } from "~/lib/oauth/providers/slack";
@@ -1153,11 +1154,6 @@ export const integrationsRouter = createTRPCRouter({
         : {};
 
       const existingSubscriptions = metadata.webhook_subscriptions ?? {};
-      const eventTypes = [
-        "call_data_record_created",
-        "call_data_record_updated",
-        "conversation_transcript_created",
-      ] as const;
 
       const updatedSubscriptions: Record<
         string,
@@ -1165,7 +1161,7 @@ export const integrationsRouter = createTRPCRouter({
       > = {};
 
       // Update or create webhook subscriptions
-      for (const eventType of eventTypes) {
+      for (const eventType of webhookEventTypes) {
         try {
           const existing = existingSubscriptions[eventType];
           if (existing) {

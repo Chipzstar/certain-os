@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
         let payload: unknown;
         try {
             payload = JSON.parse(body) as SalesloftWebhookPayload;
-            logger.debug("Parsed Salesloft webhook payload", { payload });
+            logger.info("Parsed Salesloft webhook payload", { payload });
         } catch (error) {
             logger.error("Invalid JSON payload", { error, body });
             return NextResponse.json(

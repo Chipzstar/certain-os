@@ -9,6 +9,7 @@ import { exchangeSalesloftCode, type OAuthCallbackParams, type OAuthCallbackResu
 import {
   createWebhookSubscription,
   generateCallbackToken,
+  webhookEventTypes,
 } from "~/lib/salesloft-webhook-client";
 import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 import { encryptToken } from "~/server/crypto";
@@ -111,11 +112,7 @@ export async function handleSalesloftCallback(
     > = {};
 
     // Create webhook subscriptions for call data record events and transcript events
-    const eventTypes = [
-      "call_data_record_created",
-      "call_data_record_updated",
-      "conversation_transcript_created",
-    ] as const;
+    const eventTypes = webhookEventTypes;
 
     for (const eventType of eventTypes) {
       try {
