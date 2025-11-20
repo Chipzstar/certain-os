@@ -1138,7 +1138,7 @@ export const integrationsRouter = createTRPCRouter({
 
       // Generate new callback token
       const newCallbackToken = generateCallbackToken();
-      const callbackUrl = `${env.BETTER_AUTH_URL}/api/webhooks/salesloft`;
+      const callbackUrl = `${env.DEV_WEBHOOK_BASE_URL ?? env.BETTER_AUTH_URL}/api/webhooks/salesloft`;
 
       // Parse existing metadata
       const metadata = integration.metadata

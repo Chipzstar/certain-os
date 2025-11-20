@@ -1,0 +1,8 @@
+{
+  "url": "https://present-shepherd-shining.ngrok-free.app/api/webhooks/salesloft",
+  "headers": {
+    "x-salesloft-event": "call_data_record_created",
+    "x-salesloft-signature": "WLgdQZ4bRaK0EVEC0634PA",
+    "x-salesloft-callback-token": "6be5b487a2473d103fdcb194f592e3effb73bd3dc9e495ab5ce57433a3aee25e"
+  }
+}

@@ -29,6 +29,7 @@
     "dev:ngrok": "BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app NEXT_PUBLIC_BETTER_AUTH_URL=https://present-shepherd-shining.ngrok-free.app next dev --turbo",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
     "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
+    "decrypt:oauth": "pnpm with-env tsx scripts/decrypt-oauth-token.ts",
     "generate:encryption-key": "pnpm with-env tsx scripts/generate-encryption-key.ts",
     "lint": "next lint",
     "lint:fix": "next lint --fix",

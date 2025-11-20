@@ -29,12 +29,13 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_ID: z.string(),
     SALESLOFT_OAUTH_CLIENT_SECRET: z.string(),
     OAUTH_ENCRYPTION_KEY: z.string(), // Fernet key (32 bytes, base64url encoded)
-    WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
     PYTHON_BACKEND_API_KEY: z.string(), // API key for calling Python backend
     RECALL_AI_WEBHOOK_SECRET: z.string(), // Recall.ai webhook signature verification
     RECALL_AI_API_KEY: z.string(), // Recall.ai API key
     RECALL_AI_BASE_URL: z.string().url().default("https://us-west-2.recall.ai"), // Recall.ai API base URL
-    TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(","))
+    TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(",")),
+    WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
+    DEV_WEBHOOK_BASE_URL: z.string().url().optional(),
   },
 
   /**
@@ -72,12 +73,13 @@ export const env = createEnv({
     SALESLOFT_OAUTH_CLIENT_ID: process.env.SALESLOFT_OAUTH_CLIENT_ID,
     SALESLOFT_OAUTH_CLIENT_SECRET: process.env.SALESLOFT_OAUTH_CLIENT_SECRET,
     OAUTH_ENCRYPTION_KEY: process.env.OAUTH_ENCRYPTION_KEY,
-    WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
     PYTHON_BACKEND_API_KEY: process.env.PYTHON_BACKEND_API_KEY,
     RECALL_AI_WEBHOOK_SECRET: process.env.RECALL_AI_WEBHOOK_SECRET,
     RECALL_AI_API_KEY: process.env.RECALL_AI_API_KEY,
     RECALL_AI_BASE_URL: process.env.RECALL_AI_BASE_URL,
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
+    WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
+    DEV_WEBHOOK_BASE_URL: process.env.DEV_WEBHOOK_BASE_URL,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
