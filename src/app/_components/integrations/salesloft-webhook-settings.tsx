@@ -8,7 +8,7 @@ import { api } from "~/trpc/react";
 interface SalesloftWebhookSettingsProps {
   isManager: boolean;
   hasSalesloftAccess: boolean;
-  onUpdate?: () => void;
+  onUpdate: () => void;
 }
 
 export function SalesloftWebhookSettings({
@@ -17,7 +17,7 @@ export function SalesloftWebhookSettings({
   onUpdate,
 }: SalesloftWebhookSettingsProps) {
   // Only fetch webhook status if user is manager and has Salesloft access
-  const { data: webhookStatus } = api.integrations.getSalesloftWebhookStatus.useQuery(
+  const { data: webhookStatus, refetch: refetchWebhookStatus } = api.integrations.getSalesloftWebhookStatus.useQuery(
     undefined,
     {
       enabled: isManager && hasSalesloftAccess,
@@ -28,7 +28,8 @@ export function SalesloftWebhookSettings({
     api.integrations.updateSalesloftWebhookSubscription.useMutation({
       onSuccess: () => {
         toast.success("Webhook subscription updated successfully");
-        onUpdate?.();
+        void refetchWebhookStatus();
+        onUpdate();
       },
       onError: (error: { message: string }) => {
         toast.error(`Failed to update webhook: ${error.message}`);
@@ -39,7 +40,8 @@ export function SalesloftWebhookSettings({
     api.integrations.deleteSalesloftWebhookSubscription.useMutation({
       onSuccess: () => {
         toast.success("Webhook subscriptions deleted successfully");
-        onUpdate?.();
+        void refetchWebhookStatus();
+        onUpdate();
       },
       onError: (error: { message: string }) => {
         toast.error(`Failed to delete webhook: ${error.message}`);
