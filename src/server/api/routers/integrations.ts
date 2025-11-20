@@ -1156,6 +1156,7 @@ export const integrationsRouter = createTRPCRouter({
       const eventTypes = [
         "call_data_record_created",
         "call_data_record_updated",
+        "conversation_transcript_created",
       ] as const;
 
       const updatedSubscriptions: Record<
