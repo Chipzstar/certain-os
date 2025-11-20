@@ -23,6 +23,7 @@ import { labelize } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import type { RouterOutputs } from "~/trpc/react";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
+import { formatTimestamp } from "~/lib/transcript-processor";
 
 type CallDetail = RouterOutputs["calls"]["getCallById"];
 
@@ -116,6 +117,12 @@ export function CallDetailDrawer({
   const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
     { accountId: call?.accountId ?? "", type: "all", limit: 10 },
     { enabled: !!call?.accountId && open },
+  );
+
+  // Fetch transcript data on-demand when transcript tab is active
+  const { data: transcriptData, isLoading: isLoadingTranscript } = api.calls.getTranscriptData.useQuery(
+    { callId: callId ?? "" },
+    { enabled: !!callId && open && !!call?.transcriptUrl },
   );
 
   return (
@@ -302,7 +309,7 @@ export function CallDetailDrawer({
                 )}
 
                 {/* Call Transcript */}
-                {call.transcription && (
+                {call.transcriptUrl && (
                   <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                     <div className="mb-4 flex items-center justify-between">
                       <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
@@ -322,11 +329,35 @@ export function CallDetailDrawer({
                         </Button>
                       )}
                     </div>
-                    <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
-                      <pre className="font-mono text-sm whitespace-pre-wrap text-gray-700">
-                        {call.transcription}
-                      </pre>
-                    </div>
+                    {isLoadingTranscript ? (
+                      <div className="flex items-center justify-center p-8">
+                        <p className="text-sm text-gray-500">Loading transcript...</p>
+                      </div>
+                    ) : transcriptData && transcriptData.length > 0 ? (
+                      <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
+                        <div className="space-y-3">
+                          {transcriptData.map((entry, index) => (
+                            <div key={index} className="text-sm">
+                              <div className="mb-1 flex items-center gap-2">
+                                <span className="font-semibold text-gray-900">
+                                  {entry.speaker}
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                  {formatTimestamp(entry.timestamp)}
+                                </span>
+                              </div>
+                              <p className="text-gray-700">{entry.text}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center p-8">
+                        <p className="text-sm text-gray-500">
+                          Transcript not available or URL expired
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -479,21 +510,45 @@ export function CallDetailDrawer({
                     )}
 
                     {/* Call Transcript */}
-                    {call.transcription && (
+                    {call.transcriptUrl && (
                       <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                         <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
                           <RiPlayLine className="h-5 w-5" />
                           Call Transcript
                         </h3>
-                        <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
-                          <pre className="font-mono text-sm whitespace-pre-wrap text-gray-700">
-                            {call.transcription}
-                          </pre>
-                        </div>
+                        {isLoadingTranscript ? (
+                          <div className="flex items-center justify-center p-8">
+                            <p className="text-sm text-gray-500">Loading transcript...</p>
+                          </div>
+                        ) : transcriptData && transcriptData.length > 0 ? (
+                          <div className="max-h-96 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
+                            <div className="space-y-3">
+                              {transcriptData.map((entry, index) => (
+                                <div key={index} className="text-sm">
+                                  <div className="mb-1 flex items-center gap-2">
+                                    <span className="font-semibold text-gray-900">
+                                      {entry.speaker}
+                                    </span>
+                                    <span className="text-xs text-gray-500">
+                                      {formatTimestamp(entry.timestamp)}
+                                    </span>
+                                  </div>
+                                  <p className="text-gray-700">{entry.text}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center p-8">
+                            <p className="text-sm text-gray-500">
+                              Transcript not available or URL expired
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {!call.recordingUrl && !call.transcription && (
+                    {!call.recordingUrl && !call.transcriptUrl && (
                       <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
                         <RiPlayLine className="mb-3 h-12 w-12 text-gray-400" />
                         <p className="text-sm text-gray-500">No recording or transcript available for this call</p>

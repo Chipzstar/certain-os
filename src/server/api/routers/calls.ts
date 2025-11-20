@@ -8,6 +8,7 @@ import type { SalesforceData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { logger } from "~/lib/logger";
 import { calculatePercentageChange } from "~/lib/utils";
+import { processSalesloftTranscript, type SalesloftRecordingTranscription } from "~/lib/transcript-processor";
 
 /**
  * Calls tRPC Router
@@ -36,7 +37,7 @@ export const callsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { user: { id: userId } } = ctx;
       const { bdrId, direction, disposition, callOutcome, callPurpose, startDate, endDate, limit, offset } = input;
-      
+
       if (bdrId) {
         logger.info(`Getting calls for BDR: ${bdrId}`);
       }
@@ -213,6 +214,63 @@ export const callsRouter = createTRPCRouter({
     }),
 
   /**
+   * Get transcript data for a call
+   */
+  getTranscriptData: managerProcedure
+    .input(z.object({ callId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { isAdmin } = ctx;
+      const { callId } = input;
+
+      const [callRecord] = await ctx.db
+        .select()
+        .from(call)
+        .where(eq(call.id, callId))
+        .limit(1);
+
+      if (!callRecord?.transcriptUrl) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Transcript URL not found",
+        });
+      }
+
+      // Verify BDR is in manager's team
+      const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
+      if (!isAdmin && !managedBdrIds.includes(callRecord.bdrId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view transcript data for calls in your team",
+        });
+      }
+
+      // Fetch transcript data from Salesloft (server-side to avoid CORS)
+      const response = await fetch(callRecord.transcriptUrl);
+
+      // Check if URL has expired
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null) as { code?: string; detail?: string } | null;
+
+        if (errorData?.code === "permission_denied" && errorData?.detail?.includes("Expired token")) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "TRANSCRIPT_URL_EXPIRED",
+          });
+        }
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to fetch transcript data",
+        });
+      }
+
+      const rawTranscript = await response.json() as SalesloftRecordingTranscription;
+      // Process Salesloft transcript format (RecordingTranscription schema)
+      const processed = processSalesloftTranscript(rawTranscript);
+      return processed;
+    }),
+
+  /**
    * Get call statistics for BDM's team
    */
   getCallStats: managerProcedure
@@ -328,7 +386,7 @@ export const callsRouter = createTRPCRouter({
 
         // Calculate derived metrics (similar to CallsKPISection)
         const meetingsBooked = byOutcome["meeting-scheduled"] ?? 0;
-        const callToMeetingRate = connectedCalls.length > 0 
+        const callToMeetingRate = connectedCalls.length > 0
           ? (meetingsBooked / connectedCalls.length) * 100
           : 0;
 
@@ -373,7 +431,7 @@ export const callsRouter = createTRPCRouter({
         const periodDuration = endDate.getTime() - startDate.getTime();
         const prevStartDate = new Date(startDate.getTime() - periodDuration);
         const prevEndDate = new Date(startDate.getTime());
-        
+
         const previousStats = await calculateStats(prevStartDate, prevEndDate);
 
         // Calculate percentage changes for all metrics

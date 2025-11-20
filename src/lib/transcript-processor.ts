@@ -132,3 +132,58 @@ export async function fetchAndProcessTranscript(
   }
 }
 
+/**
+ * Salesloft transcript interfaces (RecordingTranscription schema)
+ */
+interface SalesloftSentenceItem {
+  type: "pronunciation" | "punctuation";
+  start_time: number;
+  end_time: number;
+  recording_attendee_id: string;
+  content: string;
+}
+
+interface SalesloftSentence {
+  start_time: number;
+  end_time: number;
+  items: SalesloftSentenceItem[];
+  text: string;
+  recording_attendee_id: string;
+}
+
+export interface SalesloftRecordingTranscription {
+  recording_id: string;
+  organization_id: string;
+  recording_transcription_id: string;
+  language_code: string;
+  sentences: SalesloftSentence[];
+}
+
+/**
+ * Processes Salesloft transcript JSON (RecordingTranscription format) into ProcessedTranscriptEntry format
+ */
+export function processSalesloftTranscript(
+  rawTranscript: SalesloftRecordingTranscription
+): ProcessedTranscriptEntry[] {
+  const processed: ProcessedTranscriptEntry[] = [];
+
+  for (const sentence of rawTranscript.sentences) {
+    if (!sentence.text || sentence.text.trim().length === 0) continue;
+
+    // Use recording_attendee_id as speaker identifier
+    // In a real implementation, you might want to map this to actual names
+    const speakerId = sentence.recording_attendee_id || "unknown";
+    const speaker = `Speaker ${speakerId}`;
+
+    processed.push({
+      speaker,
+      text: sentence.text.trim(),
+      timestamp: sentence.start_time,
+      endTimestamp: sentence.end_time,
+      isHost: false, // Salesloft doesn't provide host information in this format
+    });
+  }
+
+  return processed;
+}
+

@@ -417,7 +417,16 @@ export const call = createTable("call", {
   subject: text("subject"),
   description: text("description"), // Call notes from Salesforce
   recordingUrl: text("recordingUrl"),
-  transcription: text("transcription"),
+  transcriptUrl: text("transcriptUrl"),
+  transcriptData: text("transcriptData"), /* Example: {
+    "transcript_id": "6f471b56-064d-4373-8374-337108247662",
+    "conversation_id": "782b0a60-60a4-45f0-bf75-ec548829a2d4",
+    "language_code": "en-US",
+    "sentence_count": 150,
+    "word_count": 3247,
+    "fetched_at": "2025-11-18T11:30:44.703Z",
+    "format_version": "salesloft_v1"
+  }*/
 
   // Outcomes and classification
   callOutcome: text("callOutcome", { enum: ["meeting-scheduled", "follow-up-needed", "not-interested", "qualified", "objection"] }),

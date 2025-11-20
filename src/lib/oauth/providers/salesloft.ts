@@ -110,10 +110,11 @@ export async function handleSalesloftCallback(
       { id: number; callback_token: string }
     > = {};
 
-    // Create webhook subscriptions for call data record events
+    // Create webhook subscriptions for call data record events and transcript events
     const eventTypes = [
       "call_data_record_created",
       "call_data_record_updated",
+      "conversation_transcript_created",
     ] as const;
 
     for (const eventType of eventTypes) {

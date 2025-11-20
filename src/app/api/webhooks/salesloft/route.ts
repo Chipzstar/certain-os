@@ -1,22 +1,19 @@
-import { type NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { and, eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
 import { logger } from "~/lib/logger";
 import { db } from "~/server/db";
 import { integrationCredential } from "~/server/db/schema";
-import { eq, and } from "drizzle-orm";
 import {
     handleCallDataRecordCreated,
     handleCallDataRecordUpdated,
+    handleConversationTranscriptCreated,
 } from "./handlers";
-import { env } from "~/env";
+import type { TranscriptPayload } from "./handlers/transcript-handlers";
 
 /**
  * Salesloft webhook payload interface for call data record events
  * 
- * The payload can be:
- * 1. Direct call data record (most common)
- * 2. Wrapped in a `data` property
- * 3. Wrapped in a `call_data_record` property
  */
 interface SalesloftCallDataRecordPayload {
     call: null | {
@@ -68,25 +65,24 @@ interface SalesloftCallDataRecordPayload {
 /**
  * Salesloft webhook payload wrapper types
  */
-type SalesloftWebhookPayload =
-    | SalesloftCallDataRecordPayload
-    | { data: SalesloftCallDataRecordPayload;[key: string]: unknown }
-    | { call_data_record: SalesloftCallDataRecordPayload;[key: string]: unknown };
+type SalesloftWebhookPayload = SalesloftCallDataRecordPayload | TranscriptPayload;
 
-type SubscriptionEvent = 'call_data_record_created' | 'call_data_record_updated';
+type SubscriptionEvent = 'call_data_record_created' | 'call_data_record_updated' | 'conversation_transcript_created';
 
 /**
  * Webhook endpoint for Salesloft to push call data record events.
  * 
  * POST /api/webhooks/salesloft
  * 
- * Authentication: callback_token verification
+ * Authentication: HMAC SHA1 signature verification with callback_token
  * Header: x-salesloft-signature
  * Header: x-salesloft-event
+ * Header: x-salesloft-callback-token (optional) - used for testing
  * 
  * Events:
  * - call_data_record_created: New call data record created
  * - call_data_record_updated: Call data record updated
+ * - conversation_transcript_created: Conversation transcript created
  */
 
 /**
@@ -251,10 +247,13 @@ export async function POST(request: NextRequest) {
         // Route to appropriate handler based on event type from header
         switch (eventType) {
             case "call_data_record_created":
-                await handleCallDataRecordCreated(payload, teamId, matchingCredential);
+                await handleCallDataRecordCreated(payload as SalesloftCallDataRecordPayload, teamId, matchingCredential);
                 break;
             case "call_data_record_updated":
-                await handleCallDataRecordUpdated(payload, teamId, matchingCredential);
+                await handleCallDataRecordUpdated(payload as SalesloftCallDataRecordPayload, teamId, matchingCredential);
+                break;
+            case "conversation_transcript_created":
+                await handleConversationTranscriptCreated(payload as TranscriptPayload, teamId, matchingCredential);
                 break;
             default:
                 logger.warn("Unknown Salesloft webhook event type", { eventType });
