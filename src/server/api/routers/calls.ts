@@ -9,6 +9,8 @@ import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { logger } from "~/lib/logger";
 import { calculatePercentageChange } from "~/lib/utils";
 import { processSalesloftTranscript, type SalesloftRecordingTranscription } from "~/lib/transcript-processor";
+import { getTeamSalesloftIntegration } from "~/lib/oauth/providers/salesloft";
+import { decryptToken } from "~/server/crypto";
 
 /**
  * Calls tRPC Router
@@ -245,23 +247,139 @@ export const callsRouter = createTRPCRouter({
       }
 
       // Fetch transcript data from Salesloft (server-side to avoid CORS)
-      const response = await fetch(callRecord.transcriptUrl);
+      let response = await fetch(callRecord.transcriptUrl);
 
       // Check if URL has expired
       if (!response.ok) {
-        const errorData = await response.json().catch(() => null) as { code?: string; detail?: string } | null;
+        const errorData = await response.text();
+        logger.error("Failed to fetch transcript data", errorData);
 
-        if (errorData?.code === "permission_denied" && errorData?.detail?.includes("Expired token")) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "TRANSCRIPT_URL_EXPIRED",
-          });
+        // Try to parse XML error response to detect ExpiredToken
+        let expiredToken = false;
+        if (typeof errorData === "string" && errorData.includes("<Code>ExpiredToken</Code>")) {
+          expiredToken = true;
         }
 
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch transcript data",
-        });
+        if (expiredToken) {
+          logger.info("Transcript URL expired, attempting to refresh", { callId });
+
+          // Parse transcript metadata to get transcript_id and conversation_id
+          let transcriptId: string | null = null;
+
+          if (callRecord.transcriptData) {
+            try {
+              const transcriptMetadata = JSON.parse(callRecord.transcriptData) as {
+                transcript_id?: string;
+                [key: string]: unknown;
+              };
+              transcriptId = transcriptMetadata.transcript_id ?? null;
+            } catch (error) {
+              logger.error("Failed to parse transcript metadata", { error, transcriptData: callRecord.transcriptData });
+            }
+          }
+
+          if (!transcriptId) {
+            logger.error("Missing transcript_id metadata", {
+              transcriptId,
+              transcriptData: callRecord.transcriptData,
+            });
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Cannot refresh transcript: missing transcript_id or conversation_id",
+            });
+          }
+
+          // Get team's Salesloft integration credentials
+          const integration = await getTeamSalesloftIntegration(callRecord.teamId);
+          if (!integration) {
+            logger.error("No Salesloft integration found for team", { teamId: callRecord.teamId });
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Salesloft integration not found for team",
+            });
+          }
+
+          // Decrypt access token
+          const accessToken = decryptToken(integration.encryptedAccessToken);
+
+          // Call Salesloft API to get fresh transcript URL
+          // GET /v2/conversations/{conversation_id}/transcriptions/{transcript_id}/artifact
+          const artifactUrl = `https://api.salesloft.com/v2/transcriptions/${transcriptId}/artifact`;
+          logger.info("Fetching fresh transcript URL from Salesloft API", {
+            artifactUrl,
+            transcriptId,
+          });
+
+          const artifactResponse = await fetch(artifactUrl, {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+          });
+
+          if (!artifactResponse.ok) {
+            const errorText = await artifactResponse.text();
+            logger.error("Failed to fetch transcript artifact from Salesloft", {
+              status: artifactResponse.status,
+              statusText: artifactResponse.statusText,
+              error: errorText,
+            });
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Failed to refresh transcript URL from Salesloft",
+            });
+          }
+
+          const artifactData = (await artifactResponse.json()) as {
+            data: {
+              id: string;
+              url: string;
+              content_type: string;
+              language_code: string;
+              created_at: string;
+              updated_at: string;
+              conversation: {
+                id: string;
+                _href: string;
+              };
+            };
+          };
+
+          const freshTranscriptUrl = artifactData.data.url;
+          logger.info("Received fresh transcript URL, updating call record", {
+            callId,
+            freshTranscriptUrl,
+          });
+
+          // Update call record with fresh transcript URL
+          await ctx.db
+            .update(call)
+            .set({
+              transcriptUrl: freshTranscriptUrl,
+            })
+            .where(eq(call.id, callId));
+
+          // Fetch transcript using the fresh URL
+          response = await fetch(freshTranscriptUrl);
+          if (!response.ok) {
+            const errorText = await response.text();
+            logger.error("Failed to fetch transcript with fresh URL", {
+              status: response.status,
+              statusText: response.statusText,
+              error: errorText,
+            });
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Failed to fetch transcript data with refreshed URL",
+            });
+          }
+        } else {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to fetch transcript data",
+          });
+        }
       }
 
       const rawTranscript = await response.json() as SalesloftRecordingTranscription;

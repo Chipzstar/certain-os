@@ -49,7 +49,7 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "bg-background fixed z-50 flex flex-col justify-center my-auto rounded-2xl",
+        "bg-background fixed z-50 flex flex-col justify-center my-auto rounded-2xl overflow-x-hidden",
         direction === "bottom" &&
           "inset-x-0 bottom-0 mt-24 h-auto rounded-t-[10px]",
         direction === "top" && "inset-x-0 top-0 mb-24 h-auto rounded-b-[10px]",
