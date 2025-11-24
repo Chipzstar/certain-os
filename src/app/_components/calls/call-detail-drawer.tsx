@@ -561,10 +561,10 @@ export function CallDetailDrawer({
                           <RiPlayLine className="h-5 w-5" />
                           Call Recording
                         </h3>
-                        <div className="aspect-video overflow-hidden rounded-lg bg-gray-900">
+                        <div className="overflow-hidden rounded-lg">
                           <audio
                             controls
-                            className="h-full w-full"
+                            className="w-full"
                             src={call.recordingUrl}
                           >
                             Your browser does not support the audio element.
