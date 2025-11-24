@@ -405,7 +405,7 @@ export const call = createTable("call", {
   contactEmail: text("contactEmail"),
   contactName: text("contactName"),
   contactPhone: text("contactPhone"),
-  opportunityId: text("opportunityId"), // Related opportunity
+  salesloftConversationUrl: text("salesloftConversationUrl"), // Direct link to Salesloft conversation intelligence page
 
   // Call details
   direction: text("direction", { enum: ["inbound", "outbound"] }).notNull(),

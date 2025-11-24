@@ -8,6 +8,7 @@ import {
   RiPlayLine,
   RiDownloadLine,
   RiMagicLine,
+  RiExternalLinkLine,
 } from "@remixicon/react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -281,6 +282,21 @@ export function CallDetailDrawer({
                           </>
                         )}
                       </div>
+
+                      {/* Salesloft Conversation Link */}
+                      {call.salesloftConversationUrl && (
+                        <div className="mt-4">
+                          <a
+                            href={call.salesloftConversationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-100"
+                          >
+                            <RiExternalLinkLine className="h-4 w-4" />
+                            View in Salesloft Conversation Intelligence
+                          </a>
+                        </div>
+                      )}
 
                       {/* Key Topics */}
                       {call.keyTopics && call.keyTopics.length > 0 && (
