@@ -7,10 +7,11 @@ import { syncCalls } from "~/lib/python-client";
 import type { SalesforceData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { logger } from "~/lib/logger";
-import { calculatePercentageChange } from "~/lib/utils";
+import { calculatePercentageChange, safeJsonParse } from "~/lib/utils";
 import { processSalesloftTranscript, type SalesloftRecordingTranscription } from "~/lib/transcript-processor";
 import { getTeamSalesloftIntegration } from "~/lib/oauth/providers/salesloft";
 import { decryptToken } from "~/server/crypto";
+import type { SalesloftSpeaker } from "~/lib/transcript-processor";
 
 /**
  * Calls tRPC Router
@@ -383,8 +384,29 @@ export const callsRouter = createTRPCRouter({
       }
 
       const rawTranscript = await response.json() as SalesloftRecordingTranscription;
+      let speakerLookup: Record<string, SalesloftSpeaker> | undefined;
+
+      if (callRecord.speakers) {
+        try {
+          const parsedSpeakers = safeJsonParse<SalesloftSpeaker[]>(callRecord.speakers, []);
+          if (Array.isArray(parsedSpeakers) && parsedSpeakers.length > 0) {
+            speakerLookup = parsedSpeakers.reduce<Record<string, SalesloftSpeaker>>((acc, speaker) => {
+              if (speaker.id) {
+                acc[speaker.id] = speaker;
+              }
+              return acc;
+            }, {});
+          }
+        } catch (error) {
+          logger.error("Failed to parse speakers JSON for call transcript", {
+            error,
+            callId,
+            speakersPayload: callRecord.speakers,
+          });
+        }
+      }
       // Process Salesloft transcript format (RecordingTranscription schema)
-      const processed = processSalesloftTranscript(rawTranscript);
+      const processed = processSalesloftTranscript(rawTranscript, speakerLookup);
       return processed;
     }),
 

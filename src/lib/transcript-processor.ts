@@ -1,3 +1,4 @@
+
 /**
  * Utility functions for processing Recall AI transcripts
  * Handles conversion from word-level data to readable transcript entries
@@ -159,11 +160,43 @@ export interface SalesloftRecordingTranscription {
   sentences: SalesloftSentence[];
 }
 
+export interface SalesloftActionItem {
+  id: string;
+  original_text: string;
+  edited_text: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SalesloftSpeaker {
+  id: string;
+  user_guid: string;
+  full_name: string;
+  email: string;
+  phone_number: string;
+  auto_generated: boolean;
+  is_internal: boolean;
+  percent_talk_time: number;
+  talk_time: number;
+  external_id: string;
+}
+
+export interface SalesloftPainPoint {
+  category: string;
+  mentions_count: number;
+  summary: string;
+  mentions: Array<{
+    recording_attendee_id: string;
+    start_time: number;
+  }>;
+}
+
 /**
  * Processes Salesloft transcript JSON (RecordingTranscription format) into ProcessedTranscriptEntry format
  */
 export function processSalesloftTranscript(
-  rawTranscript: SalesloftRecordingTranscription
+  rawTranscript: SalesloftRecordingTranscription,
+  speakerLookup?: Record<string, SalesloftSpeaker>
 ): ProcessedTranscriptEntry[] {
   const processed: ProcessedTranscriptEntry[] = [];
 
@@ -173,10 +206,14 @@ export function processSalesloftTranscript(
     // Use recording_attendee_id as speaker identifier
     // In a real implementation, you might want to map this to actual names
     const speakerId = sentence.recording_attendee_id || "unknown";
-    const speaker = `Speaker ${speakerId}`;
+    const speakerName = speakerLookup?.[speakerId]?.full_name?.trim();
+    const resolvedSpeaker =
+      speakerName && speakerName.length > 0
+        ? speakerName
+        : `Speaker ${speakerId}`;
 
     processed.push({
-      speaker,
+      speaker: resolvedSpeaker,
       text: sentence.text.trim(),
       timestamp: sentence.start_time,
       endTimestamp: sentence.end_time,

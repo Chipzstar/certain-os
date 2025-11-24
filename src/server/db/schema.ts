@@ -399,6 +399,7 @@ export const call = createTable("call", {
   salesforceId: text("salesforceId"), // Salesforce Task/Activity ID (nullable)
   salesloftId: text("salesloftId"), // Salesloft call ID (if available in SF metadata)
   salesloftCallDataRecordId: text("salesloftCallDataRecordId"), // Salesloft call data record ID
+  salesloftConversationId: text("salesloftConversationId"), // Salesloft conversation ID (for accessing recordings, transcripts, AI intelligence)
 
   // Contact information
   contactEmail: text("contactEmail"),
@@ -439,6 +440,12 @@ export const call = createTable("call", {
   talkTime: integer("talkTime"), // BDR talk time in seconds
   listenTime: integer("listenTime"), // Prospect talk time in seconds
 
+  // Salesloft conversation intelligence (from extensive conversation endpoint)
+  speakers: text("speakers"), // JSON: [{id, full_name, email, is_internal, percent_talk_time, talk_time}, ...]
+  painPoints: text("painPoints"), // JSON: [{category, mentions_count, summary, mentions: [{recording_attendee_id, start_time}, ...]}, ...]
+  salesloftAiSummary: text("salesloftAiSummary"), // AI-generated summary from Salesloft Conversation Intelligence
+  actionItems: text("actionItems"), // JSON: [{id, original_text, edited_text, created_at, updated_at}, ...]
+
   // Salesforce metadata
   salesforceData: text("salesforceData"), // JSON: full SF data for reference
 
@@ -458,11 +465,13 @@ export const call = createTable("call", {
   index("call_salesforce_idx").on(t.salesforceId),
   index("call_salesloft_idx").on(t.salesloftId),
   index("call_salesloft_cdr_idx").on(t.salesloftCallDataRecordId),
+  index("call_salesloft_conversation_idx").on(t.salesloftConversationId),
   index("call_start_time_idx").on(t.startTime),
   index("call_account_idx").on(t.accountId),
   index("call_prospect_idx").on(t.prospectId),
   uniqueIndex("call_salesloft_id_unique").on(t.salesloftId).where(sql`"salesloftId" IS NOT NULL`),
   uniqueIndex("call_salesloft_cdr_id_unique").on(t.salesloftCallDataRecordId).where(sql`"salesloftCallDataRecordId" IS NOT NULL`),
+  uniqueIndex("call_salesloft_conversation_id_unique").on(t.salesloftConversationId).where(sql`"salesloftConversationId" IS NOT NULL`),
 ]);
 
 // Email conversations (from Gmail)
