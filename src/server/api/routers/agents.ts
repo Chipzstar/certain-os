@@ -8,7 +8,10 @@ import {
   emailInsight, 
   callInsight, 
   meetingFeedback,
-  user 
+  user, 
+  account,
+  prospect,
+  accountEntity
 } from "~/server/db/schema";
 import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -600,10 +603,20 @@ export const agentsRouter = createTRPCRouter({
             bdrId: salesforceNote.bdrId,
             title: salesforceNote.title,
             noteType: salesforceNote.noteType,
+            noteLevel: salesforceNote.noteLevel,
             status: salesforceNote.status,
             createdAt: salesforceNote.createdAt,
             userName: user.name,
             userEmail: user.email,
+            content: salesforceNote.content,
+            account: {
+              id: accountEntity.id,
+              name: accountEntity.name,
+            },
+            prospect: {
+              id: prospect.id,
+              name: prospect.name,
+            }
           })
           .from(salesforceNote)
           .leftJoin(user, eq(salesforceNote.bdrId, user.id))
@@ -624,6 +637,10 @@ export const agentsRouter = createTRPCRouter({
             status: note.status,
             metadata: {
               noteType: note.noteType,
+              noteLevel: note.noteLevel,
+              content: note.content,
+              account: note.account,
+              prospect: note.prospect,
             },
           });
         });

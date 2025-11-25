@@ -80,7 +80,7 @@ function getStatusBadge(status: string) {
     <Badge
       variant="outline"
       className={cn(
-        "flex items-center gap-1.5 font-medium",
+        "flex items-center gap-1.5 font-medium test4",
         config.color,
         status === "running" && "animate-pulse",
       )}
@@ -89,38 +89,6 @@ function getStatusBadge(status: string) {
       {config.label}
     </Badge>
   );
-}
-
-// Helper function to format duration
-function formatDuration(seconds: number | null) {
-  if (!seconds) return "—";
-  
-  if (seconds < 60) return `${seconds}s`;
-  
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  
-  if (minutes < 60) {
-    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`;
-  }
-  
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours}h ${remainingMinutes}m`;
-}
-
-// Helper function to get scope icon
-function getScopeIcon(scope: string) {
-  switch (scope) {
-    case "bdr":
-      return User;
-    case "team":
-      return Users;
-    case "company":
-      return Building2;
-    default:
-      return Activity;
-  }
 }
 
 export const AgentActionsDataTable = React.forwardRef<
