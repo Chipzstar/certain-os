@@ -18,12 +18,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   AlertCircle,
-  Building2,
   CheckCircle,
   ChevronDown,
   ChevronRight,
   User,
-  Users,
   XCircle
 } from "lucide-react";
 import * as React from "react";

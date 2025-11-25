@@ -1,22 +1,21 @@
-import { z } from "zod";
-import { createTRPCRouter, managerProcedure } from "../trpc";
-import { 
-  agentRun, 
-  salesforceNote, 
-  crmAction, 
-  slackMessage, 
-  emailInsight, 
-  callInsight, 
-  meetingFeedback,
-  user, 
-  account,
-  prospect,
-  accountEntity
-} from "~/server/db/schema";
-import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import { logger } from "~/lib/logger";
+import {
+  accountEntity,
+  agentRun,
+  callInsight,
+  crmAction,
+  emailInsight,
+  meetingFeedback,
+  prospect,
+  salesforceNote,
+  slackMessage,
+  user
+} from "~/server/db/schema";
+import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { createTRPCRouter, managerProcedure } from "../trpc";
 
 /**
  * Agents tRPC Router
@@ -612,14 +611,18 @@ export const agentsRouter = createTRPCRouter({
             account: {
               id: accountEntity.id,
               name: accountEntity.name,
+              domain: accountEntity.domain,
             },
             prospect: {
               id: prospect.id,
               name: prospect.name,
+              email: prospect.email,
             }
           })
           .from(salesforceNote)
           .leftJoin(user, eq(salesforceNote.bdrId, user.id))
+          .leftJoin(accountEntity, eq(salesforceNote.accountId, accountEntity.id))
+          .leftJoin(prospect, eq(salesforceNote.prospectId, prospect.id))
           .where(and(...sfNoteConditions))
           .orderBy(desc(salesforceNote.createdAt))
           .limit(limit);
@@ -639,8 +642,8 @@ export const agentsRouter = createTRPCRouter({
               noteType: note.noteType,
               noteLevel: note.noteLevel,
               content: note.content,
-              account: note.account,
-              prospect: note.prospect,
+              account: note.account?.name,
+              prospect: note.prospect?.email,
             },
           });
         });
@@ -648,7 +651,15 @@ export const agentsRouter = createTRPCRouter({
 
       // Fetch CRM actions
       if (actionType === "all" || actionType === "crm_action") {
-        const crmConditions = [inArray(crmAction.bdrId, managedBdrIds)];
+        const crmConditions = [
+          inArray(crmAction.bdrId, managedBdrIds),
+          // Only include actions where taskCreated is TRUE or stageUpdated is TRUE
+          // Exclude actions where only noteCreated is TRUE (handled by salesforce notes)
+          or(
+            eq(crmAction.taskCreated, true),
+            eq(crmAction.stageUpdated, true),
+          ),
+        ];
         if (startDate) crmConditions.push(gte(crmAction.triggerDate, startDate));
         if (endDate) crmConditions.push(lte(crmAction.triggerDate, endDate));
 
@@ -664,7 +675,6 @@ export const agentsRouter = createTRPCRouter({
             noteCreated: crmAction.noteCreated,
             stageUpdated: crmAction.stageUpdated,
             newStage: crmAction.newStage,
-            notePreview: crmAction.notePreview,
             userName: user.name,
             userEmail: user.email,
           })
@@ -677,7 +687,6 @@ export const agentsRouter = createTRPCRouter({
         crmActions.forEach((action) => {
           const actionTypes = [];
           if (action.taskCreated) actionTypes.push("task");
-          if (action.noteCreated) actionTypes.push("note");
           if (action.stageUpdated) actionTypes.push("stage update");
 
           actions.push({
@@ -693,10 +702,8 @@ export const agentsRouter = createTRPCRouter({
             metadata: {
               triggerType: action.triggerType,
               taskCreated: action.taskCreated,
-              noteCreated: action.noteCreated,
               stageUpdated: action.stageUpdated,
               ...(action.stageUpdated && { newStage: action.newStage }),
-              ...(action.noteCreated && { notePreview: action.notePreview }),
             },
           });
         });
