@@ -17,6 +17,7 @@ import {
 import Video from "next-video";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { formatDistanceToNow } from "date-fns";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ScrollArea } from "~/components/ui/scroll-area";
@@ -813,29 +814,41 @@ export function MeetingDetailPage({
                           General
                         </h3>
                         <div className="space-y-3">
-                          <div>
-                            <p className="mb-1 text-xs text-gray-500">
-                              {meeting.title}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {new Date(meeting.startTime).toLocaleDateString(
-                                "en-US",
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  month: "short",
-                                  day: "numeric",
-                                },
-                              )}{" "}
-                              -{" "}
-                              {new Date(meeting.endTime).toLocaleTimeString(
-                                [],
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                },
-                              )}
-                            </p>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <p className="mb-1 text-xs text-gray-500">
+                                {meeting.title}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {new Date(meeting.startTime).toLocaleDateString(
+                                  "en-US",
+                                  {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    month: "short",
+                                    day: "numeric",
+                                  },
+                                )}{" "}
+                                -{" "}
+                                {new Date(meeting.endTime).toLocaleTimeString(
+                                  [],
+                                  {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  },
+                                )}
+                              </p>
+                            </div>
+                            {meeting.booked && (
+                              <div>
+                                <p className="mb-1 text-xs font-medium text-gray-500">
+                                  Booked
+                                </p>
+                                <p className="text-xs text-gray-900">
+                                  {formatDistanceToNow(meeting.booked, { addSuffix: true })}
+                                </p>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
