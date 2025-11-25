@@ -23,7 +23,6 @@ import {
 } from "~/components/ui/select";
 import { api } from "~/trpc/react";
 import { AgentActionsDataTable } from "~/components/agent-actions-data-table";
-import { AgentActionDetailPanel } from "./agent-action-detail-panel";
 import { TriggerAgentModal } from "./trigger-agent-modal";
 import { AGENT_TYPE_LABELS } from "~/lib/types/agent-actions";
 import { cn } from "~/lib/utils";
@@ -90,6 +89,7 @@ function KPICard({
 
 export function AgentActionsDashboard() {
   const [showTriggerModal, setShowTriggerModal] = useState(false);
+  const [actionTypeFilter, setActionTypeFilter] = useState<string>("all");
   const [agentTypeFilter, setAgentTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
@@ -103,17 +103,13 @@ export function AgentActionsDashboard() {
     return { startDate, endDate };
   }, [daysFilter]);
 
-  // Fetch agent runs
+  // Fetch unified actions (agent runs + salesforce notes + crm actions + slack messages)
   const {
-    data: runsData,
-    isLoading: isLoadingRuns,
-    refetch: refetchRuns,
-  } = api.agents.getAgentRuns.useQuery({
-    ...(agentTypeFilter !== "all" && {
-      agentType: agentTypeFilter as any,
-    }),
-    ...(statusFilter !== "all" && { status: statusFilter as any }),
-    ...(scopeFilter !== "all" && { scope: scopeFilter as any }),
+    data: actionsData,
+    isLoading: isLoadingActions,
+    refetch: refetchActions,
+  } = api.agents.getUnifiedActions.useQuery({
+    actionType: actionTypeFilter === "all" ? "all" : (actionTypeFilter as any),
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
     limit: 100,
@@ -128,22 +124,23 @@ export function AgentActionsDashboard() {
 
   // Real-time polling for running agents (every 10 seconds)
   useEffect(() => {
-    const hasRunningAgents =
-      runsData?.runs.some((run) => run.status === "running") ?? false;
+    const hasRunningActions =
+      actionsData?.actions.some((action) => action.status === "running") ?? false;
 
-    if (!hasRunningAgents) return;
+    if (!hasRunningActions) return;
 
     const interval = setInterval(() => {
-      void refetchRuns();
+      void refetchActions();
     }, 10000); // 10 seconds
 
     return () => clearInterval(interval);
-  }, [runsData, refetchRuns]);
+  }, [actionsData, refetchActions]);
 
-  const runs = runsData?.runs ?? [];
-  const total = runsData?.total ?? 0;
+  const actions = actionsData?.actions ?? [];
+  const total = actionsData?.total ?? 0;
 
   const handleClearFilters = () => {
+    setActionTypeFilter("all");
     setAgentTypeFilter("all");
     setStatusFilter("all");
     setScopeFilter("all");
@@ -151,6 +148,7 @@ export function AgentActionsDashboard() {
   };
 
   const hasActiveFilters =
+    actionTypeFilter !== "all" ||
     agentTypeFilter !== "all" ||
     statusFilter !== "all" ||
     scopeFilter !== "all" ||
@@ -278,43 +276,16 @@ export function AgentActionsDashboard() {
               </Select>
             </div>
 
-            <Select value={agentTypeFilter} onValueChange={setAgentTypeFilter}>
+            <Select value={actionTypeFilter} onValueChange={setActionTypeFilter}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Agent type" />
+                <SelectValue placeholder="Action type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="gmail_monitor">Gmail Monitor</SelectItem>
-                <SelectItem value="calendar_sync">Calendar Sync</SelectItem>
-                <SelectItem value="salesforce_sync">
-                  Salesforce Sync
-                </SelectItem>
-                <SelectItem value="slack_bot">Slack Bot</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="running">Running</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
-                <SelectItem value="partial">Partial</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={scopeFilter} onValueChange={setScopeFilter}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Scope" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Scopes</SelectItem>
-                <SelectItem value="bdr">BDR</SelectItem>
-                <SelectItem value="team">Team</SelectItem>
-                <SelectItem value="company">Company</SelectItem>
+                <SelectItem value="all">All Actions</SelectItem>
+                <SelectItem value="agent_run">Agent Runs</SelectItem>
+                <SelectItem value="salesforce_note">Salesforce Notes</SelectItem>
+                <SelectItem value="crm_action">CRM Actions</SelectItem>
+                <SelectItem value="slack_message">Slack Messages</SelectItem>
               </SelectContent>
             </Select>
 
@@ -331,22 +302,21 @@ export function AgentActionsDashboard() {
             )}
 
             <div className="ml-auto text-sm text-gray-600">
-              Showing {runs.length} of {total} runs
+              Showing {actions.length} of {total} actions
             </div>
           </div>
         </Card>
       </motion.div>
 
-      {/* Agent Runs Table */}
+      {/* Unified Actions Table */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.3 }}
       >
         <AgentActionsDataTable
-          data={runs}
-          isLoading={isLoadingRuns}
-          expandedContent={(run) => <AgentActionDetailPanel run={run} />}
+          data={actions}
+          isLoading={isLoadingActions}
         />
       </motion.div>
 

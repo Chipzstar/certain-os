@@ -5,15 +5,24 @@ export type AgentRunSummary = RouterOutputs["agents"]["getAgentRuns"]["runs"][nu
 export type AgentRunDetails = RouterOutputs["agents"]["getAgentRunDetails"];
 export type LinkedActions = RouterOutputs["agents"]["getLinkedActions"];
 export type AgentStats = RouterOutputs["agents"]["getAgentStats"];
+export type UnifiedAction = RouterOutputs["agents"]["getUnifiedActions"]["actions"][number];
 
 // Filter state
 export interface AgentActionFilters {
+  actionType?: UnifiedActionType;
   agentType?: "gmail_monitor" | "calendar_sync" | "salesforce_sync" | "slack_bot";
   status?: "running" | "completed" | "failed" | "partial";
   scope?: "bdr" | "team" | "company";
   startDate?: Date;
   endDate?: Date;
 }
+
+// Unified action types
+export type UnifiedActionType =
+  | "agent_run"
+  | "salesforce_note"
+  | "crm_action"
+  | "slack_message";
 
 // Linked action union type
 export type LinkedAction =
@@ -62,4 +71,28 @@ export const SCOPE_LABELS: Record<string, string> = {
   team: "Team",
   company: "Company",
 };
+
+// Action type display names and colors
+export const ACTION_TYPE_CONFIG = {
+  agent_run: {
+    label: "Agent Run",
+    color: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    icon: "activity",
+  },
+  salesforce_note: {
+    label: "Salesforce Note",
+    color: "bg-purple-50 text-purple-700 border-purple-200",
+    icon: "file-text",
+  },
+  crm_action: {
+    label: "CRM Action",
+    color: "bg-orange-50 text-orange-700 border-orange-200",
+    icon: "zap",
+  },
+  slack_message: {
+    label: "Slack Message",
+    color: "bg-pink-50 text-pink-700 border-pink-200",
+    icon: "message-square",
+  },
+} as const;
 

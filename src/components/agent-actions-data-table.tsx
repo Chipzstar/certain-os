@@ -41,9 +41,11 @@ import {
 } from "~/components/ui/table";
 import {
   type AgentRunSummary,
+  type UnifiedAction,
   AGENT_TYPE_LABELS,
   STATUS_CONFIG,
   SCOPE_LABELS,
+  ACTION_TYPE_CONFIG,
 } from "~/lib/types/agent-actions";
 import { cn } from "~/lib/utils";
 
@@ -52,10 +54,10 @@ export interface AgentActionsDataTableHandle {
 }
 
 interface AgentActionsDataTableProps {
-  data: AgentRunSummary[];
+  data: (UnifiedAction | AgentRunSummary)[];
   isLoading?: boolean;
-  onRowClick?: (run: AgentRunSummary) => void;
-  expandedContent?: (run: AgentRunSummary) => React.ReactNode;
+  onRowClick?: (item: UnifiedAction | AgentRunSummary) => void;
+  expandedContent?: (item: UnifiedAction | AgentRunSummary) => React.ReactNode;
 }
 
 // Helper function to get status badge
@@ -142,7 +144,7 @@ export const AgentActionsDataTable = React.forwardRef<
     },
   }));
 
-  const columns: ColumnDef<AgentRunSummary>[] = useMemo(
+  const columns: ColumnDef<UnifiedAction | AgentRunSummary>[] = useMemo(
     () => [
       {
         id: "expander",
@@ -169,10 +171,32 @@ export const AgentActionsDataTable = React.forwardRef<
         size: 50,
       },
       {
-        accessorKey: "agentType",
-        header: "Agent Type",
+        id: "actionType",
+        header: "Action Type",
         cell: ({ row }) => {
-          const type = row.original.agentType;
+          const item = row.original;
+          
+          // Check if this is a UnifiedAction
+          if ("type" in item) {
+            const config = ACTION_TYPE_CONFIG[item.type] ?? {
+              label: item.type,
+              color: "bg-gray-50 text-gray-700 border-gray-200",
+              icon: "activity",
+            };
+            
+            return (
+              <Badge
+                variant="outline"
+                className={cn("flex items-center gap-1.5 font-medium", config.color)}
+              >
+                <Activity className="h-3.5 w-3.5" />
+                {config.label}
+              </Badge>
+            );
+          }
+          
+          // Legacy AgentRunSummary
+          const type = "agentType" in item ? item.agentType : "unknown";
           return (
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-gray-500" />
@@ -182,59 +206,104 @@ export const AgentActionsDataTable = React.forwardRef<
             </div>
           );
         },
-        filterFn: (row, id, value) => {
-          return value.includes(row.getValue(id));
-        },
       },
       {
-        accessorKey: "scope",
-        header: "Scope",
+        id: "title",
+        header: "Title",
         cell: ({ row }) => {
-          const scope = row.original.scope;
-          const scopeId = row.original.scopeId;
-          const userName = row.original.scopeUserName;
-          const ScopeIcon = getScopeIcon(scope);
-
-          return (
-            <div className="flex items-center gap-2">
-              <ScopeIcon className="h-4 w-4 text-gray-500" />
+          const item = row.original;
+          
+          if ("title" in item) {
+            return (
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-gray-900">
-                  {SCOPE_LABELS[scope] ?? scope}
+                  {item.title}
                 </span>
-                {scope === "bdr" && userName && (
-                  <span className="text-xs text-gray-500">{userName}</span>
+                {item.description && (
+                  <span className="text-xs text-gray-500">{item.description}</span>
                 )}
               </div>
-            </div>
-          );
-        },
-        filterFn: (row, id, value) => {
-          return value.includes(row.getValue(id));
+            );
+          }
+          
+          // Legacy: construct title from agent run data
+          if ("agentType" in item) {
+            return (
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-gray-900">
+                  {AGENT_TYPE_LABELS[item.agentType]} - {SCOPE_LABELS[item.scope]}
+                </span>
+                <span className="text-xs text-gray-500">
+                  Processed {item.itemsProcessed} items
+                </span>
+              </div>
+            );
+          }
+          
+          return "-";
         },
       },
       {
-        accessorKey: "status",
+        id: "bdr",
+        header: "BDR",
+        cell: ({ row }) => {
+          const item = row.original;
+          
+          if ("bdrName" in item && item.bdrName) {
+            return (
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-gray-500" />
+                <span className="text-sm text-gray-900">{item.bdrName}</span>
+              </div>
+            );
+          }
+          
+          if ("scopeUserName" in item && item.scopeUserName) {
+            return (
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-gray-500" />
+                <span className="text-sm text-gray-900">{item.scopeUserName}</span>
+              </div>
+            );
+          }
+          
+          return "-";
+        },
+      },
+      {
+        id: "status",
         header: "Status",
         cell: ({ row }) => {
-          return getStatusBadge(row.original.status);
-        },
-        filterFn: (row, id, value) => {
-          return value.includes(row.getValue(id));
+          const item = row.original;
+          const status = "status" in item && item.status ? item.status : "unknown";
+          
+          if (!status || status === "unknown") return "-";
+          
+          return getStatusBadge(status);
         },
       },
       {
-        accessorKey: "startedAt",
-        header: "Started",
+        id: "timestamp",
+        header: "Date & Time",
         cell: ({ row }) => {
-          const date = row.original.startedAt;
+          const item = row.original;
+          let date: Date;
+          
+          if ("timestamp" in item) {
+            date = new Date(item.timestamp);
+          } else if ("startedAt" in item) {
+            date = new Date(item.startedAt);
+          } else {
+            return "-";
+          }
+          
           return (
             <div className="flex flex-col">
               <span className="text-sm text-gray-900">
-                {format(new Date(date), "MMM d, yyyy")}
+                {format(date, "MMM d, yyyy")}
               </span>
               <span className="text-xs text-gray-500">
-                {format(new Date(date), "h:mm a")}
+                {format(date, "h:mm a")}
               </span>
             </div>
           );
@@ -242,57 +311,23 @@ export const AgentActionsDataTable = React.forwardRef<
         sortingFn: "datetime",
       },
       {
-        accessorKey: "duration",
-        header: "Duration",
-        cell: ({ row }) => {
-          const duration = row.original.duration;
-          const status = row.original.status;
-          
-          if (status === "running") {
-            return (
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                <Clock className="h-3 w-3 mr-1 animate-pulse" />
-                Running
-              </Badge>
-            );
-          }
-          
-          return (
-            <span className="text-sm text-gray-900">
-              {formatDuration(duration)}
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: "itemsProcessed",
-        header: "Processed",
-        cell: ({ row }) => {
-          const processed = row.original.itemsProcessed;
-          const failed = row.original.itemsFailed;
-          
-          return (
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-gray-900">
-                {processed} items
-              </span>
-              {failed > 0 && (
-                <span className="text-xs text-red-600">
-                  {failed} failed
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
         id: "relativeTime",
         header: "Time Ago",
         cell: ({ row }) => {
-          const date = row.original.startedAt;
+          const item = row.original;
+          let date: Date;
+          
+          if ("timestamp" in item) {
+            date = new Date(item.timestamp);
+          } else if ("startedAt" in item) {
+            date = new Date(item.startedAt);
+          } else {
+            return "-";
+          }
+          
           return (
             <span className="text-sm text-gray-500">
-              {formatDistanceToNow(new Date(date), { addSuffix: true })}
+              {formatDistanceToNow(date, { addSuffix: true })}
             </span>
           );
         },

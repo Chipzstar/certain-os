@@ -31,11 +31,19 @@ export default async function AgentsPage() {
     redirect("/integrations");
   }
 
-  // Prefetch agent runs and stats on the server
-  // These match the default filters in the dashboard (all filters, 7 days, limit 50)
+  // Calculate default date range (last 7 days)
+  const endDate = new Date();
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - 7);
+
+  // Prefetch unified actions and stats on the server
+  // These match the default filters in the dashboard (all actions, 7 days, limit 100)
   await Promise.all([
-    api.agents.getAgentRuns({
-      limit: 50,
+    api.agents.getUnifiedActions({
+      actionType: "all",
+      startDate,
+      endDate,
+      limit: 100,
       offset: 0,
     }),
     api.agents.getAgentStats({

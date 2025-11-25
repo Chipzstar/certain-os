@@ -493,5 +493,248 @@ export const agentsRouter = createTRPCRouter({
         runsByStatus,
       };
     }),
+
+  /**
+   * Get unified actions (agent runs + salesforce notes + crm actions + slack messages)
+   * Returns all actions in a single list with type discrimination
+   */
+  getUnifiedActions: managerProcedure
+    .input(
+      z.object({
+        actionType: z.enum(["agent_run", "salesforce_note", "crm_action", "slack_message", "all"]).default("all"),
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+        limit: z.number().min(1).max(100).default(50),
+        offset: z.number().min(0).default(0),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const { user: { id: userId } } = ctx;
+      const { actionType, startDate, endDate, limit, offset } = input;
+
+      logger.info(`Getting unified actions for manager: ${userId}`);
+
+      // Get all BDRs in managed teams
+      const managedBdrIds = await getManagedTeamMemberIds(userId);
+      
+      if (managedBdrIds.length === 0) {
+        return { actions: [], total: 0 };
+      }
+
+      interface UnifiedAction {
+        id: string;
+        type: "agent_run" | "salesforce_note" | "crm_action" | "slack_message";
+        timestamp: Date;
+        bdrId: string | null;
+        bdrName: string | null;
+        bdrEmail: string | null;
+        title: string;
+        description: string | null;
+        status: string | null;
+        metadata: Record<string, unknown>;
+      }
+
+      const actions: UnifiedAction[] = [];
+
+      // Fetch agent runs
+      if (actionType === "all" || actionType === "agent_run") {
+        const agentRunConditions = [inArray(agentRun.scopeId, managedBdrIds)];
+        if (startDate) agentRunConditions.push(gte(agentRun.startedAt, startDate));
+        if (endDate) agentRunConditions.push(lte(agentRun.startedAt, endDate));
+
+        const runs = await ctx.db
+          .select({
+            id: agentRun.id,
+            agentType: agentRun.agentType,
+            scope: agentRun.scope,
+            scopeId: agentRun.scopeId,
+            status: agentRun.status,
+            startedAt: agentRun.startedAt,
+            completedAt: agentRun.completedAt,
+            itemsProcessed: agentRun.itemsProcessed,
+            itemsFailed: agentRun.itemsFailed,
+            userName: user.name,
+            userEmail: user.email,
+          })
+          .from(agentRun)
+          .leftJoin(user, eq(agentRun.scopeId, user.id))
+          .where(and(...agentRunConditions))
+          .orderBy(desc(agentRun.startedAt))
+          .limit(limit);
+
+        runs.forEach((run) => {
+          const duration = run.completedAt
+            ? Math.floor((run.completedAt.getTime() - run.startedAt.getTime()) / 1000)
+            : null;
+
+          actions.push({
+            id: run.id,
+            type: "agent_run",
+            timestamp: run.startedAt,
+            bdrId: run.scopeId,
+            bdrName: run.userName,
+            bdrEmail: run.userEmail,
+            title: `${run.agentType} - ${run.scope}`,
+            description: `Processed ${run.itemsProcessed} items${run.itemsFailed > 0 ? `, ${run.itemsFailed} failed` : ""}`,
+            status: run.status,
+            metadata: {
+              agentType: run.agentType,
+              scope: run.scope,
+              itemsProcessed: run.itemsProcessed,
+              itemsFailed: run.itemsFailed,
+              duration,
+            },
+          });
+        });
+      }
+
+      // Fetch Salesforce notes
+      if (actionType === "all" || actionType === "salesforce_note") {
+        const sfNoteConditions = [inArray(salesforceNote.bdrId, managedBdrIds)];
+        if (startDate) sfNoteConditions.push(gte(salesforceNote.createdAt, startDate));
+        if (endDate) sfNoteConditions.push(lte(salesforceNote.createdAt, endDate));
+
+        const notes = await ctx.db
+          .select({
+            id: salesforceNote.id,
+            bdrId: salesforceNote.bdrId,
+            title: salesforceNote.title,
+            noteType: salesforceNote.noteType,
+            status: salesforceNote.status,
+            createdAt: salesforceNote.createdAt,
+            userName: user.name,
+            userEmail: user.email,
+          })
+          .from(salesforceNote)
+          .leftJoin(user, eq(salesforceNote.bdrId, user.id))
+          .where(and(...sfNoteConditions))
+          .orderBy(desc(salesforceNote.createdAt))
+          .limit(limit);
+
+        notes.forEach((note) => {
+          actions.push({
+            id: note.id,
+            type: "salesforce_note",
+            timestamp: note.createdAt,
+            bdrId: note.bdrId,
+            bdrName: note.userName,
+            bdrEmail: note.userEmail,
+            title: note.title,
+            description: `${note.noteType} note`,
+            status: note.status,
+            metadata: {
+              noteType: note.noteType,
+            },
+          });
+        });
+      }
+
+      // Fetch CRM actions
+      if (actionType === "all" || actionType === "crm_action") {
+        const crmConditions = [inArray(crmAction.bdrId, managedBdrIds)];
+        if (startDate) crmConditions.push(gte(crmAction.triggerDate, startDate));
+        if (endDate) crmConditions.push(lte(crmAction.triggerDate, endDate));
+
+        const crmActions = await ctx.db
+          .select({
+            id: crmAction.id,
+            bdrId: crmAction.bdrId,
+            triggerType: crmAction.triggerType,
+            triggerDate: crmAction.triggerDate,
+            contactName: crmAction.contactName,
+            taskCreated: crmAction.taskCreated,
+            taskSubject: crmAction.taskSubject,
+            noteCreated: crmAction.noteCreated,
+            stageUpdated: crmAction.stageUpdated,
+            newStage: crmAction.newStage,
+            userName: user.name,
+            userEmail: user.email,
+          })
+          .from(crmAction)
+          .leftJoin(user, eq(crmAction.bdrId, user.id))
+          .where(and(...crmConditions))
+          .orderBy(desc(crmAction.triggerDate))
+          .limit(limit);
+
+        crmActions.forEach((action) => {
+          const actionTypes = [];
+          if (action.taskCreated) actionTypes.push("task");
+          if (action.noteCreated) actionTypes.push("note");
+          if (action.stageUpdated) actionTypes.push("stage update");
+
+          actions.push({
+            id: action.id,
+            type: "crm_action",
+            timestamp: action.triggerDate,
+            bdrId: action.bdrId,
+            bdrName: action.userName,
+            bdrEmail: action.userEmail,
+            title: action.taskSubject || `CRM Action - ${action.contactName || "Unknown"}`,
+            description: actionTypes.join(", "),
+            status: actionTypes.length > 0 ? "completed" : null,
+            metadata: {
+              triggerType: action.triggerType,
+              taskCreated: action.taskCreated,
+              noteCreated: action.noteCreated,
+              stageUpdated: action.stageUpdated,
+              newStage: action.newStage,
+            },
+          });
+        });
+      }
+
+      // Fetch Slack messages
+      if (actionType === "all" || actionType === "slack_message") {
+        const slackConditions = [inArray(slackMessage.sentToBdrId, managedBdrIds)];
+        if (startDate) slackConditions.push(gte(slackMessage.sentAt, startDate));
+        if (endDate) slackConditions.push(lte(slackMessage.sentAt, endDate));
+
+        const messages = await ctx.db
+          .select({
+            id: slackMessage.id,
+            sentToBdrId: slackMessage.sentToBdrId,
+            title: slackMessage.title,
+            messageType: slackMessage.messageType,
+            deliveryStatus: slackMessage.status,
+            sentAt: slackMessage.sentAt,
+            userName: user.name,
+            userEmail: user.email,
+          })
+          .from(slackMessage)
+          .leftJoin(user, eq(slackMessage.sentToBdrId, user.id))
+          .where(and(...slackConditions))
+          .orderBy(desc(slackMessage.sentAt))
+          .limit(limit);
+
+        messages.forEach((message) => {
+          actions.push({
+            id: message.id,
+            type: "slack_message",
+            timestamp: message.sentAt,
+            bdrId: message.sentToBdrId,
+            bdrName: message.userName,
+            bdrEmail: message.userEmail,
+            title: message.title ?? "Slack Message",
+            description: message.messageType,
+            status: message.deliveryStatus,
+            metadata: {
+              messageType: message.messageType,
+              deliveryStatus: message.deliveryStatus,
+            },
+          });
+        });
+      }
+
+      // Sort all actions by timestamp descending
+      actions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+      // Apply pagination
+      const paginatedActions = actions.slice(offset, offset + limit);
+
+      return {
+        actions: paginatedActions,
+        total: actions.length,
+      };
+    }),
 });
 
