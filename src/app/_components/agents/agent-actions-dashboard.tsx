@@ -235,9 +235,9 @@ export function AgentActionsDashboard() {
             </div>
           </div>
           {Object.keys(item.metadata).length > 0 && (
-            <div>
+            <div className="min-w-0 flex flex-col">
               <h4 className="text-sm font-medium text-gray-900 mb-2">Metadata</h4>
-              <pre className="text-xs bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+              <pre className="text-xs bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-wrap max-w-full break-words">
                 {JSON.stringify(item.metadata, null, 2)}
               </pre>
             </div>
