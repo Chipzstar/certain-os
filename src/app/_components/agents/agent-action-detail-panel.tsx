@@ -48,23 +48,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
+import { logger } from "~/lib/logger";
 
 interface AgentActionDetailPanelProps {
   run: AgentRunSummary;
 }
 
 // Helper to format JSON with syntax highlighting
-function JsonDisplay({ data }: { data: string | null }) {
+function JsonDisplay({ data }: { data: string }) {
   if (!data) return <p className="text-sm text-gray-500 italic">No metadata</p>;
 
   try {
-    const parsed = safeJsonParse(data);
+    const parsed = safeJsonParse(data, {});
     return (
       <pre className="text-xs bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
         {JSON.stringify(parsed, null, 2)}
       </pre>
     );
-  } catch (error) {
+  } catch (error: unknown) {
+    logger.error("Error parsing JSON:", error);
     return (
       <pre className="text-xs bg-gray-100 text-gray-800 p-4 rounded-lg overflow-x-auto">
         {data}
@@ -164,14 +166,14 @@ export function AgentActionDetailPanel({ run }: AgentActionDetailPanelProps) {
                     variant="outline"
                     className={cn(
                       "flex items-center gap-1.5 w-fit",
-                      STATUS_CONFIG[run.status as keyof typeof STATUS_CONFIG]?.color,
+                      STATUS_CONFIG[run.status]?.color,
                     )}
                   >
                     {run.status === "running" && <Activity className="h-3 w-3 animate-pulse" />}
                     {run.status === "completed" && <CheckCircle className="h-3 w-3" />}
                     {run.status === "failed" && <XCircle className="h-3 w-3" />}
                     {run.status === "partial" && <AlertCircle className="h-3 w-3" />}
-                    {STATUS_CONFIG[run.status as keyof typeof STATUS_CONFIG]?.label ?? run.status}
+                    {STATUS_CONFIG[run.status]?.label ?? run.status}
                   </Badge>
                 </div>
 

@@ -1,34 +1,33 @@
 "use client";
 
-import * as React from "react";
 import {
   type ColumnDef,
   type ColumnFiltersState,
-  type SortingState,
   type ExpandedState,
+  type SortingState,
   flexRender,
   getCoreRowModel,
+  getExpandedRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  getExpandedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { formatDistanceToNow, format } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  CheckCircle,
-  Clock,
-  XCircle,
+  Activity,
   AlertCircle,
+  Building2,
+  CheckCircle,
   ChevronDown,
   ChevronRight,
-  Activity,
   User,
   Users,
-  Building2,
+  XCircle
 } from "lucide-react";
+import * as React from "react";
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { DataTablePagination } from "~/components/data-table/data-table-pagination";
 import { Badge } from "~/components/ui/badge";
 import {
@@ -42,12 +41,12 @@ import {
 import {
   type AgentRunSummary,
   type UnifiedAction,
-  AGENT_TYPE_LABELS,
-  STATUS_CONFIG,
-  SCOPE_LABELS,
   ACTION_TYPE_CONFIG,
+  AGENT_TYPE_LABELS,
+  SCOPE_LABELS,
+  STATUS_CONFIG,
 } from "~/lib/types/agent-actions";
-import { cn } from "~/lib/utils";
+import { cn, labelize } from "~/lib/utils";
 
 export interface AgentActionsDataTableHandle {
   clearAllFilters: () => void;
@@ -75,7 +74,7 @@ function getStatusBadge(status: string) {
     alert: AlertCircle,
   };
 
-  const Icon = icons[config.icon as keyof typeof icons] ?? Activity;
+  const Icon = icons[config.icon] ?? Activity;
 
   return (
     <Badge
@@ -132,7 +131,7 @@ export const AgentActionsDataTable = React.forwardRef<
   ref,
 ) {
   const [sorting, setSorting] = useState<SortingState>([
-    { id: "startedAt", desc: true },
+    { id: "timestamp", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
@@ -220,7 +219,7 @@ export const AgentActionsDataTable = React.forwardRef<
                   {item.title}
                 </span>
                 {item.description && (
-                  <span className="text-xs text-gray-500">{item.description}</span>
+                  <span className="text-xs text-gray-500">{labelize(item.description)}</span>
                 )}
               </div>
             );

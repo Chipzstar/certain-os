@@ -647,6 +647,7 @@ export const agentsRouter = createTRPCRouter({
             noteCreated: crmAction.noteCreated,
             stageUpdated: crmAction.stageUpdated,
             newStage: crmAction.newStage,
+            notePreview: crmAction.notePreview,
             userName: user.name,
             userEmail: user.email,
           })
@@ -669,7 +670,7 @@ export const agentsRouter = createTRPCRouter({
             bdrId: action.bdrId,
             bdrName: action.userName,
             bdrEmail: action.userEmail,
-            title: action.taskSubject || `CRM Action - ${action.contactName || "Unknown"}`,
+            title: action.taskSubject ?? `CRM Action - ${action.contactName ?? "Unknown"}`,
             description: actionTypes.join(", "),
             status: actionTypes.length > 0 ? "completed" : null,
             metadata: {
@@ -677,7 +678,8 @@ export const agentsRouter = createTRPCRouter({
               taskCreated: action.taskCreated,
               noteCreated: action.noteCreated,
               stageUpdated: action.stageUpdated,
-              newStage: action.newStage,
+              ...(action.stageUpdated && { newStage: action.newStage }),
+              ...(action.noteCreated && { notePreview: action.notePreview }),
             },
           });
         });
@@ -694,6 +696,7 @@ export const agentsRouter = createTRPCRouter({
             id: slackMessage.id,
             sentToBdrId: slackMessage.sentToBdrId,
             title: slackMessage.title,
+            content: slackMessage.content,
             messageType: slackMessage.messageType,
             deliveryStatus: slackMessage.status,
             sentAt: slackMessage.sentAt,
@@ -720,6 +723,7 @@ export const agentsRouter = createTRPCRouter({
             metadata: {
               messageType: message.messageType,
               deliveryStatus: message.deliveryStatus,
+              content: message.content
             },
           });
         });

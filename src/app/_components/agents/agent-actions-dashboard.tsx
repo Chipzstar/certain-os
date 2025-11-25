@@ -24,7 +24,13 @@ import {
 import { api } from "~/trpc/react";
 import { AgentActionsDataTable } from "~/components/agent-actions-data-table";
 import { TriggerAgentModal } from "./trigger-agent-modal";
-import { AGENT_TYPE_LABELS } from "~/lib/types/agent-actions";
+import { AgentActionDetailPanel } from "./agent-action-detail-panel";
+import {
+  AGENT_TYPE_LABELS,
+  type UnifiedAction,
+  type AgentRunSummary,
+  type UnifiedActionType,
+} from "~/lib/types/agent-actions";
 import { cn } from "~/lib/utils";
 
 // KPI Card Component
@@ -39,6 +45,8 @@ interface KPICardProps {
   };
   isLoading?: boolean;
 }
+
+type ActionType = "all" | UnifiedActionType;
 
 function KPICard({
   title,
@@ -89,7 +97,7 @@ function KPICard({
 
 export function AgentActionsDashboard() {
   const [showTriggerModal, setShowTriggerModal] = useState(false);
-  const [actionTypeFilter, setActionTypeFilter] = useState<string>("all");
+  const [actionTypeFilter, setActionTypeFilter] = useState("all");
   const [agentTypeFilter, setAgentTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
@@ -109,7 +117,7 @@ export function AgentActionsDashboard() {
     isLoading: isLoadingActions,
     refetch: refetchActions,
   } = api.agents.getUnifiedActions.useQuery({
-    actionType: actionTypeFilter === "all" ? "all" : (actionTypeFilter as any),
+    actionType:  actionTypeFilter as ActionType,
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
     limit: 100,
@@ -122,7 +130,7 @@ export function AgentActionsDashboard() {
       days: daysFilter,
     });
 
-  // Real-time polling for running agents (every 10 seconds)
+  // Real-time polling for running agents (every 30 seconds)
   useEffect(() => {
     const hasRunningActions =
       actionsData?.actions.some((action) => action.status === "running") ?? false;
@@ -131,13 +139,115 @@ export function AgentActionsDashboard() {
 
     const interval = setInterval(() => {
       void refetchActions();
-    }, 10000); // 10 seconds
+    }, 30000); // 30 seconds
 
     return () => clearInterval(interval);
   }, [actionsData, refetchActions]);
 
   const actions = actionsData?.actions ?? [];
   const total = actionsData?.total ?? 0;
+
+  // Helper function to check if an action is an agent run and convert it to AgentRunSummary format
+  const isAgentRun = (
+    item: UnifiedAction | AgentRunSummary,
+  ): item is UnifiedAction & { type: "agent_run" } => {
+    return "type" in item && item.type === "agent_run";
+  };
+
+  // Convert UnifiedAction (agent_run) to AgentRunSummary format for the detail panel
+  const convertToAgentRunSummary = (
+    item: UnifiedAction | AgentRunSummary,
+  ): AgentRunSummary | null => {
+    // If it's already an AgentRunSummary, return it
+    if ("agentType" in item && !("type" in item)) {
+      return item;
+    }
+
+    // If it's a UnifiedAction with type "agent_run", convert it
+    if (isAgentRun(item)) {
+      const metadata = item.metadata as {
+        agentType?: string;
+        scope?: string;
+        itemsProcessed?: number;
+        itemsFailed?: number;
+        duration?: number | null;
+      };
+
+      return {
+        id: item.id,
+        agentType: metadata.agentType ?? "unknown",
+        scope: metadata.scope ?? "bdr",
+        scopeId: item.bdrId ?? null,
+        scopeUserName: item.bdrName ?? null,
+        scopeUserEmail: item.bdrEmail ?? null,
+        status: (item.status as "running" | "completed" | "failed" | "partial") ?? "unknown",
+        startedAt: item.timestamp,
+        completedAt: null, // We don't have this in UnifiedAction, but the detail panel will fetch it
+        itemsProcessed: metadata.itemsProcessed ?? 0,
+        itemsFailed: metadata.itemsFailed ?? 0,
+        duration: metadata.duration ?? null,
+        errorMessage: null, // Will be fetched by detail panel
+        createdAt: item.timestamp,
+      } as AgentRunSummary;
+    }
+
+    return null;
+  };
+
+  // Expanded content renderer
+  const renderExpandedContent = (item: UnifiedAction | AgentRunSummary) => {
+    const agentRun = convertToAgentRunSummary(item);
+    
+    // Only show detail panel for agent runs
+    if (agentRun) {
+      return <AgentActionDetailPanel run={agentRun} />;
+    }
+
+    // For other action types, show a simple detail view
+    if ("type" in item) {
+      return (
+        <div className="p-6 space-y-4">
+          <div>
+            <h4 className="text-sm font-medium text-gray-900 mb-2">Action Details</h4>
+            <div className="space-y-2 text-sm">
+              <div>
+                <span className="text-gray-500">Type:</span>{" "}
+                <span className="text-gray-900">{item.type}</span>
+              </div>
+              {item.title && (
+                <div>
+                  <span className="text-gray-500">Title:</span>{" "}
+                  <span className="text-gray-900">{item.title}</span>
+                </div>
+              )}
+              {item.description && (
+                <div>
+                  <span className="text-gray-500">Description:</span>{" "}
+                  <span className="text-gray-900">{item.description}</span>
+                </div>
+              )}
+              {item.bdrName && (
+                <div>
+                  <span className="text-gray-500">BDR:</span>{" "}
+                  <span className="text-gray-900">{item.bdrName}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          {Object.keys(item.metadata).length > 0 && (
+            <div>
+              <h4 className="text-sm font-medium text-gray-900 mb-2">Metadata</h4>
+              <pre className="text-xs bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+                {JSON.stringify(item.metadata, null, 2)}
+              </pre>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   const handleClearFilters = () => {
     setActionTypeFilter("all");
@@ -239,7 +349,7 @@ export function AgentActionsDashboard() {
                     <div
                       className="h-full bg-indigo-600 rounded-full transition-all duration-300"
                       style={{
-                        width: `${((count as number) / stats.totalRuns) * 100}%`,
+                        width: `${((count) / stats.totalRuns) * 100}%`,
                       }}
                     />
                   </div>
@@ -276,7 +386,7 @@ export function AgentActionsDashboard() {
               </Select>
             </div>
 
-            <Select value={actionTypeFilter} onValueChange={setActionTypeFilter}>
+            <Select value={actionTypeFilter} onValueChange={(value) => setActionTypeFilter(value as ActionType)}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Action type" />
               </SelectTrigger>
@@ -317,6 +427,7 @@ export function AgentActionsDashboard() {
         <AgentActionsDataTable
           data={actions}
           isLoading={isLoadingActions}
+          expandedContent={renderExpandedContent}
         />
       </motion.div>
 
