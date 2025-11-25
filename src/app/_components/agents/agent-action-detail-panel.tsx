@@ -1,43 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { format } from "date-fns";
 import {
   Activity,
-  Clock,
-  CheckCircle,
-  XCircle,
   AlertCircle,
-  FileText,
+  CheckCircle,
   Database,
-  MessageSquare,
+  FileText,
   Lightbulb,
-  Phone,
-  Video,
-  ChevronDown,
-  ChevronRight,
-  Play,
   Loader2,
+  MessageSquare,
+  Phone,
+  Play,
+  Video,
+  XCircle
 } from "lucide-react";
-import { format } from "date-fns";
-import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
-import { Card } from "~/components/ui/card";
+import { useState } from "react";
+import { toast } from "sonner";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "~/components/ui/accordion";
-import { api } from "~/trpc/react";
-import { toast } from "sonner";
-import {
-  type AgentRunSummary,
-  AGENT_TYPE_LABELS,
-  STATUS_CONFIG,
-  SCOPE_LABELS,
-} from "~/lib/types/agent-actions";
-import { cn, labelize, safeJsonParse } from "~/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,7 +33,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Card } from "~/components/ui/card";
 import { logger } from "~/lib/logger";
+import {
+  type AgentRunSummary,
+  AGENT_TYPE_LABELS,
+  SCOPE_LABELS,
+  STATUS_CONFIG,
+} from "~/lib/types/agent-actions";
+import { cn, labelize, safeJsonParse } from "~/lib/utils";
+import { api } from "~/trpc/react";
 
 interface AgentActionDetailPanelProps {
   run: AgentRunSummary;

@@ -31,7 +31,7 @@ import {
   type AgentRunSummary,
   type UnifiedActionType,
 } from "~/lib/types/agent-actions";
-import { cn } from "~/lib/utils";
+import { cn, labelize } from "~/lib/utils";
 
 // KPI Card Component
 interface KPICardProps {
@@ -212,7 +212,7 @@ export function AgentActionsDashboard() {
             <div className="space-y-2 text-sm">
               <div>
                 <span className="text-gray-500">Type:</span>{" "}
-                <span className="text-gray-900">{item.type}</span>
+                <span className="text-gray-900">{labelize(item.type)}</span>
               </div>
               {item.title && (
                 <div>

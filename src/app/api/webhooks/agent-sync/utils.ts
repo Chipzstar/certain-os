@@ -39,9 +39,9 @@ export function verifyWebhookSignature(
  */
 export function getAgentTypeFromEvent(event: string): string {
   const eventMap: Record<string, string> = {
-    email_sync_complete: "gmail_monitor",
-    calendar_sync_complete: "calendar_sync",
-    call_sync_complete: "salesforce_sync",
+    email_sync_complete: "email_sync",
+    calendar_sync_complete: "meeting_sync",
+    call_sync_complete: "call_sync",
     agent_error: "unknown", // Will be overridden by metadata if available
   };
   return eventMap[event] ?? "unknown";

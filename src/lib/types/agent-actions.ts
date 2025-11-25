@@ -10,7 +10,7 @@ export type UnifiedAction = RouterOutputs["agents"]["getUnifiedActions"]["action
 // Filter state
 export interface AgentActionFilters {
   actionType?: UnifiedActionType;
-  agentType?: "gmail_monitor" | "calendar_sync" | "salesforce_sync" | "slack_bot";
+  agentType?: "email_sync" | "meeting_sync" | "call_sync" | "salesforce_sync" | "slack_bot";
   status?: "running" | "completed" | "failed" | "partial";
   scope?: "bdr" | "team" | "company";
   startDate?: Date;
@@ -35,8 +35,9 @@ export type LinkedAction =
 
 // Agent type display names
 export const AGENT_TYPE_LABELS: Record<string, string> = {
-  gmail_monitor: "Gmail Monitor",
-  calendar_sync: "Calendar Sync",
+  email_sync: "Email Sync",
+  meeting_sync: "Meeting Sync",
+  call_sync: "Call Sync",
   salesforce_sync: "Salesforce Sync",
   slack_bot: "Slack Bot",
 };

@@ -819,7 +819,7 @@ export const agentRun = createTable("agent_run", {
   id: text("id").primaryKey(),
 
   // What was run
-  agentType: text("agentType", { enum: ["gmail_monitor", "calendar_sync", "salesforce_sync", "slack_bot"] }).notNull(),
+  agentType: text("agentType", { enum: ["email_sync", "meeting_sync", "call_sync", "salesforce_sync", "slack_bot"] }).notNull(),
   scope: text("scope", { enum: ["bdr", "team", "company"] }).notNull(),
   scopeId: text("scopeId"), // user_id, team_id, or company_id
 

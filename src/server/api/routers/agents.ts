@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "~/lib/logger";
 import {
@@ -31,7 +31,7 @@ export const agentsRouter = createTRPCRouter({
     .input(
       z.object({
         teamId: z.string().optional(),
-        agentType: z.enum(["gmail_monitor", "calendar_sync", "salesforce_sync", "slack_bot"]).optional(),
+        agentType: z.enum(["email_sync", "meeting_sync", "call_sync", "salesforce_sync", "slack_bot"]).optional(),
         status: z.enum(["running", "completed", "failed", "partial"]).optional(),
         scope: z.enum(["bdr", "team", "company"]).optional(),
         startDate: z.date().optional(),
@@ -119,7 +119,7 @@ export const agentsRouter = createTRPCRouter({
           .limit(limit)
           .offset(offset),
         ctx.db
-          .select({ count: sql<number>`cast(count(*) as integer)` })
+          .select({ count: count() })
           .from(agentRun)
           .where(conditions.length > 0 ? and(...conditions) : undefined),
       ]);
@@ -346,7 +346,7 @@ export const agentsRouter = createTRPCRouter({
   rerunAgent: managerProcedure
     .input(
       z.object({
-        agentType: z.enum(["gmail_monitor", "calendar_sync", "salesforce_sync", "slack_bot"]),
+        agentType: z.enum(["email_sync", "meeting_sync", "call_sync", "salesforce_sync", "slack_bot"]),
         scope: z.enum(["bdr", "team", "company"]),
         scopeId: z.string(),
       })

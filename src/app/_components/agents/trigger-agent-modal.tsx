@@ -34,7 +34,7 @@ import { AGENT_TYPE_LABELS, SCOPE_LABELS } from "~/lib/types/agent-actions";
 
 const triggerAgentSchema = z.object({
   agentType: z.enum(
-    ["gmail_monitor", "calendar_sync", "salesforce_sync", "slack_bot"],
+    ["email_sync", "meeting_sync", "call_sync", "salesforce_sync", "slack_bot"],
     {
       required_error: "Please select an agent type",
     },
@@ -77,9 +77,10 @@ export function TriggerAgentModal({
 
   const form = useForm({
     defaultValues: {
-      agentType: "gmail_monitor" as
-        | "gmail_monitor"
-        | "calendar_sync"
+      agentType: "email_sync" as
+        | "email_sync"
+        | "meeting_sync"
+        | "call_sync"
         | "salesforce_sync"
         | "slack_bot",
       scope: "bdr" as "bdr" | "team" | "company",
@@ -144,8 +145,9 @@ export function TriggerAgentModal({
                       onValueChange={(value) =>
                         field.handleChange(
                           value as
-                            | "gmail_monitor"
-                            | "calendar_sync"
+                            | "email_sync"
+                            | "meeting_sync"
+                            | "call_sync"
                             | "salesforce_sync"
                             | "slack_bot",
                         )
@@ -155,11 +157,14 @@ export function TriggerAgentModal({
                         <SelectValue placeholder="Select agent type" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="gmail_monitor">
-                          {AGENT_TYPE_LABELS.gmail_monitor}
+                        <SelectItem value="email_sync">
+                          {AGENT_TYPE_LABELS.email_sync}
                         </SelectItem>
-                        <SelectItem value="calendar_sync">
-                          {AGENT_TYPE_LABELS.calendar_sync}
+                        <SelectItem value="meeting_sync">
+                          {AGENT_TYPE_LABELS.meeting_sync}
+                        </SelectItem>
+                        <SelectItem value="call_sync">
+                          {AGENT_TYPE_LABELS.call_sync}
                         </SelectItem>
                         <SelectItem value="salesforce_sync">
                           {AGENT_TYPE_LABELS.salesforce_sync}
