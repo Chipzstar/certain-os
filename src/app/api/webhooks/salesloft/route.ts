@@ -102,7 +102,7 @@ function verifySalesloftSignature(
     );
 }
 
-const TEST_CALLBACK_TOKEN = "6be5b487a2473d103fdcb194f592e3effb73bd3dc9e495ab5ce57433a3aee25e";
+const TEST_CALLBACK_TOKEN = "7210cb8d714b10357e3db7b26030939394e999aa35545e712dfb3954e05f542d";
 
 export async function POST(request: NextRequest) {
     try {
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
         let callbackToken: string | null = null;
 
         if (_callBackToken === TEST_CALLBACK_TOKEN) {
-            logger.debug("Using test callback token", { callbackToken });
+            logger.debug("Using test callback token", { callbackToken: TEST_CALLBACK_TOKEN });
             matchingCredential = credentials.find(credential => {
                 if (!credential.metadata) return false;
                 const metadata = JSON.parse(credential.metadata) as {

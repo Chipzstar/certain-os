@@ -1,0 +1,50 @@
+{
+  "id": "28ee80b7-f2e1-4b75-a8a5-8ba32266338f",
+  "duration": 234000,
+  "is_api": false,
+  "platform": "salesloft",
+  "media_type": "audio",
+  "organization_id": "c3331402-739b-49c5-9bf1-f69c9a1bd7a5",
+  "title": "Call: Chisom Oguibe and Ola Oladapo @ Funding Circle",
+  "started_recording_at": 0,
+  "language_code": "en-US",
+  "user_guid": "98074aaa-ac12-406f-bd0c-3534846d2da1",
+  "owner_id": "98074aaa-ac12-406f-bd0c-3534846d2da1",
+  "created_at": "2025-11-20T15:32:59.204Z",
+  "updated_at": "2025-11-20T15:43:42.369Z",
+  "event_end_date": "2025-11-20T15:36:53.204Z",
+  "event_start_date": "2025-11-20T15:32:59.204Z",
+  "call_id": "475623113",
+  "person": {
+    "id": "428623282",
+    "_href": "https://api.salesloft.com/v2/people/428623282"
+  },
+  "transcription": {
+    "id": "e93f7dc5-0d6e-4648-bc8f-848c571dfef2",
+    "_href": "https://api.salesloft.com/v2/transcriptions/e93f7dc5-0d6e-4648-bc8f-848c571dfef2"
+  },
+  "transcription_artifact": {
+    "id": "e93f7dc5-0d6e-4648-bc8f-848c571dfef2",
+    "_href": "https://api.salesloft.com/v2/transcriptions/e93f7dc5-0d6e-4648-bc8f-848c571dfef2/artifact"
+  },
+  "transcription_sentences": {
+    "id": "e93f7dc5-0d6e-4648-bc8f-848c571dfef2",
+    "_href": "https://api.salesloft.com/v2/transcriptions/e93f7dc5-0d6e-4648-bc8f-848c571dfef2/sentences"
+  },
+  "recording": {
+    "id": "28ee80b7-f2e1-4b75-a8a5-8ba32266338f",
+    "_href": "https://api.salesloft.com/v2/conversations/28ee80b7-f2e1-4b75-a8a5-8ba32266338f/recording"
+  },
+  "data": {
+    "id": "e93f7dc5-0d6e-4648-bc8f-848c571dfef2",
+    "url": "https://storage.googleapis.com/noteninja-recordings-c3331402-739b-49c5-9bf1-f69c9a1bd7a5/28ee80b7-f2e1-4b75-a8a5-8ba32266338f_e93f7dc5-0d6e-4648-bc8f-848c571dfef2.json?GoogleAccessId=vaultnoteninja-conv-1721937175%40noteninja-us4.iam.gserviceaccount.com&Expires=1764080643&Signature=JhPogfbqvLkCBHJMQ0NbXvJ6uLWZLNnIFQHHWMU%2FVvu1%2F3qjfhVxe6g1NqNqnDfs56fris4IERcRvfBk2macpUpl4SErQIwmht342EmUzCFcYndomGZmlqR9iAW5%2BlktYHjWkrq7Py5Cn5tMqqGeYXny%2FkZHIv4vfVRzqqAApDZbMTU%2BItQ1oZAeRYOehCiKoy80Yx0AHTPzjRdYtlgkfxh8X8bepW9ryRm%2B9WOn1JKeNctU%2BfPrRtwaWqM482jWYjyKB8KNjQbtG9fv25ov4KXs%2B9vRLuzrE0IrdO7M1Mcui3qU545nM5Gk9vNJQthSGUqIQqbpy4APj8yLaMSVPw%3D%3D",
+    "content_type": "application/json",
+    "language_code": "en-US",
+    "created_at": "2025-11-20T15:37:11.916Z",
+    "updated_at": "2025-11-20T15:42:22.666Z",
+    "conversation": {
+      "id": "28ee80b7-f2e1-4b75-a8a5-8ba32266338f",
+      "_href": "https://api.salesloft.com/v2/conversations/28ee80b7-f2e1-4b75-a8a5-8ba32266338f"
+    }
+  }
+}

@@ -487,10 +487,12 @@ export const callsRouter = createTRPCRouter({
         const inboundCalls = calls.filter((c) => c.direction === "inbound");
         const outboundCalls = calls.filter((c) => c.direction === "outbound");
         const connectedCalls = calls.filter((c) => c.disposition === "connected");
+        // Call-to-Connection Rate: percentage of outbound calls that successfully connect
+        const connectedOutboundCalls = calls.filter((c) => c.direction === "outbound" && c.disposition === "connected");
+        const connectRate = outboundCalls.length > 0 ? (connectedOutboundCalls.length / outboundCalls.length) * 100 : 0;
 
         const totalDuration = calls.reduce((sum, c) => sum + (c.duration ?? 0), 0);
         const avgDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
-        const connectRate = totalCalls > 0 ? (connectedCalls.length / totalCalls) * 100 : 0;
 
         // Calculate talk/listen metrics
         const totalTalkTime = calls.reduce((sum, c) => sum + (c.talkTime ?? 0), 0);

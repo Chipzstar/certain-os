@@ -17,6 +17,7 @@ import {
   Play,
   Video,
 } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import {
   Accordion,
@@ -337,7 +338,7 @@ export function MeetingDetailDrawer({
                         Booked
                       </p>
                       <p className="text-sm text-gray-900">
-                        {meeting.booked.toLocaleString()}
+                        {formatDistanceToNow(meeting.booked, { addSuffix: true })}
                       </p>
                     </div>
                   )}
