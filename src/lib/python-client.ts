@@ -113,3 +113,41 @@ export async function syncCalls(bdrId: string) {
 export async function syncEmails(bdrId: string) {
     return triggerBDRSync(bdrId, "email");
 }
+
+export interface TriggerAgentRunPayload {
+    agentType: "email_sync" | "meeting_sync" | "call_sync" | "salesforce_sync" | "slack_bot";
+    scope: "bdr" | "team" | "company";
+    scopeId: string;
+    triggeredBy: string;
+}
+
+/**
+ * Trigger an agent run via the Python backend
+ */
+export async function triggerAgentRun(payload: TriggerAgentRunPayload) {
+    try {
+        const response = await pythonClient.post("/api/agents/trigger", {
+            agent_type: payload.agentType,
+            scope: payload.scope,
+            scope_id: payload.scopeId,
+            triggered_by: payload.triggeredBy,
+        });
+        return response.data as {
+            run_id: string;
+            status: string;
+        };
+    } catch (error: unknown) {
+        if (error instanceof AxiosError) {
+            console.error('Failed to trigger agent run:', {
+                status: error.response?.status,
+                statusText: error.response?.statusText,
+                url: error.config?.url
+            });
+            const message = (error.response?.data as { message?: string })?.message;
+            throw new Error(message ?? 'Failed to trigger agent run');
+        } else {
+            console.error('Failed to trigger agent run:', error);
+            throw new Error(`Failed to trigger agent run: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+}

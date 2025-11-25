@@ -16,7 +16,7 @@ import {
 } from "~/server/db/schema";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { env } from "~/env";
+import { triggerAgentRun } from "~/lib/python-client";
 
 /**
  * Agents tRPC Router
@@ -377,33 +377,13 @@ export const agentsRouter = createTRPCRouter({
       }
 
       // Call Python backend to trigger the agent
-      const pythonBackendUrl = env.PYTHON_BACKEND_URL ?? "http://localhost:8001";
-      
       try {
-        const response = await fetch(`${pythonBackendUrl}/api/agents/trigger`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${env.PYTHON_BACKEND_API_KEY ?? ""}`,
-          },
-          body: JSON.stringify({
-            agent_type: agentType,
-            scope,
-            scope_id: scopeId,
-            triggered_by: userId,
-          }),
+        const result = await triggerAgentRun({
+          agentType,
+          scope,
+          scopeId,
+          triggeredBy: userId,
         });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          logger.error(`Failed to trigger agent: ${errorText}`);
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Failed to trigger agent run",
-          });
-        }
-
-        const result = await response.json() as { run_id: string; status: string };
 
         return {
           runId: result.run_id,
