@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import type { PaginationState } from "@tanstack/react-table";
 import { motion } from "framer-motion";
 import {
   Activity,
@@ -10,10 +11,12 @@ import {
   Plus,
   FilterX,
   Calendar,
+  Search,
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
+import { Input } from "~/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -102,6 +105,11 @@ export function AgentActionsDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [daysFilter, setDaysFilter] = useState<number>(7);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
 
   // Calculate date range
   const dateRange = useMemo(() => {
@@ -118,10 +126,12 @@ export function AgentActionsDashboard() {
     refetch: refetchActions,
   } = api.agents.getUnifiedActions.useQuery({
     actionType:  actionTypeFilter as ActionType,
+    status: statusFilter !== "all" ? (statusFilter as "running" | "completed" | "failed" | "partial") : undefined,
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
-    limit: 100,
-    offset: 0,
+    search: searchQuery || undefined,
+    limit: pagination.pageSize,
+    offset: pagination.pageIndex * pagination.pageSize,
   });
 
   // Fetch agent stats
@@ -129,6 +139,16 @@ export function AgentActionsDashboard() {
     api.agents.getAgentStats.useQuery({
       days: daysFilter,
     });
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, [actionTypeFilter, statusFilter, daysFilter, searchQuery]);
+  
+  // Handle pagination changes from the table
+  const handlePaginationChange = (updater: PaginationState | ((old: PaginationState) => PaginationState)) => {
+    setPagination(updater);
+  };
 
   // Real-time polling for running agents (every 30 seconds)
   useEffect(() => {
@@ -255,6 +275,8 @@ export function AgentActionsDashboard() {
     setStatusFilter("all");
     setScopeFilter("all");
     setDaysFilter(7);
+    setSearchQuery("");
+    setPagination({ pageIndex: 0, pageSize: 10 });
   };
 
   const hasActiveFilters =
@@ -262,7 +284,8 @@ export function AgentActionsDashboard() {
     agentTypeFilter !== "all" ||
     statusFilter !== "all" ||
     scopeFilter !== "all" ||
-    daysFilter !== 7;
+    daysFilter !== 7 ||
+    searchQuery !== "";
 
   return (
     <div className="space-y-6 p-6">
@@ -324,7 +347,7 @@ export function AgentActionsDashboard() {
       </motion.div>
 
       {/* Agent Type Distribution */}
-      {stats && stats.totalRuns > 0 && (
+      {stats && Object.keys(stats.runsByType).length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -335,26 +358,29 @@ export function AgentActionsDashboard() {
               Agent Type Distribution
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Object.entries(stats.runsByType).map(([type, count]) => (
-                <div key={type} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-600">
-                      {AGENT_TYPE_LABELS[type] ?? type}
-                    </span>
-                    <Badge variant="secondary" className="text-xs">
-                      {count}
-                    </Badge>
+              {Object.entries(stats.runsByType).map(([type, count]) => {
+                const totalActions = Object.values(stats.runsByType).reduce((sum, c) => sum + c, 0);
+                return (
+                  <div key={type} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-gray-600">
+                        {AGENT_TYPE_LABELS[type] ?? type}
+                      </span>
+                      <Badge variant="secondary" className="text-xs">
+                        {count}
+                      </Badge>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-600 rounded-full transition-all duration-300"
+                        style={{
+                          width: `${(count / totalActions) * 100}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-600 rounded-full transition-all duration-300"
-                      style={{
-                        width: `${((count) / stats.totalRuns) * 100}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
         </motion.div>
@@ -399,6 +425,32 @@ export function AgentActionsDashboard() {
               </SelectContent>
             </Select>
 
+            {actionTypeFilter === "agent_run" && (
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[160px]">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="running">Running</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="failed">Failed</SelectItem>
+                  <SelectItem value="partial">Partial</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+
+            {/* Search Bar */}
+            <div className="relative flex-1 min-w-[200px] max-w-[400px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by action title..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+
             {hasActiveFilters && (
               <Button
                 variant="ghost"
@@ -428,6 +480,9 @@ export function AgentActionsDashboard() {
           data={actions}
           isLoading={isLoadingActions}
           expandedContent={renderExpandedContent}
+          pagination={pagination}
+          onPaginationChange={handlePaginationChange}
+          pageCount={Math.ceil((actionsData?.total ?? 0) / pagination.pageSize)}
         />
       </motion.div>
 

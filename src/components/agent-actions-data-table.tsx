@@ -4,12 +4,12 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type ExpandedState,
+  type PaginationState,
   type SortingState,
   flexRender,
   getCoreRowModel,
   getExpandedRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
@@ -55,6 +55,9 @@ interface AgentActionsDataTableProps {
   isLoading?: boolean;
   onRowClick?: (item: UnifiedAction | AgentRunSummary) => void;
   expandedContent?: (item: UnifiedAction | AgentRunSummary) => React.ReactNode;
+  pagination?: PaginationState;
+  onPaginationChange?: (updater: PaginationState | ((old: PaginationState) => PaginationState)) => void;
+  pageCount?: number;
 }
 
 // Helper function to get status badge
@@ -93,7 +96,15 @@ export const AgentActionsDataTable = React.forwardRef<
   AgentActionsDataTableHandle,
   AgentActionsDataTableProps
 >(function AgentActionsDataTable(
-  { data, isLoading = false, onRowClick, expandedContent },
+  { 
+    data, 
+    isLoading = false, 
+    onRowClick, 
+    expandedContent,
+    pagination: externalPagination,
+    onPaginationChange,
+    pageCount,
+  },
   ref,
 ) {
   const [sorting, setSorting] = useState<SortingState>([
@@ -101,6 +112,22 @@ export const AgentActionsDataTable = React.forwardRef<
   ]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
+  
+  // Use external pagination if provided, otherwise use internal state
+  const [internalPagination, setInternalPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  });
+  
+  const pagination = externalPagination ?? internalPagination;
+  const setPagination = React.useCallback((updater: PaginationState | ((old: PaginationState) => PaginationState)) => {
+    if (onPaginationChange) {
+      const newPagination = typeof updater === 'function' ? updater(pagination) : updater;
+      onPaginationChange(newPagination);
+    } else {
+      setInternalPagination(updater);
+    }
+  }, [onPaginationChange, pagination]);
 
   // Expose clearAllFilters method to parent via ref
   React.useImperativeHandle(ref, () => ({
@@ -308,16 +335,20 @@ export const AgentActionsDataTable = React.forwardRef<
       sorting,
       columnFilters,
       expanded,
+      pagination,
     },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onExpandedChange: setExpanded,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
     getRowCanExpand: () => !!expandedContent,
+    // Server-side pagination
+    manualPagination: !!externalPagination,
+    pageCount: pageCount ?? -1,
   });
 
   return (

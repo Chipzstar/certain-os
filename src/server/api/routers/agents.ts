@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "~/lib/logger";
 import {
@@ -16,6 +16,7 @@ import {
 } from "~/server/db/schema";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
+import { env } from "~/env";
 
 /**
  * Agents tRPC Router
@@ -376,14 +377,14 @@ export const agentsRouter = createTRPCRouter({
       }
 
       // Call Python backend to trigger the agent
-      const pythonBackendUrl = process.env.PYTHON_BACKEND_URL ?? "http://localhost:8001";
+      const pythonBackendUrl = env.PYTHON_BACKEND_URL ?? "http://localhost:8001";
       
       try {
         const response = await fetch(`${pythonBackendUrl}/api/agents/trigger`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.PYTHON_API_KEY ?? ""}`,
+            "Authorization": `Bearer ${env.PYTHON_BACKEND_API_KEY ?? ""}`,
           },
           body: JSON.stringify({
             agent_type: agentType,
@@ -458,6 +459,43 @@ export const agentsRouter = createTRPCRouter({
           )
         );
 
+      // Get Salesforce notes in the time period
+      const sfNotes = await ctx.db
+        .select({ id: salesforceNote.id })
+        .from(salesforceNote)
+        .where(
+          and(
+            gte(salesforceNote.createdAt, startDate),
+            inArray(salesforceNote.bdrId, managedBdrIds)
+          )
+        );
+
+      // Get CRM actions in the time period (only taskCreated or stageUpdated, not just noteCreated)
+      const crmActions = await ctx.db
+        .select({ id: crmAction.id })
+        .from(crmAction)
+        .where(
+          and(
+            gte(crmAction.triggerDate, startDate),
+            inArray(crmAction.bdrId, managedBdrIds),
+            or(
+              eq(crmAction.taskCreated, true),
+              eq(crmAction.stageUpdated, true),
+            )
+          )
+        );
+
+      // Get Slack messages in the time period
+      const slackMessages = await ctx.db
+        .select({ id: slackMessage.id })
+        .from(slackMessage)
+        .where(
+          and(
+            gte(slackMessage.sentAt, startDate),
+            inArray(slackMessage.sentToBdrId, managedBdrIds)
+          )
+        );
+
       const totalRuns = runs.length;
       const successfulRuns = runs.filter(r => r.status === "completed").length;
       const successRate = totalRuns > 0 ? (successfulRuns / totalRuns) * 100 : 0;
@@ -474,11 +512,24 @@ export const agentsRouter = createTRPCRouter({
           }, 0) / completedRuns.length
         : 0;
 
-      // Count by type
+      // Count by type - include agent runs, salesforce_sync (notes + crm actions), and slack_bot
       const runsByType = runs.reduce((acc, r) => {
         acc[r.agentType] = (acc[r.agentType] ?? 0) + 1;
         return acc;
       }, {} as Record<string, number>);
+
+      // Add salesforce_sync (salesforce notes + crm actions)
+      const salesforceSyncCount = sfNotes.length + crmActions.length;
+      if (salesforceSyncCount > 0) {
+        const salesforceSyncKey = "salesforce_sync";
+        runsByType[salesforceSyncKey] = (runsByType[salesforceSyncKey] ?? 0) + salesforceSyncCount;
+      }
+
+      // Add slack_bot messages
+      if (slackMessages.length > 0) {
+        const slackBotKey = "slack_bot";
+        runsByType[slackBotKey] = (runsByType[slackBotKey] ?? 0) + slackMessages.length;
+      }
 
       // Count by status
       const runsByStatus = runs.reduce((acc, r) => {
@@ -504,15 +555,17 @@ export const agentsRouter = createTRPCRouter({
     .input(
       z.object({
         actionType: z.enum(["agent_run", "salesforce_note", "crm_action", "slack_message", "all"]).default("all"),
+        status: z.enum(["running", "completed", "failed", "partial"]).optional(),
         startDate: z.date().optional(),
         endDate: z.date().optional(),
-        limit: z.number().min(1).max(100).default(50),
+        search: z.string().optional(),
+        limit: z.number().min(1).max(100).default(10),
         offset: z.number().min(0).default(0),
       })
     )
     .query(async ({ ctx, input }) => {
       const { user: { id: userId } } = ctx;
-      const { actionType, startDate, endDate, limit, offset } = input;
+      const { actionType, status, startDate, endDate, search, limit, offset } = input;
 
       logger.info(`Getting unified actions for manager: ${userId}`);
 
@@ -543,6 +596,17 @@ export const agentsRouter = createTRPCRouter({
         const agentRunConditions = [inArray(agentRun.scopeId, managedBdrIds)];
         if (startDate) agentRunConditions.push(gte(agentRun.startedAt, startDate));
         if (endDate) agentRunConditions.push(lte(agentRun.startedAt, endDate));
+        // Filter by status (only applies to agent runs)
+        if (status) {
+          agentRunConditions.push(eq(agentRun.status, status));
+        }
+        // For agent runs, search by agentType or scope (title is constructed as `${agentType} - ${scope}`)
+        if (search) {
+          const searchPattern = `%${search}%`;
+          agentRunConditions.push(
+            sql`(CAST(${agentRun.agentType} AS TEXT) ILIKE ${searchPattern} OR CAST(${agentRun.scope} AS TEXT) ILIKE ${searchPattern})`
+          );
+        }
 
         const runs = await ctx.db
           .select({
@@ -562,7 +626,7 @@ export const agentsRouter = createTRPCRouter({
           .leftJoin(user, eq(agentRun.scopeId, user.id))
           .where(and(...agentRunConditions))
           .orderBy(desc(agentRun.startedAt))
-          .limit(limit);
+          .limit(1000); // Fetch more to allow proper sorting across all types
 
         runs.forEach((run) => {
           const duration = run.completedAt
@@ -595,6 +659,9 @@ export const agentsRouter = createTRPCRouter({
         const sfNoteConditions = [inArray(salesforceNote.bdrId, managedBdrIds)];
         if (startDate) sfNoteConditions.push(gte(salesforceNote.createdAt, startDate));
         if (endDate) sfNoteConditions.push(lte(salesforceNote.createdAt, endDate));
+        if (search) {
+          sfNoteConditions.push(ilike(salesforceNote.title, `%${search}%`));
+        }
 
         const notes = await ctx.db
           .select({
@@ -625,7 +692,7 @@ export const agentsRouter = createTRPCRouter({
           .leftJoin(prospect, eq(salesforceNote.prospectId, prospect.id))
           .where(and(...sfNoteConditions))
           .orderBy(desc(salesforceNote.createdAt))
-          .limit(limit);
+          .limit(1000); // Fetch more to allow proper sorting across all types
 
         notes.forEach((note) => {
           actions.push({
@@ -662,6 +729,14 @@ export const agentsRouter = createTRPCRouter({
         ];
         if (startDate) crmConditions.push(gte(crmAction.triggerDate, startDate));
         if (endDate) crmConditions.push(lte(crmAction.triggerDate, endDate));
+        if (search) {
+          crmConditions.push(
+            or(
+              ilike(crmAction.taskSubject, `%${search}%`),
+              ilike(crmAction.contactName, `%${search}%`)
+            )
+          );
+        }
 
         const crmActions = await ctx.db
           .select({
@@ -682,7 +757,7 @@ export const agentsRouter = createTRPCRouter({
           .leftJoin(user, eq(crmAction.bdrId, user.id))
           .where(and(...crmConditions))
           .orderBy(desc(crmAction.triggerDate))
-          .limit(limit);
+          .limit(1000); // Fetch more to allow proper sorting across all types
 
         crmActions.forEach((action) => {
           const actionTypes = [];
@@ -714,6 +789,10 @@ export const agentsRouter = createTRPCRouter({
         const slackConditions = [inArray(slackMessage.sentToBdrId, managedBdrIds)];
         if (startDate) slackConditions.push(gte(slackMessage.sentAt, startDate));
         if (endDate) slackConditions.push(lte(slackMessage.sentAt, endDate));
+        if (search) {
+          // Search in title field (if null, title defaults to "Slack Message" in the application)
+          slackConditions.push(ilike(slackMessage.title, `%${search}%`));
+        }
 
         const messages = await ctx.db
           .select({
@@ -731,7 +810,7 @@ export const agentsRouter = createTRPCRouter({
           .leftJoin(user, eq(slackMessage.sentToBdrId, user.id))
           .where(and(...slackConditions))
           .orderBy(desc(slackMessage.sentAt))
-          .limit(limit);
+          .limit(1000); // Fetch more to allow proper sorting across all types
 
         messages.forEach((message) => {
           actions.push({
@@ -756,12 +835,15 @@ export const agentsRouter = createTRPCRouter({
       // Sort all actions by timestamp descending
       actions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
+      // Get total count before pagination
+      const total = actions.length;
+
       // Apply pagination
       const paginatedActions = actions.slice(offset, offset + limit);
 
       return {
         actions: paginatedActions,
-        total: actions.length,
+        total,
       };
     }),
 });
