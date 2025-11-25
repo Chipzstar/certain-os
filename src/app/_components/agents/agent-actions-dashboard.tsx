@@ -274,7 +274,7 @@ export function AgentActionsDashboard() {
             Monitor and manage AI agent runs across your team
           </p>
         </div>
-        <Button onClick={() => setShowTriggerModal(true)} className="gap-2">
+        <Button disabled onClick={() => setShowTriggerModal(true)} className="gap-2">
           <Plus className="h-4 w-4" />
           Trigger New Agent
         </Button>

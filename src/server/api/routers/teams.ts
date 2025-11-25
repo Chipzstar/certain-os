@@ -113,7 +113,6 @@ export const teamsRouter = createTRPCRouter({
   getMemberActivity: managerProcedure
     .input(z.object({ memberId: z.string() }))
     .query(async ({ ctx, input }) => {
-      const { managedTeamIds } = ctx;
       const { memberId } = input;
 
       // Verify member is in manager's team
