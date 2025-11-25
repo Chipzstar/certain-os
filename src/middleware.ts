@@ -8,7 +8,6 @@ const adminOnlyRoutes = [
   "/forecasts",
   "/recovery-alerts",
   "/crm-hygiene",
-  "/agents",
   "/permissions",
   '/analytics',
   '/revenue',

@@ -104,11 +104,11 @@ const additionalNavItems = [
 
 const settingsItems = [
   {
-    title: "AI Agents",
+    title: "Agent Actions",
     url: "/agents",
     icon: RiRobotLine,
     adminOnly: true,
-    hidden: true,
+    hidden: false,
   },
   {
     title: "Reports",
