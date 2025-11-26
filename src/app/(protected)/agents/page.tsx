@@ -37,7 +37,7 @@ export default async function AgentsPage() {
   startDate.setDate(startDate.getDate() - 7);
 
   // Prefetch unified actions and stats on the server
-  // These match the default filters in the dashboard (all actions, 7 days, limit 12)
+  // These match the default filters in the dashboard (all actions, 7 days, limit 10)
   await Promise.all([
     api.agents.getUnifiedActions({
       actionType: "all",

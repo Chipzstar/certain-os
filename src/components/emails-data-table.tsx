@@ -388,9 +388,14 @@ export const EmailsDataTable = React.forwardRef<
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
+    initialState: {
+      pagination: {
+        pageSize: 20,
+      },
+    },
     state: {
       sorting,
-      columnFilters,
+      columnFilters
     },
   });
 

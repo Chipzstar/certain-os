@@ -422,7 +422,7 @@ export const MeetingsDataTable = React.forwardRef<
     onRowSelectionChange: setRowSelection,
     initialState: {
       pagination: {
-        pageSize: 10,
+        pageSize: 20,
       },
     },
     state: {

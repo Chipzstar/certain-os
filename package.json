@@ -36,7 +36,8 @@
     "preview": "next build && next start",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "with-env": "dotenv -e .env --"
+    "with-env": "dotenv -e .env --",
+    "cleanup:email-messages": "pnpm with-env tsx scripts/cleanup-email-messages.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^1.0.17",

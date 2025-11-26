@@ -141,6 +141,7 @@ export const CallsDataTable = React.forwardRef<
     ],
     [],
   );
+
   const outcomeOptions = useMemo(
     () => [
       { label: "Meeting Scheduled", value: "meeting-scheduled" },
@@ -455,6 +456,11 @@ export const CallsDataTable = React.forwardRef<
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
+    initialState: {
+      pagination: {
+        pageSize: 20,
+      },
+    },
     state: {
       sorting,
       columnFilters,
