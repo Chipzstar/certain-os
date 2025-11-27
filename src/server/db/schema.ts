@@ -364,6 +364,9 @@ export const meetingFeedback = createTable("meeting_feedback", {
   meetingId: text("meetingId").notNull().references(() => meeting.id, { onDelete: "cascade" }),
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
 
+  // Agent run tracking
+  agentRunId: text("agentRunId").references(() => agentRun.id, { onDelete: "set null" }),
+
   // Qualification data
   prospectQualification: text("prospectQualification", { enum: ["qualified", "not-qualified", "needs-nurture"] }),
   painPoints: text("painPoints"), // JSON array
@@ -387,7 +390,9 @@ export const meetingFeedback = createTable("meeting_feedback", {
 
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
-});
+}, (t) => [
+  index("meeting_feedback_agent_run_idx").on(t.agentRunId),
+]);
 
 // Calls data (from Salesforce, synced from Salesloft)
 export const call = createTable("call", {
@@ -591,6 +596,9 @@ export const callInsight = createTable("call_insight", {
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
 
+  // Agent run tracking
+  agentRunId: text("agentRunId").references(() => agentRun.id, { onDelete: "set null" }),
+
   insightType: text("insightType", {
     enum: [
       "low_question_count",
@@ -633,6 +641,7 @@ export const callInsight = createTable("call_insight", {
   index("call_insight_team_idx").on(t.teamId),
   index("call_insight_call_idx").on(t.callId),
   index("call_insight_created_idx").on(t.createdAt),
+  index("call_insight_agent_run_idx").on(t.agentRunId),
 ]);
 
 // BDR performance metrics (aggregated daily)
@@ -684,6 +693,9 @@ export const crmAction = createTable("crm_action", {
     .notNull()
     .references(() => team.id, { onDelete: "cascade" }),
 
+  // Agent run tracking
+  agentRunId: text("agentRunId").references(() => agentRun.id, { onDelete: "set null" }),
+
   // Trigger context
   triggerType: text("triggerType", { enum: ["email", "call", "meeting"] }).notNull(),
   triggerId: text("triggerId").notNull(),
@@ -733,6 +745,7 @@ export const crmAction = createTable("crm_action", {
   index("crm_action_trigger_idx").on(t.triggerType, t.triggerId),
   index("crm_action_date_idx").on(t.triggerDate),
   index("crm_action_contact_email_idx").on(t.contactEmail),
+  index("crm_action_agent_run_idx").on(t.agentRunId),
 ]);
 
 // Slack messages sent by BDMs to BDRs (or automated by AI system)
@@ -743,6 +756,9 @@ export const slackMessage = createTable("slack_message", {
   sentByBdmId: text("sentByBdmId").references(() => user.id, { onDelete: "cascade" }),
   sentToBdrId: text("sentToBdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+
+  // Agent run tracking
+  agentRunId: text("agentRunId").references(() => agentRun.id, { onDelete: "set null" }),
 
   // Slack metadata
   slackMessageId: text("slackMessageId"), // Slack message timestamp
@@ -764,7 +780,9 @@ export const slackMessage = createTable("slack_message", {
   deliveredAt: timestamp("deliveredAt"),
 
   createdAt: timestamp("createdAt").notNull().defaultNow(),
-});
+}, (t) => [
+  index("slack_message_agent_run_idx").on(t.agentRunId),
+]);
 
 // Salesforce notes (audit log for AI-generated notes synced to Salesforce)
 export const salesforceNote = createTable("salesforce_note", {
@@ -773,6 +791,9 @@ export const salesforceNote = createTable("salesforce_note", {
   // Creator and team
   bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
   teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+
+  // Agent run tracking
+  agentRunId: text("agentRunId").references(() => agentRun.id, { onDelete: "set null" }),
 
   // Salesforce metadata
   salesforceNoteId: text("salesforceNoteId"), // ContentNote ID in Salesforce
@@ -811,6 +832,7 @@ export const salesforceNote = createTable("salesforce_note", {
   index("salesforce_note_account_idx").on(t.salesforceAccountId),
   index("salesforce_note_entity_idx").on(t.relatedEntityId),
   index("salesforce_note_status_idx").on(t.status),
+  index("salesforce_note_agent_run_idx").on(t.agentRunId),
   uniqueIndex("salesforce_note_id_idx").on(t.salesforceNoteId)
 ]);
 
