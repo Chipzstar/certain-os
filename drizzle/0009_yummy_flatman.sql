@@ -1,0 +1,1 @@
+ALTER TABLE "certain-os_integration_credential" ADD COLUMN "recallCalendarId" text;

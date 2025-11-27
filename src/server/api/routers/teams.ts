@@ -1,10 +1,11 @@
 import { eq, inArray, desc, gte, and } from "drizzle-orm";
-import { teamMember, user, call, meeting, emailConversation, emailMessage, callInsight, meetingFeedback } from "~/server/db/schema";
+import { teamMember, user, call, meeting, emailConversation, emailMessage, callInsight, meetingFeedback, team } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { logger } from "~/lib/logger";
+import { safeJsonParse } from "~/lib/utils";
 
 /**
  * Teams tRPC Router
@@ -13,10 +14,18 @@ import { logger } from "~/lib/logger";
  * All endpoints enforce team-based access control.
  */
 export const teamsRouter = createTRPCRouter({
+  getTeams: managerProcedure.query(async ({ ctx }) => {
+    const { managedTeamIds } = ctx;
+    const teams = await ctx.db
+      .select({ id: team.id, name: team.name })
+      .from(team)
+      .where(inArray(team.id, managedTeamIds));
+    return teams.map((team) => ({ id: team.id, name: team.name }));
+  }),
   /**
    * Get team members for BDM's managed teams
    */
-  getTeamMembers: managerProcedure.output(z.array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable(), image: z.string().nullable() }))).query(async ({ ctx }) => {
+  getTeamMembers: managerProcedure.query(async ({ ctx }) => {
     const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
 
     if (managedBdrIds.length === 0) {
@@ -30,24 +39,24 @@ export const teamsRouter = createTRPCRouter({
         name: user.name,
         email: user.email,
         image: user.image,
+        createdAt: user.createdAt,
       })
       .from(user)
       .where(inArray(user.id, managedBdrIds));
 
     return members.map((member) => ({
-      id: member.id,
-      name: member.name ?? "Unknown",
-      email: member.email,
-      image: member.image,
+      ...member,
+      createdAt: member.createdAt.toISOString(),
     }));
   }),
   removeMember: managerProcedure.input(z.object({ memberId: z.string() })).mutation(async ({ ctx, input }) => {
     logger.debug("Removing member:", input.memberId);
-    const deleted = await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId));
-    if (deleted.length === 0) {
+    const result = await ctx.db.delete(teamMember).where(eq(teamMember.userId, input.memberId)).returning();
+    logger.debug("Result:", result);
+    if (result.length === 0) {
       throw new TRPCError({
         code: "NOT_FOUND",
-        message: "Member not found",
+        message: "Team member not found",
       });
     }
     return { success: true, memberId: input.memberId };
@@ -162,7 +171,7 @@ export const teamsRouter = createTRPCRouter({
       // Get recent email messages from these conversations
       const conversationIds = recentEmailConversations.map(conv => conv.id);
       let recentEmailMessages: typeof emailMessage.$inferSelect[] = [];
-      
+
       if (conversationIds.length > 0) {
         recentEmailMessages = await ctx.db
           .select()
@@ -218,16 +227,14 @@ export const teamsRouter = createTRPCRouter({
           duration: totalCallDuration,
           recent: recentCalls.map(c => {
             const insight = callInsights.find(i => i.callId === c.id);
-            const recommendations = insight?.recommendations 
-              ? (JSON.parse(insight.recommendations) as string[])
-              : [];
-            
+            const recommendations = safeJsonParse<string[]>(insight?.recommendations, []);
+
             return {
               id: c.id,
               date: c.startTime,
               duration: c.duration ?? 0,
               outcome: c.callOutcome ?? "unknown",
-              client: c.contactName ?? c.accountName ?? "Unknown Client",
+              client: c.contactName ?? "Unknown Client",
               summary: c.aiSummary ?? c.description ?? undefined,
               keyPoints: recommendations.length > 0 ? recommendations.slice(0, 5) : undefined,
             };
@@ -239,26 +246,26 @@ export const teamsRouter = createTRPCRouter({
           upcoming: upcomingMeetings,
           recent: recentMeetings.map(m => {
             const feedback = meetingFeedbacks.find(f => f.meetingId === m.id);
-            const attendeesList = m.attendees 
+            const attendeesList = m.attendees
               ? (JSON.parse(m.attendees) as Array<{ email?: string; name?: string }>)
-                  .map(a => a.name ?? a.email ?? "Unknown")
-                  .filter(Boolean)
+                .map(a => a.name ?? a.email ?? "Unknown")
+                .filter(Boolean)
               : [];
-            
+
             // Build key points from feedback
             const keyPoints: string[] = [];
             if (feedback) {
               if (feedback.nextSteps) keyPoints.push(`Next Steps: ${feedback.nextSteps}`);
-              
-              const painPoints = feedback.painPoints 
+
+              const painPoints = feedback.painPoints
                 ? (JSON.parse(feedback.painPoints) as string[])
                 : [];
               painPoints.forEach(point => keyPoints.push(point));
-              
+
               if (feedback.budgetRange) keyPoints.push(`Budget: ${feedback.budgetRange}`);
               if (feedback.timeline) keyPoints.push(`Timeline: ${feedback.timeline}`);
             }
-            
+
             return {
               id: m.id,
               title: m.title ?? "Untitled Meeting",
@@ -279,10 +286,10 @@ export const teamsRouter = createTRPCRouter({
           recent: recentEmailMessages.map(m => {
             // Parse recipients
             const toRecipients = m.to ? (JSON.parse(m.to) as Array<{ email?: string; name?: string }>) : [];
-            const recipient = m.direction === "sent" 
+            const recipient = m.direction === "sent"
               ? (toRecipients[0]?.name ?? toRecipients[0]?.email ?? undefined)
               : m.from;
-            
+
             return {
               id: m.id,
               subject: m.subject ?? "No Subject",
@@ -295,6 +302,66 @@ export const teamsRouter = createTRPCRouter({
           }),
         },
       };
+    }),
+
+  /**
+   * Get team settings including sales methodology
+   */
+  getTeamSettings: managerProcedure
+    .input(z.object({ teamId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
+      
+      // Verify the team is managed by this user
+      if (!managedTeamIds.includes(input.teamId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only view settings for teams you manage",
+        });
+      }
+
+      const [teamData] = await ctx.db
+        .select()
+        .from(team)
+        .where(eq(team.id, input.teamId));
+      
+      if (!teamData) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Team not found" });
+      }
+      
+      return teamData;
+    }),
+
+  /**
+   * Update team sales methodology
+   */
+  updateSalesMethodology: managerProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        salesMethodology: z.string().nullable(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
+      
+      // Verify the team is managed by this user
+      if (!managedTeamIds.includes(input.teamId)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can only update settings for teams you manage",
+        });
+      }
+
+      await ctx.db
+        .update(team)
+        .set({
+          salesMethodology: input.salesMethodology,
+          updatedAt: new Date(),
+        })
+        .where(eq(team.id, input.teamId));
+
+      return { success: true };
     }),
 });
 

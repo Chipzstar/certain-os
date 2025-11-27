@@ -9,9 +9,21 @@ import {
 } from "lucide-react";
 import { ActionCard } from "./action-card";
 import { AIChatInterface } from "./ai-chat-interface";
+import type { User } from "better-auth";
 
-export function AIHomeDashboard() {
+export function AIHomeDashboard({ user }: { isAdmin: boolean, user: User }) {
   const [showChat, setShowChat] = useState(false);
+
+  const getTimeOfDayGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) {
+      return "Morning";
+    } else if (hour >= 12 && hour < 17) {
+      return "Afternoon";
+    } else {
+      return "Evening";
+    }
+  };
 
   const handleActionClick = (action: string) => {
     console.log("Action clicked:", action);
@@ -25,12 +37,12 @@ export function AIHomeDashboard() {
           {/* Greeting Section */}
           <div className="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 text-center">
             <div className="mb-6 flex justify-center">
-              <div className="rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 p-5 shadow-lg">
-                <SparklesIcon className="h-10 w-10 text-primary" />
+              <div className="rounded-2xl bg-gradient-to-br from-[#7164e8]/20 to-[#695cdf]/5 p-5 shadow-lg">
+                <SparklesIcon className="h-10 w-10 text-[#695cdf]" />
               </div>
             </div>
             <h1 className="mb-3 text-4xl font-bold tracking-tight text-foreground">
-              Hey Alex,
+              {getTimeOfDayGreeting()} {user.name},
             </h1>
             <p className="text-lg text-muted-foreground">
               How can I help you today?

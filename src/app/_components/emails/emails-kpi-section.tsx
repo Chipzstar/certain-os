@@ -1,12 +1,13 @@
 "use client";
 
 import { RiArrowUpLine, RiArrowDownLine, RiInformationLine } from "@remixicon/react";
-import { CustomCard } from "~/components/CustomCard";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
+import { type TimeRange } from "~/lib/types";
+import { getComparisonSubtitle } from "~/lib/utils";
 
 interface KPIData {
   title: string;
@@ -42,10 +43,11 @@ interface EmailsKPISectionProps {
       sentimentScore: { value: number; isPositive: boolean };
     };
   };
+  timeFilter: TimeRange;
   isLoading?: boolean;
 }
 
-export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISectionProps) {
+export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: EmailsKPISectionProps) {
   // Use metrics from API (already calculated in the router)
   const responseRate = Math.round(emailStats.responseRate);
   const sentimentScore = Math.round(emailStats.sentimentScore);
@@ -65,13 +67,16 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
   const activeConversationsChange = formatChange(emailStats.changes?.activeConversations);
   const sentimentScoreChange = formatChange(emailStats.changes?.sentimentScore);
 
+  // Get dynamic subtitle based on time filter
+  const comparisonSubtitle = getComparisonSubtitle(timeFilter);
+
   const kpiData: KPIData[] = [
     {
       title: "Response Rate",
       value: `${responseRate}%`,
       change: responseRateChange?.value ?? "0.0%",
       changeType: responseRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of received emails that get a reply from the BDR.",
         formula: "(Number of Sent Messages / Number of Received Messages) × 100",
@@ -84,7 +89,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       change: avgResponseTimeChange?.value ?? "0.0%",
       // For response time, decrease is positive (faster response is better)
       changeType: avgResponseTimeChange?.type === "positive" ? "negative" : "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Average time in hours between receiving a prospect email and sending a reply.",
         formula: "Sum of (Reply Timestamp - Received Timestamp) / Number of Replies",
@@ -96,7 +101,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       value: emailStats.activeConversations.toString(),
       change: activeConversationsChange?.value ?? "0.0%",
       changeType: activeConversationsChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Number of active email conversation threads with prospects.",
         formula: "Count of email threads with status = 'active'",
@@ -108,7 +113,7 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
       value: `${sentimentScore}%`,
       change: sentimentScoreChange?.value ?? "0.0%",
       changeType: sentimentScoreChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "AI-powered score measuring the overall positivity of prospect email responses.",
         formula: "(Positive Sentiment Messages / Total Messages) × 100",
@@ -118,18 +123,21 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
   ];
 
   return (
-    <section className="mb-8">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+    <section className="px-4 rounded-t-lg bg-white py-3 border-gray-200 border">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
         {kpiData.map((kpi, index) => (
-          <CustomCard key={index}>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-500">
+          <div
+            key={index}
+            className="relative overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
+          >
+            <div className="mb-2 flex items-start justify-between">
+              <h3 className="text-sm font-medium text-gray-700">
                 {kpi.title}
               </h3>
               <HoverCard openDelay={200} closeDelay={100}>
                 <HoverCardTrigger asChild>
-                  <button className="rounded-full p-1 hover:bg-gray-100">
-                    <RiInformationLine className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                  <button className="rounded-full p-0.5 hover:bg-gray-100">
+                    <RiInformationLine className="h-3 w-3 text-gray-400 hover:text-gray-600" />
                   </button>
                 </HoverCardTrigger>
                 <HoverCardContent className="w-80" align="end">
@@ -150,29 +158,23 @@ export function EmailsKPISection({ emailStats, isLoading = false }: EmailsKPISec
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-1 flex items-end justify-between">
-              {isLoading ? (
-                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              )}
-              {isLoading ? (
-                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <div className={`flex items-center text-sm font-semibold ${
+            <div className="mb-1.5">
+              <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
+                <div className={`flex items-center text-[10px] font-medium ${
                   kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
                 }`}>
                   {kpi.changeType === "positive" ? (
-                    <RiArrowUpLine className="mr-1 h-3 w-3" />
+                    <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
                   ) : (
-                    <RiArrowDownLine className="mr-1 h-3 w-3" />
+                    <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
                   )}
                   <span>{kpi.change.replace(/^[+-]/, "")}</span>
                 </div>
-              )}
             </div>
-            <div className="text-xs text-gray-400">{kpi.subtitle}</div>
-          </CustomCard>
+          </div>
         ))}
       </div>
     </section>

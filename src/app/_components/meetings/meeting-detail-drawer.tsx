@@ -2,11 +2,29 @@
 
 import {
   RiBellLine,
+  RiCheckLine,
+  RiCloseFill,
   RiCloseLine,
   RiInformationLine,
   RiMagicLine,
+  RiQuestionLine
 } from "@remixicon/react";
+import {
+  CheckCircle2,
+  CircleDot,
+  Clock,
+  FileText,
+  Play,
+  Video,
+} from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "~/components/ui/accordion";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -16,6 +34,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "~/components/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
@@ -23,18 +42,39 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 import { labelize } from "~/lib/utils";
+import {
+  formatDuration,
+  formatTimestamp,
+  getPriorityVariant,
+  getRecordingStatusColor,
+  getRecordingStatusLabel,
+  getSentimentVariant,
+  parseActionItems,
+  parseTranscript,
+} from "~/lib/utils/meeting-utils";
+import { api } from "~/trpc/react";
+import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
+
+interface Attendee {
+  email: string;
+  name: string;
+  responseStatus: string;
+}
 
 interface Meeting {
+  id?: string; // Meeting ID for linking
   rep: {
     name: string;
     avatar: string;
   };
   account: string | undefined;
+  accountId?: string | null; // For touchpoints section
   time: string;
-  status: "accepted" | "pending" | "declined";
+  status: "accepted" | "pending" | "declined" | "in-progress";
   meetingType: string;
   showProbability: string;
   participants: string;
+  attendees: Attendee[];
   location: string;
   aiRecommendations: string[];
   booked: Date | null;
@@ -50,6 +90,16 @@ interface Meeting {
     priority: "low" | "medium" | "high";
     dueDate?: Date;
   }>;
+  // Recording fields
+  hasRecording?: boolean;
+  recordingStatus?: string;
+  recordingUrl?: string | null;
+  recordingDuration?: number | null;
+  transcriptData?: string | null;
+  // AI insights fields
+  aiSummary?: string | null;
+  aiActionItems?: string | null;
+  sentiment?: string | null;
 }
 
 interface MeetingDetailDrawerProps {
@@ -64,6 +114,7 @@ const statusConfig = {
   accepted: { label: "Accepted", variant: "success" as const },
   pending: { label: "Pending", variant: "warning" as const },
   declined: { label: "Declined", variant: "error" as const },
+  "in-progress": { label: "In Progress", variant: "in-progress" as const },
 };
 
 function getProbabilityExplanation(meeting: Meeting): string {
@@ -134,6 +185,12 @@ export function MeetingDetailDrawer({
 
   const probabilityExplanation = getProbabilityExplanation(meeting);
 
+  // Preload touchpoints data when drawer opens (before tab is clicked)
+  const { data: touchpointsData } = api.accounts.getTouchpoints.useQuery(
+    { accountId: meeting.accountId ?? "", type: "all", limit: 10 },
+    { enabled: !!meeting.accountId && open },
+  );
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent direction="right" className="overflow-y-auto bg-gray-50">
@@ -158,14 +215,21 @@ export function MeetingDetailDrawer({
           </DrawerHeader>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="space-y-6">
-              {/* Meeting Details */}
-              <div>
-                <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                  Meeting Details
-                </h3>
-                <div className="space-y-4 rounded-lg bg-white p-4">
+          <div className="flex-1 overflow-hidden">
+            <Tabs defaultValue="details" className="flex h-full flex-col">
+              <TabsList className="mx-6 mt-4 grid w-auto grid-cols-2">
+                <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="touchpoints">Related Touchpoints</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="details" className="flex-1 overflow-y-auto p-6 mt-0">
+                <div className="space-y-6">
+                  {/* Meeting Details */}
+                  <div>
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Meeting Details
+                    </h3>
+                    <div className="space-y-4 rounded-lg bg-white p-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -203,12 +267,52 @@ export function MeetingDetailDrawer({
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
-                      Participants
-                    </p>
-                    <p className="text-sm text-gray-900">
-                      {meeting.participants}
-                    </p>
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+                        Participants
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {meeting.attendees.filter((a) => a.responseStatus === "accepted").length}/
+                        {meeting.attendees.length} accepted
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {meeting.attendees.map((attendee, idx) => {
+                        const responseStatus = attendee.responseStatus.toLowerCase();
+                        let badgeVariant: "success" | "error" | "warning" | "default" = "default";
+                        let statusIcon = <RiQuestionLine className="h-3 w-3" />;
+                        let statusLabel = "No response";
+                        
+                        if (responseStatus === "accepted") {
+                          badgeVariant = "success";
+                          statusIcon = <RiCheckLine className="h-3 w-3" />;
+                          statusLabel = "Accepted";
+                        } else if (responseStatus === "declined") {
+                          badgeVariant = "error";
+                          statusIcon = <RiCloseFill className="h-3 w-3" />;
+                          statusLabel = "Declined";
+                        } else if (responseStatus === "tentative") {
+                          badgeVariant = "warning";
+                          statusIcon = <RiQuestionLine className="h-3 w-3" />;
+                          statusLabel = "Tentative";
+                        }
+
+                        return (
+                          <div key={idx} className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+                              <span className="text-sm text-gray-900">
+                                {attendee.name || attendee.email}
+                              </span>
+                            </div>
+                            <Badge variant={badgeVariant} className="flex items-center gap-1">
+                              {statusIcon}
+                              {statusLabel}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div>
                     <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -234,7 +338,7 @@ export function MeetingDetailDrawer({
                         Booked
                       </p>
                       <p className="text-sm text-gray-900">
-                        {meeting.booked.toLocaleString()}
+                        {formatDistanceToNow(meeting.booked, { addSuffix: true })}
                       </p>
                     </div>
                   )}
@@ -341,7 +445,188 @@ export function MeetingDetailDrawer({
                   </div>
                 </div>
               )}
-            </div>
+
+              {/* Recording Section */}
+              {meeting.recordingStatus && meeting.recordingStatus !== "idle" && (
+                <div>
+                  <div className="mb-4 flex items-center gap-2">
+                    <Video className="h-5 w-5 text-blue-600" />
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Recording
+                    </h3>
+                  </div>
+                  <div className="rounded-lg bg-white p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Badge variant={getRecordingStatusColor(meeting.recordingStatus)}>
+                            {meeting.recordingStatus === "recording" && (
+                              <CircleDot className="mr-1 h-3 w-3 animate-pulse" />
+                            )}
+                            {meeting.recordingStatus === "scheduled" && (
+                              <Clock className="mr-1 h-3 w-3" />
+                            )}
+                            {getRecordingStatusLabel(meeting.recordingStatus)}
+                          </Badge>
+                        </div>
+                        {meeting.recordingDuration && (
+                          <p className="text-sm text-gray-600">
+                            Duration: {formatDuration(meeting.recordingDuration)}
+                          </p>
+                        )}
+                      </div>
+                      {meeting.hasRecording && meeting.recordingUrl && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          asChild
+                        >
+                          <a
+                            href={meeting.recordingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Play className="mr-2 h-4 w-4" />
+                            Watch Recording
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* AI Summary */}
+              {meeting.aiSummary && (
+                <div>
+                  <div className="mb-4 flex items-center gap-2">
+                    <RiMagicLine className="h-5 w-5 text-indigo-600" />
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      AI Summary
+                    </h3>
+                  </div>
+                  <div className="rounded-lg bg-white p-4">
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                      {meeting.aiSummary}
+                    </p>
+                    {meeting.sentiment && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <span className="text-xs font-medium text-gray-500">
+                          Sentiment:
+                        </span>
+                        <Badge variant={getSentimentVariant(meeting.sentiment)}>
+                          {meeting.sentiment.charAt(0).toUpperCase() + meeting.sentiment.slice(1)}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* AI Action Items */}
+              {meeting.aiActionItems && (() => {
+                const actionItems = parseActionItems(meeting.aiActionItems);
+                return actionItems.length > 0 ? (
+                  <div>
+                    <div className="mb-4 flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        Action Items
+                      </h3>
+                    </div>
+                    <div className="space-y-2">
+                      {actionItems.map((item, index) => (
+                        <div
+                          key={index}
+                          className="flex items-start gap-3 rounded-lg bg-white p-4"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-900">
+                              {item.task}
+                            </p>
+                            <div className="mt-1 flex items-center gap-2 text-xs text-gray-500">
+                              <span>Owner: {item.owner}</span>
+                              <span>•</span>
+                              <Badge variant={getPriorityVariant(item.priority)} className="h-5">
+                                {item.priority}
+                              </Badge>
+                              {item.due_date && (
+                                <>
+                                  <span>•</span>
+                                  <span>Due: {item.due_date}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+
+              {/* Transcript Viewer */}
+              {meeting.transcriptData && (() => {
+                const transcript = parseTranscript(meeting.transcriptData);
+                return transcript?.utterances && transcript.utterances.length > 0 ? (
+                  <div>
+                    <Accordion type="single" collapsible>
+                      <AccordionItem value="transcript">
+                        <AccordionTrigger>
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4" />
+                            <span>View Transcript</span>
+                            <Badge variant="secondary" className="ml-2">
+                              {transcript.utterances.length} utterances
+                            </Badge>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="max-h-96 space-y-3 overflow-y-auto rounded-lg bg-white p-4">
+                            {transcript.utterances.map((utterance, index) => (
+                              <div key={index} className="flex gap-3 text-sm">
+                                <span className="flex-shrink-0 font-mono text-xs text-gray-400">
+                                  {formatTimestamp(utterance.start)}
+                                </span>
+                                <span className="flex-shrink-0 font-medium text-gray-700">
+                                  {utterance.speaker}:
+                                </span>
+                                <span className="text-gray-600">
+                                  {utterance.text}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </div>
+                ) : null;
+              })()}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="touchpoints" className="flex-1 overflow-y-auto p-6 mt-0">
+                {meeting.accountId ? (
+                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                      Related Touchpoints
+                    </h3>
+                    <AccountTouchpointsSection
+                      accountId={meeting.accountId}
+                      accountName={meeting.account ?? "Unknown Company"}
+                      currentTouchpointId={meeting.id}
+                      preloadedData={touchpointsData}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8">
+                    <p className="text-sm text-gray-500">No account associated with this meeting</p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
       </DrawerContent>

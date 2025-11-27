@@ -1,12 +1,13 @@
 "use client";
 
 import { RiArrowUpLine, RiArrowDownLine, RiInformationLine } from "@remixicon/react";
-import { CustomCard } from "~/components/CustomCard";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
+import { type TimeRange } from "~/lib/types";
+import { getComparisonSubtitle } from "~/lib/utils";
 
 interface KPIData {
   title: string;
@@ -47,10 +48,11 @@ interface CallsKPISectionProps {
       followUpEffectiveness: { value: number; isPositive: boolean };
     };
   };
+  timeFilter: TimeRange;
   isLoading?: boolean;
 }
 
-export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectionProps) {
+export function CallsKPISection({ callStats, timeFilter, isLoading = false }: CallsKPISectionProps) {
   // Use metrics from API (already calculated in the router)
   const callToMeetingRate = Math.round(callStats.callToMeetingRate);
   const qualityScore = Math.round(callStats.qualityScore);
@@ -71,13 +73,16 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
   const qualityScoreChange = formatChange(callStats.changes?.qualityScore);
   const followUpEffectivenessChange = formatChange(callStats.changes?.followUpEffectiveness);
 
+  // Get dynamic subtitle based on time filter
+  const comparisonSubtitle = getComparisonSubtitle(timeFilter);
+
   const kpiData: KPIData[] = [
     {
       title: "Call-to-Connection Rate",
       value: `${callStats.connectRate}%`,
       change: connectRateChange?.value ?? "0.0%",
       changeType: connectRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of outbound calls that successfully connect with the intended contact (live conversation).",
         formula: "(Number of Connected Calls / Total Outbound Calls) × 100",
@@ -89,7 +94,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${callToMeetingRate}%`,
       change: callToMeetingRateChange?.value ?? "0.0%",
       changeType: callToMeetingRateChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Percentage of connected calls that result in a scheduled meeting or demo.",
         formula: "(Number of Meetings Booked / Number of Connected Calls) × 100",
@@ -101,7 +106,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${qualityScore}%`,
       change: qualityScoreChange?.value ?? "0.0%",
       changeType: qualityScoreChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "AI-powered score evaluating call quality based on key conversation elements like discovery questions, value articulation, and engagement.",
         formula: "Weighted score of: Discovery questions (30%) + Value articulation (25%) + Objection handling (20%) + Engagement level (15%) + Next step clarity (10%)",
@@ -113,7 +118,7 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
       value: `${followUpEffectiveness}%`,
       change: followUpEffectivenessChange?.value ?? "0.0%",
       changeType: followUpEffectivenessChange?.type ?? "positive",
-      subtitle: "vs last 30 days",
+      subtitle: comparisonSubtitle,
       calculation: {
         definition: "Measures how effectively follow-up actions after calls lead to prospect engagement and progression.",
         formula: "(Positive Responses to Follow-ups / Total Follow-up Actions) × 100",
@@ -123,18 +128,21 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
   ];
 
   return (
-    <section className="mb-8">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+    <section className="px-4 rounded-t-lg bg-white py-3 border-gray-200 border">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
         {kpiData.map((kpi, index) => (
-          <CustomCard key={index}>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-500">
+          <div
+            key={index}
+            className="relative flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white p-3"
+          >
+            <div className="mb-2 flex items-start justify-between">
+              <h3 className="text-sm font-medium text-gray-700">
                 {kpi.title}
               </h3>
               <HoverCard openDelay={200} closeDelay={100}>
                 <HoverCardTrigger asChild>
-                  <button className="rounded-full p-1 hover:bg-gray-100">
-                    <RiInformationLine className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                  <button className="rounded-full p-0.5 hover:bg-gray-100">
+                    <RiInformationLine className="h-3 w-3 text-gray-400 hover:text-gray-600" />
                   </button>
                 </HoverCardTrigger>
                 <HoverCardContent className="w-80" align="end">
@@ -155,29 +163,33 @@ export function CallsKPISection({ callStats, isLoading = false }: CallsKPISectio
                 </HoverCardContent>
               </HoverCard>
             </div>
-            <div className="mb-1 flex items-end justify-between">
-              {isLoading ? (
-                <div className="h-9 w-24 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <span className="text-3xl font-bold text-gray-900">{kpi.value}</span>
-              )}
-              {isLoading ? (
-                <div className="h-5 w-16 animate-pulse rounded bg-gray-200" />
-              ) : (
-                <div className={`flex items-center text-sm font-semibold ${
-                  kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
-                }`}>
-                  {kpi.changeType === "positive" ? (
-                    <RiArrowUpLine className="mr-1 h-3 w-3" />
-                  ) : (
-                    <RiArrowDownLine className="mr-1 h-3 w-3" />
-                  )}
-                  <span>{kpi.change.replace(/^[+-]/, "")}</span>
-                </div>
-              )}
+            <div className="mt-auto space-y-1.5">
+              <div>
+                {isLoading ? (
+                  <div className="h-7 w-16 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <span className="text-xl font-bold text-gray-900">{kpi.value}</span>
+                )}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-gray-400">{kpi.subtitle}</span>
+                {isLoading ? (
+                  <div className="h-4 w-10 animate-pulse rounded bg-gray-200" />
+                ) : (
+                  <div className={`flex items-center text-[10px] font-medium ${
+                    kpi.changeType === "positive" ? "text-green-600" : "text-red-600"
+                  }`}>
+                    {kpi.changeType === "positive" ? (
+                      <RiArrowUpLine className="mr-0.5 h-2.5 w-2.5" />
+                    ) : (
+                      <RiArrowDownLine className="mr-0.5 h-2.5 w-2.5" />
+                    )}
+                    <span>{kpi.change.replace(/^[+-]/, "")}</span>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="text-xs text-gray-400">{kpi.subtitle}</div>
-          </CustomCard>
+          </div>
         ))}
       </div>
     </section>

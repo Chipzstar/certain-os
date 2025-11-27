@@ -1,12 +1,12 @@
-import { z } from "zod";
-import { createTRPCRouter, managerProcedure } from "../trpc";
-import { emailConversation, emailMessage, emailInsight, user } from "~/server/db/schema";
-import { eq, and, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { z } from "zod";
 import { syncEmails } from "~/lib/python-client";
+import { calculatePercentageChange, safeJsonParse } from "~/lib/utils";
+import { accountEntity, emailConversation, emailInsight, emailMessage, prospect, user } from "~/server/db/schema";
 import type { EmailParticipant } from "~/server/types";
-import { calculatePercentageChange } from "~/lib/utils";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
+import { createTRPCRouter, managerProcedure } from "../trpc";
 
 /**
  * Emails tRPC Router
@@ -79,7 +79,7 @@ export const emailsRouter = createTRPCRouter({
         conditions.push(lte(emailConversation.lastMessageAt, endDate));
       }
 
-      // Query conversations with BDR details
+      // Query conversations with BDR, account, and prospect details
       const conversations = await ctx.db
         .select({
           conversation: emailConversation,
@@ -89,19 +89,36 @@ export const emailsRouter = createTRPCRouter({
             email: user.email,
             image: user.image,
           },
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
         })
         .from(emailConversation)
         .leftJoin(user, eq(emailConversation.bdrId, user.id))
+        .leftJoin(accountEntity, eq(emailConversation.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(emailConversation.prospectId, prospect.id))
         .where(and(...conditions))
         .orderBy(desc(emailConversation.lastMessageAt))
         .limit(limit)
         .offset(offset);
 
-      return conversations.filter(({ bdr }) => bdr).map(({ conversation, bdr }) => ({
+      return conversations.filter(({ bdr }) => bdr).map(({ conversation, bdr, account, prospect: prospectData }) => ({
         ...conversation,
         bdr,
-        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
+        account: account ?? undefined,
+        prospect: prospectData ?? undefined,
+        participants: safeJsonParse<EmailParticipant[]>(conversation.participants, [], "participants"),
+        labels: safeJsonParse<string[]>(conversation.labels, [], "labels"),
       }));
     }),
 
@@ -111,20 +128,37 @@ export const emailsRouter = createTRPCRouter({
   getConversationById: managerProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      const conversationRecord = await ctx.db
-        .select()
+      const [conversationRecord] = await ctx.db
+        .select({
+          conversation: emailConversation,
+          account: {
+            id: accountEntity.id,
+            name: accountEntity.name,
+            domain: accountEntity.domain,
+            industry: accountEntity.industry,
+            imageUrl: accountEntity.imageUrl,
+          },
+          prospect: {
+            id: prospect.id,
+            name: prospect.name,
+            email: prospect.email,
+            title: prospect.title,
+          },
+        })
         .from(emailConversation)
         .where(eq(emailConversation.id, input.id))
+        .leftJoin(accountEntity, eq(emailConversation.accountId, accountEntity.id))
+        .leftJoin(prospect, eq(emailConversation.prospectId, prospect.id))
         .limit(1);
 
-      if (conversationRecord.length === 0) {
+      if (!conversationRecord) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Conversation not found",
         });
       }
 
-      const conversation = conversationRecord[0]!;
+      const { conversation, account: accountData, prospect: prospectData } = conversationRecord;
 
       // Verify BDR is in manager's team
       const managedBdrIds = await getManagedTeamMemberIds(ctx.user.id);
@@ -145,8 +179,10 @@ export const emailsRouter = createTRPCRouter({
 
       return {
         ...conversation,
-        participants: conversation.participants ? JSON.parse(conversation.participants) as EmailParticipant[] : [],
-        labels: conversation.labels ? JSON.parse(conversation.labels) as string[] : [],
+        account: accountData ?? undefined,
+        prospect: prospectData ?? undefined,
+        participants: safeJsonParse<EmailParticipant[]>(conversation.participants, [], "participants"),
+        labels: safeJsonParse<string[]>(conversation.labels, [], "labels"),
         messages: messages.map((m) => ({
           ...m,
           to: m.to ? JSON.parse(m.to) as EmailParticipant[] : [],
@@ -477,7 +513,7 @@ export const emailsRouter = createTRPCRouter({
           ? (positiveSentiment / messages.length) * 100
           : 0;
 
-        return {
+        const stats = {
           totalConversations: conversations.length,
           activeConversations: conversations.filter((c) => c.status === "active").length,
           totalMessages: messages.length,
@@ -491,6 +527,8 @@ export const emailsRouter = createTRPCRouter({
           responseRate: Math.round(responseRate * 100) / 100,
           sentimentScore: Math.round(sentimentScore * 100) / 100,
         };
+        
+        return stats;
       };
 
       // Calculate current period stats

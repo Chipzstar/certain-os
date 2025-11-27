@@ -99,7 +99,20 @@ export function initiateSlackOAuth(
   const authUrl = generateSlackOAuthUrl({
     clientId: env.SLACK_OAUTH_CLIENT_ID,
     redirectUri: params.redirectUri,
-    scopes: ["chat:write", "users:read", "users:read.email"],
+    // Bot scopes - permissions for the bot token
+    scopes: [
+      "chat:write",       // Send messages as bot
+      "users:read",       // View users in workspace
+      "users:read.email", // View email addresses of users
+      "groups:write",     // Manage private channels
+      "im:write",         // Start direct messages
+      "mpim:write",       // Start group direct messages
+      "team:read",        // View team information
+    ],
+    // User scopes - permissions for the user token
+    userScopes: [
+      "channels:write",   // Create and manage channels as the user
+    ],
     state: params.state,
   });
 
@@ -122,6 +135,42 @@ export function initiateZoomOAuth(
 }
 
 /**
+ * Generate Salesloft OAuth authorization URL.
+ * 
+ * @param config - OAuth configuration
+ * @returns Authorization URL
+ */
+function generateSalesloftOAuthUrl(config: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+}): string {
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    state: config.state,
+  });
+
+  return `https://accounts.salesloft.com/oauth/authorize?${params.toString()}`;
+}
+
+/**
+ * Salesloft OAuth initiation handler.
+ */
+export function initiateSalesloftOAuth(
+  params: OAuthInitiationParams
+): OAuthInitiationResult {
+  const authUrl = generateSalesloftOAuthUrl({
+    clientId: env.SALESLOFT_OAUTH_CLIENT_ID,
+    redirectUri: params.redirectUri,
+    state: params.state,
+  });
+
+  return { authUrl };
+}
+
+/**
  * Registry of OAuth initiation handlers.
  */
 export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
@@ -130,6 +179,7 @@ export const oauthInitiationHandlers: Record<string, OAuthInitiationHandler> = {
   salesforce: initiateSalesforceOAuth,
   slack: initiateSlackOAuth,
   zoom: initiateZoomOAuth,
+  salesloft: initiateSalesloftOAuth,
   // Add more providers here as they're implemented:
   // hubspot: initiateHubspotOAuth,
 };

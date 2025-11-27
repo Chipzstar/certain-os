@@ -9,6 +9,8 @@ import {
   RiLink,
   RiCloseLine,
   RiDeleteBinLine,
+  RiTableLine,
+  RiGridLine,
 } from "@remixicon/react";
 import Image from "next/image";
 import { useState } from "react";
@@ -26,9 +28,12 @@ import {
 } from "~/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
 import { RemoveTeamMemberDialog } from "./remove-team-member-dialog";
+import { TeamMembersDataTable } from "./team-members-data-table";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type TeamInvite = RouterOutputs["invites"]["getInvites"][number];
+
+type ViewMode = "grid" | "table";
 
 interface TeamMembersGridProps {
   members: TeamMember[];
@@ -195,9 +200,9 @@ export function TeamMembersGrid({
   onRemoveMember,
 }: TeamMembersGridProps) {
   const router = useRouter();
-  const [expandedWork, setExpandedWork] = useState<Set<string>>(new Set());
   const [isRemovingMember, setIsRemovingMember] = useState<boolean>(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const utils = api.useUtils();
 
   const resendInviteMutation = api.invites.resendInvite.useMutation({
@@ -251,10 +256,6 @@ export function TeamMembersGrid({
   function handleFlipCard(memberId: string) {
     // Placeholder for future flip functionality
     console.log("Flip card:", memberId);
-  }
-
-  function handleDetailsClick(memberId: string) {
-    router.push(`/teams/member/${memberId}`);
   }
 
   // function handleWorkExpand(workId: string) {
@@ -407,6 +408,10 @@ export function TeamMembersGrid({
     );
   }
 
+  function handleDetailsClick(memberId: string) {
+    router.push(`/teams/member/${memberId}`);
+  }
+
   if (members.length === 0 && invites.length === 0) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-12 text-center">
@@ -425,9 +430,149 @@ export function TeamMembersGrid({
     );
   }
 
-
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="space-y-4">
+      {/* View Toggle */}
+      <div className="flex items-center">
+        <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
+          <Button
+            variant={viewMode === "grid" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setViewMode("grid")}
+            className="h-8 px-3"
+          >
+            <RiGridLine className="mr-2 h-4 w-4" />
+            Grid
+          </Button>
+          <Button
+            variant={viewMode === "table" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setViewMode("table")}
+            className="h-8 px-3"
+          >
+            <RiTableLine className="mr-2 h-4 w-4" />
+            Table
+          </Button>
+        </div>
+      </div>
+
+      {/* Render based on view mode */}
+      {viewMode === "table" ? (
+        <TeamMembersDataTable
+          members={members}
+          invites={invites}
+          onRemoveMember={(memberId) => {
+            setSelectedMemberId(memberId);
+            setIsRemovingMember(true);
+          }}
+          onMemberClick={handleDetailsClick}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {/* Render team members */}
+          {members.map((member, index) => {
+            const memberData = getMockMemberData(index);
+
+            return (
+              <div
+                key={member.id}
+                className="group relative rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
+              >
+                {/* Header Section - matches first image exactly */}
+                <div className="mb-4 flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(index)}`}
+                    >
+                      {member.image ? (
+                        <Image
+                          src={member.image}
+                          alt={member.name}
+                          className="h-10 w-10 rounded-lg object-cover"
+                          width={40}
+                          height={40}
+                        />
+                      ) : (
+                        getInitials(member.name)
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">{member.name}</h3>
+                      <p className="text-sm text-gray-600">{memberData.role}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Work Section - matches first image exactly */}
+                <div className="mb-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                      Recent Work
+                    </span>
+                    <button
+                      onClick={() => handleFlipCard(member.id)}
+                      className="flex cursor-pointer items-center gap-1 text-xs text-gray-400 transition-colors hover:text-gray-600"
+                    >
+                      <RiRefreshLine className="h-3 w-3" />
+                      Click to flip
+                    </button>
+                  </div>
+
+                  <ul className="space-y-1">
+                    {memberData.recentWork.map((work, index) => (
+                      <li
+                        key={index}
+                        className="flex items-center text-sm leading-loose text-gray-700"
+                      >
+                        <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+                        {work.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Separator className="my-4" />
+
+                {/* Footer Section - matches first image exactly */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-xs text-gray-500">
+                    <RiTimeLine className="h-3 w-3" />
+                    <span>{memberData.lastActivity}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDetailsClick(member.id)}
+                      className="h-8 border-gray-200 bg-gray-50 px-3 text-xs text-gray-700 hover:bg-gray-100"
+                    >
+                      <RiArrowRightUpLine className="mr-1 h-3 w-3" />
+                      Details
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedMemberId(member.id);
+                        setIsRemovingMember(true);
+                      }}
+                      className="h-8 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    >
+                      <RiDeleteBinLine className="mr-1 h-3 w-3" />
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Render pending invites */}
+          {invites.map((invite, index) => renderInviteCard(invite, index))}
+        </div>
+      )}
+      
       <RemoveTeamMemberDialog
         open={isRemovingMember}
         onOpenChange={setIsRemovingMember}
@@ -438,107 +583,6 @@ export function TeamMembersGrid({
           }
         }}
       />
-      {/* Render team members */}
-      {members.map((member, index) => {
-        const memberData = getMockMemberData(index);
-
-        return (
-          <div
-            key={member.id}
-            className="group relative rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
-          >
-            {/* Header Section - matches first image exactly */}
-            <div className="mb-4 flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-semibold ${getAvatarColor(index)}`}
-                >
-                  {member.image ? (
-                    <Image
-                      src={member.image}
-                      alt={member.name}
-                      className="h-10 w-10 rounded-lg object-cover"
-                      width={40}
-                      height={40}
-                    />
-                  ) : (
-                    getInitials(member.name)
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">{member.name}</h3>
-                  <p className="text-sm text-gray-600">{memberData.role}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Recent Work Section - matches first image exactly */}
-            <div className="mb-4">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-                  Recent Work
-                </span>
-                <button
-                  onClick={() => handleFlipCard(member.id)}
-                  className="flex cursor-pointer items-center gap-1 text-xs text-gray-400 transition-colors hover:text-gray-600"
-                >
-                  <RiRefreshLine className="h-3 w-3" />
-                  Click to flip
-                </button>
-              </div>
-
-              <ul className="space-y-1">
-                {memberData.recentWork.map((work, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center text-sm leading-loose text-gray-700"
-                  >
-                    <span className="mr-2 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
-                    {work.title}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Separator className="my-4" />
-
-            {/* Footer Section - matches first image exactly */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1 text-xs text-gray-500">
-                <RiTimeLine className="h-3 w-3" />
-                <span>{memberData.lastActivity}</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDetailsClick(member.id)}
-                  className="h-8 border-gray-200 bg-gray-50 px-3 text-xs text-gray-700 hover:bg-gray-100"
-                >
-                  <RiArrowRightUpLine className="mr-1 h-3 w-3" />
-                  Details
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedMemberId(member.id);
-                    setIsRemovingMember(true);
-                  }}
-                  className="h-8 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                >
-                  <RiDeleteBinLine className="mr-1 h-3 w-3" />
-                  Remove
-                </Button>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-
-      {/* Render pending invites */}
-      {invites.map((invite, index) => renderInviteCard(invite, index))}
     </div>
   );
 }

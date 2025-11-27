@@ -1,0 +1,40 @@
+{
+  "call": null,
+  "call_type": "call",
+  "call_uuid": "cc5d4789-dfff-49bf-8268-4c27c82b4502",
+  "called_person": {
+    "_href": "https://api.salesloft.com/v2/people/428623282",
+    "id": 428623282
+  },
+  "created_at": "2025-11-20T15:32:59.204366Z",
+  "dialer_recording": {
+    "_href": "https://api.salesloft.com/v2/dialer_recordings/fc344979-bc05-4dcc-8aca-991da8a1a2de",
+    "uuid": "fc344979-bc05-4dcc-8aca-991da8a1a2de"
+  },
+  "direction": "outbound",
+  "duration": 234,
+  "ended_at": "2025-11-20T15:37:03.000000Z",
+  "external_call_id": "CA48d6d5325928d0b0ce51f1380e6d99d4",
+  "external_recording_id": null,
+  "from": "+12133440873",
+  "id": 475623113,
+  "metadata": {
+    "call_direction": "outbound",
+    "call_duration": null,
+    "call_end_time": null,
+    "call_start_time": "2025-11-20T09:47:03.000000Z"
+  },
+  "recording": {
+    "recording_status": "completed",
+    "status": "completed",
+    "url": "https://recordings.salesloft.com/c/119576/fc344979-bc05-4dcc-8aca-991da8a1a2de"
+  },
+  "started_at": "2025-11-20T15:32:59.000000Z",
+  "status": "completed",
+  "to": "+447445976637",
+  "updated_at": "2025-11-20T15:37:09.574322Z",
+  "user": {
+    "_href": "https://api.salesloft.com/v2/users/93215",
+    "id": 93215
+  }
+}

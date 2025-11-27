@@ -6,6 +6,9 @@ import {
   team,
   teamMember,
   teamInvite,
+  accountEntity,
+  prospect,
+  touchpointMapping,
   integrationCredential,
   meeting,
   meetingFeedback,
@@ -73,6 +76,9 @@ export const teamRelations = relations(team, ({ many, one }) => ({
   }),
   members: many(teamMember),
   invites: many(teamInvite),
+  accounts: many(accountEntity),
+  prospects: many(prospect),
+  touchpointMappings: many(touchpointMapping),
   integrationCredentials: many(integrationCredential),
   meetings: many(meeting),
   calls: many(call),
@@ -130,6 +136,14 @@ export const meetingRelations = relations(meeting, ({ one, many }) => ({
     fields: [meeting.teamId],
     references: [team.id],
   }),
+  account: one(accountEntity, {
+    fields: [meeting.accountId],
+    references: [accountEntity.id],
+  }),
+  prospect: one(prospect, {
+    fields: [meeting.prospectId],
+    references: [prospect.id],
+  }),
   feedback: many(meetingFeedback),
 }));
 
@@ -156,6 +170,14 @@ export const callRelations = relations(call, ({ one }) => ({
     fields: [call.teamId],
     references: [team.id],
   }),
+  account: one(accountEntity, {
+    fields: [call.accountId],
+    references: [accountEntity.id],
+  }),
+  prospect: one(prospect, {
+    fields: [call.prospectId],
+    references: [prospect.id],
+  }),
 }));
 
 // Email conversation relations
@@ -168,6 +190,14 @@ export const emailConversationRelations = relations(emailConversation, ({ one, m
   team: one(team, {
     fields: [emailConversation.teamId],
     references: [team.id],
+  }),
+  account: one(accountEntity, {
+    fields: [emailConversation.accountId],
+    references: [accountEntity.id],
+  }),
+  prospect: one(prospect, {
+    fields: [emailConversation.prospectId],
+    references: [prospect.id],
   }),
   messages: many(emailMessage),
 }));
@@ -225,6 +255,55 @@ export const slackMessageRelations = relations(slackMessage, ({ one }) => ({
   team: one(team, {
     fields: [slackMessage.teamId],
     references: [team.id],
+  }),
+}));
+
+// Account entity relations
+export const accountEntityRelations = relations(accountEntity, ({ one, many }) => ({
+  team: one(team, {
+    fields: [accountEntity.teamId],
+    references: [team.id],
+  }),
+  prospects: many(prospect),
+  meetings: many(meeting),
+  calls: many(call),
+  emailConversations: many(emailConversation),
+  touchpointMappings: many(touchpointMapping),
+}));
+
+// Prospect relations
+export const prospectRelations = relations(prospect, ({ one, many }) => ({
+  team: one(team, {
+    fields: [prospect.teamId],
+    references: [team.id],
+  }),
+  account: one(accountEntity, {
+    fields: [prospect.accountId],
+    references: [accountEntity.id],
+  }),
+  meetings: many(meeting),
+  calls: many(call),
+  emailConversations: many(emailConversation),
+  touchpointMappings: many(touchpointMapping),
+}));
+
+// Touchpoint mapping relations
+export const touchpointMappingRelations = relations(touchpointMapping, ({ one }) => ({
+  team: one(team, {
+    fields: [touchpointMapping.teamId],
+    references: [team.id],
+  }),
+  account: one(accountEntity, {
+    fields: [touchpointMapping.accountId],
+    references: [accountEntity.id],
+  }),
+  prospect: one(prospect, {
+    fields: [touchpointMapping.prospectId],
+    references: [prospect.id],
+  }),
+  createdByUser: one(user, {
+    fields: [touchpointMapping.createdBy],
+    references: [user.id],
   }),
 }));
 

@@ -2,6 +2,7 @@
 
 import clsx, { type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { TimeRange } from "./types";
 
 // shadcn cn utility
 export function cn(...inputs: ClassValue[]) {
@@ -75,3 +76,53 @@ export const calculatePercentageChange = (oldValue: number, newValue: number): {
     isPositive: percentageChange >= 0 
   };
 };
+/**
+ * Safe JSON parse helper that returns a default value on parse failure
+ * @param jsonString - The JSON string to parse
+ * @param defaultValue - The value to return if parsing fails
+ * @param fieldName - Optional field name for error logging
+ * @returns The parsed value or the default value
+ */
+export function safeJsonParse<T>(jsonString: string | null | undefined, defaultValue: T, fieldName?: string): T {
+  if (!jsonString) {
+    return defaultValue;
+  }
+  try {
+    return JSON.parse(jsonString) as T;
+  } catch (error) {
+    console.error(`Failed to parse JSON for ${fieldName ?? "field"}:`, error instanceof Error ? error.message : String(error));
+    return defaultValue;
+  }
+}
+
+/**
+ * Generate comparison subtitle text based on the selected time filter
+ * Used across KPI sections to show dynamic comparison periods
+ * @param timeFilter - The selected time range filter
+ * @returns The formatted comparison text (e.g., "vs last 30 days")
+ */
+export function getComparisonSubtitle(timeFilter: TimeRange): string {
+  const timeFilterMap: Record<TimeRange, string> = {
+    "7d": "vs last 7 days",
+    "30d": "vs last 30 days",
+    "90d": "vs last 90 days",
+    "6m": "vs last 6 months",
+    "1y": "vs last year",
+    "custom": "vs previous period",
+  };
+
+  return timeFilterMap[timeFilter];
+}
+/**
+ * Safe timestamp parser - returns current date if invalid
+ */
+export function safeTimestamp(dateString?: string): Date {
+  if (!dateString) return new Date();
+
+  try {
+    const date = new Date(dateString);
+    return isNaN(date.getTime()) ? new Date() : date;
+  } catch {
+    return new Date();
+  }
+}

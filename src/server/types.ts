@@ -39,3 +39,12 @@ export interface SuggestedAction {
   priority: "low" | "medium" | "high";
   dueDate?: Date;
 }
+
+export interface TranscriptData {
+  transcript_id: string;
+  bot_id: string;
+  segment_count?: number;
+  word_count?: number;
+  fetched_at?: string;
+  format_version?: string;
+}

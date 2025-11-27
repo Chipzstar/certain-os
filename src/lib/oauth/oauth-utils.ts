@@ -53,7 +53,7 @@ export function generateOAuthState(userId: string, provider: string, redirectTo?
     redirectTo,
     codeVerifier,
   };
-
+  logger.info("OAuth state", { state });
   // Encode state as base64url JSON
   return Buffer.from(JSON.stringify(state)).toString("base64url");
 }
@@ -341,9 +341,9 @@ export function generateSalesforceOAuthUrl(config: {
 
 interface SlackTokenResponse {
   ok: boolean;
-  access_token: string;
+  access_token: string; // Bot token
   token_type: string;
-  scope: string;
+  scope: string; // Bot scopes
   bot_user_id: string;
   app_id: string;
   team: {
@@ -352,6 +352,9 @@ interface SlackTokenResponse {
   };
   authed_user?: {
     id: string;
+    scope?: string; // User scopes
+    access_token?: string; // User token (when user scopes are requested)
+    token_type?: string;
   };
 }
 
@@ -365,14 +368,24 @@ export function generateSlackOAuthUrl(config: {
   clientId: string;
   redirectUri: string;
   state: string;
-  scopes?: string[];
+  scopes?: string[]; // Bot scopes
+  userScopes?: string[]; // User scopes
 }): string {
+  const defaultBotScopes = "chat:write,users:read,users:read.email,groups:write,im:write,mpim:write,team:read";
+  const defaultUserScopes = "channels:write";
+  
   const params = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
-    scope: config.scopes?.join(",") ?? "chat:write,users:read,users:read.email",
+    scope: config.scopes?.join(",") ?? defaultBotScopes,
     state: config.state,
   });
+
+  // Add user_scope if provided
+  const userScope = config.userScopes?.join(",") ?? defaultUserScopes;
+  if (userScope) {
+    params.set("user_scope", userScope);
+  }
 
   return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
 }
@@ -527,6 +540,90 @@ export async function refreshZoomToken(
 
   const data: unknown = await response.json();
   return data as ZoomTokenResponse;
+}
+
+interface SalesloftTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  scope: string;
+  token_type: string;
+}
+
+/**
+ * Exchange Salesloft OAuth authorization code for tokens.
+ * 
+ * @param code - Authorization code from OAuth callback
+ * @param redirectUri - The redirect URI used in the authorization request
+ * @returns Token response
+ */
+export async function exchangeSalesloftCode(
+  code: string,
+  redirectUri: string
+): Promise<SalesloftTokenResponse> {
+  logger.info("Exchanging Salesloft code", { code, redirectUri });
+  
+  const { SALESLOFT_OAUTH_CLIENT_ID, SALESLOFT_OAUTH_CLIENT_SECRET } = env;
+  
+  const params = new URLSearchParams({
+    code,
+    client_id: SALESLOFT_OAUTH_CLIENT_ID,
+    client_secret: SALESLOFT_OAUTH_CLIENT_SECRET,
+    redirect_uri: redirectUri,
+    grant_type: "authorization_code",
+  });
+
+  const response = await fetch("https://accounts.salesloft.com/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesloft token exchange failed: ${errorText}`);
+  }
+
+  const data = await response.json() as SalesloftTokenResponse;
+  logger.info("Salesloft token exchange successful", { data });
+  return data;
+}
+
+/**
+ * Refresh a Salesloft OAuth access token.
+ * 
+ * @param refreshToken - The refresh token
+ * @returns New token response
+ */
+export async function refreshSalesloftToken(
+  refreshToken: string
+): Promise<SalesloftTokenResponse> {
+  const { SALESLOFT_OAUTH_CLIENT_ID, SALESLOFT_OAUTH_CLIENT_SECRET } = env;
+  
+  const params = new URLSearchParams({
+    refresh_token: refreshToken,
+    client_id: SALESLOFT_OAUTH_CLIENT_ID,
+    client_secret: SALESLOFT_OAUTH_CLIENT_SECRET,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetch("https://accounts.salesloft.com/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Salesloft token refresh failed: ${errorText}`);
+  }
+
+  const data = await response.json() as SalesloftTokenResponse;
+  return data;
 }
 
 /**

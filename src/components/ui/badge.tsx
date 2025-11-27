@@ -26,6 +26,8 @@ const badgeVariants = cva(
         lavender:
           "border-transparent bg-violet-100 text-violet-800 dark:bg-violet-400/10 dark:text-violet-400",
         gray: "border-transparent bg-gray-100 text-gray-800 dark:bg-gray-400/10 dark:text-gray-400",
+        "in-progress":
+          "border-transparent bg-cyan-100 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-400",
       },
     },
     defaultVariants: {

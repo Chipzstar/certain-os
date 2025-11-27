@@ -149,7 +149,7 @@ jobs:
       - name: Call refresh endpoint
         run: |
           curl -X POST https://your-domain.com/api/cron/refresh-tokens \
-            -H "X-API-Key: ${{ secrets.API_KEY }}"
+            -H "X-API-Key: ${{ secrets.PYTHON_BACKEND_API_KEY }}"
 ```
 
 ## Troubleshooting
@@ -178,7 +178,7 @@ jobs:
 
 **Solutions**:
 1. Set up cron as described above
-2. Check API_KEY environment variable
+2. Check PYTHON_BACKEND_API_KEY environment variable
 3. Reconnect to get refresh token
 
 ### Python can't decrypt tokens

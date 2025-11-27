@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 import { exchangeGoogleCode, type OAuthCallbackParams, type OAuthCallbackResult } from "../oauth-utils";
 import { encryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 
 /**
  * Handle Gmail OAuth callback.
@@ -19,6 +20,14 @@ export async function handleGmailCallback(
   const { code, userId, redirectUri, redirectTo } = params;
 
   try {
+    // Get user's team information
+    const teamInfo = await getUserTeamInfo(userId);
+    const teamId = teamInfo?.teamId ?? null;
+
+    if (!teamId) {
+      logger.warn("User has no team assigned", { userId, provider: "gmail" });
+    }
+
     // Exchange code for tokens
     const tokenResponse = await exchangeGoogleCode(code, redirectUri);
 
@@ -55,6 +64,7 @@ export async function handleGmailCallback(
       await db
         .update(integrationCredential)
         .set({
+          teamId, // Update teamId in case it changed
           encryptedAccessToken,
           encryptedRefreshToken,
           tokenExpiresAt: expiresAt,
@@ -65,12 +75,13 @@ export async function handleGmailCallback(
         })
         .where(eq(integrationCredential.id, existingGmail[0]!.id));
 
-      logger.info("Updated Gmail credential", { userId });
+      logger.info("Updated Gmail credential", { userId, teamId });
     } else {
       // Create new credential
       await db.insert(integrationCredential).values({
         id: `${userId}_gmail_${Date.now()}`,
         userId,
+        teamId, // Include teamId for user-scoped credential
         provider: "gmail",
         scope: "user",
         encryptedAccessToken,
@@ -83,7 +94,7 @@ export async function handleGmailCallback(
         updatedAt: new Date(),
       });
 
-      logger.info("Created Gmail credential", { userId });
+      logger.info("Created Gmail credential", { userId, teamId });
     }
 
     return {
@@ -109,6 +120,14 @@ export async function handleCalendarCallback(
   const { code, userId, redirectUri, redirectTo } = params;
 
   try {
+    // Get user's team information
+    const teamInfo = await getUserTeamInfo(userId);
+    const teamId = teamInfo?.teamId ?? null;
+
+    if (!teamId) {
+      logger.warn("User has no team assigned", { userId, provider: "calendar" });
+    }
+
     // Exchange code for tokens
     const tokenResponse = await exchangeGoogleCode(code, redirectUri);
 
@@ -145,6 +164,7 @@ export async function handleCalendarCallback(
       await db
         .update(integrationCredential)
         .set({
+          teamId, // Update teamId in case it changed
           encryptedAccessToken,
           encryptedRefreshToken,
           tokenExpiresAt: expiresAt,
@@ -155,12 +175,13 @@ export async function handleCalendarCallback(
         })
         .where(eq(integrationCredential.id, existingCalendar[0]!.id));
 
-      logger.info("Updated Calendar credential", { userId });
+      logger.info("Updated Calendar credential", { userId, teamId });
     } else {
       // Create new credential
       await db.insert(integrationCredential).values({
         id: `${userId}_calendar_${Date.now()}`,
         userId,
+        teamId, // Include teamId for user-scoped credential
         provider: "calendar",
         scope: "user",
         encryptedAccessToken,
@@ -173,7 +194,7 @@ export async function handleCalendarCallback(
         updatedAt: new Date(),
       });
 
-      logger.info("Created Calendar credential", { userId });
+      logger.info("Created Calendar credential", { userId, teamId });
     }
 
     return {

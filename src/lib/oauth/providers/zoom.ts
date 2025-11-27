@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 import { exchangeZoomCode, type OAuthCallbackParams, type OAuthCallbackResult } from "../oauth-utils";
 import { encryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 
 /**
  * Handle Zoom OAuth callback.
@@ -19,6 +20,14 @@ export async function handleZoomCallback(
   const { code, userId, redirectUri, redirectTo } = params;
 
   try {
+    // Get user's team information
+    const teamInfo = await getUserTeamInfo(userId);
+    const teamId = teamInfo?.teamId ?? null;
+
+    if (!teamId) {
+      logger.warn("User has no team assigned", { userId, provider: "zoom" });
+    }
+
     // Exchange code for tokens
     const tokenResponse = await exchangeZoomCode(code, redirectUri);
 
@@ -55,6 +64,7 @@ export async function handleZoomCallback(
       await db
         .update(integrationCredential)
         .set({
+          teamId, // Update teamId in case it changed
           encryptedAccessToken,
           encryptedRefreshToken,
           tokenExpiresAt: expiresAt,
@@ -65,12 +75,13 @@ export async function handleZoomCallback(
         })
         .where(eq(integrationCredential.id, existingZoom[0]!.id));
 
-      logger.info("Updated Zoom credential", { userId });
+      logger.info("Updated Zoom credential", { userId, teamId });
     } else {
       // Create new credential
       await db.insert(integrationCredential).values({
         id: `${userId}_zoom_${Date.now()}`,
         userId,
+        teamId, // Include teamId for user-scoped credential
         provider: "zoom",
         scope: "user",
         encryptedAccessToken,
@@ -83,7 +94,7 @@ export async function handleZoomCallback(
         updatedAt: new Date(),
       });
 
-      logger.info("Created Zoom credential", { userId });
+      logger.info("Created Zoom credential", { userId, teamId });
     }
 
     return {

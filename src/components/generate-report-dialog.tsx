@@ -24,7 +24,7 @@ import {
 import { api } from "~/trpc/react"
 
 interface GenerateReportDialogProps {
-  context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals";
+  context?: "forecasts" | "pipeline" | "revenue" | "home" | "deals" | "meetings" | "calls" | "emails";
 }
 
 interface SuggestedReport {
@@ -140,7 +140,7 @@ export function GenerateReportDialog({ context = "home" }: GenerateReportDialogP
       // Create report in database
       await createReport.mutateAsync({
         reportName,
-        context: context as "forecasts" | "pipeline" | "revenue" | "home" | "deals" | "meetings" | "calls" | "emails",
+        context,
         fileType: fileType as "excel" | "sheets" | "pdf" | "docs" | "csv",
         promptUsed: prompt,
       })

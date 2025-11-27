@@ -3,9 +3,19 @@
  * for Docker builds.
  */
 import "./src/env.js";
+import { withNextVideo } from "next-video/process";
 
 /** @type {import("next").NextConfig} */
 const config = {
+  redirects: async () => {
+    return process.env.MAINTENANCE_MODE === "1" ? [
+      {
+        source: "/((?!maintenance).*)",
+        destination: "/maintenance",
+        permanent: false,
+      }
+    ] : [];
+  },
   allowedDevOrigins: ['present-shepherd-shining.ngrok-free.app'],
   images: {
     formats: ["image/avif", "image/webp"],
@@ -28,6 +38,16 @@ const config = {
         hostname: "ui-avatars.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "cdn.worldvectorlogo.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "upload.wikimedia.org",
+        pathname: "/**",
+      }
     ],
   },
   experimental: {
@@ -35,4 +55,4 @@ const config = {
   },
 };
 
-export default config;
+export default withNextVideo(config);

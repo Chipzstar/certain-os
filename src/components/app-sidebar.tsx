@@ -3,6 +3,7 @@
 import {
   RiAlarmWarningLine,
   RiBrush2Line,
+  RiFileTextLine,
   RiHeartPulseLine,
   RiHomeLine,
   RiLineChartLine,
@@ -17,7 +18,7 @@ import {
 } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -30,6 +31,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarTrigger,
   useSidebar,
 } from "~/components/ui/sidebar";
 import {
@@ -46,8 +48,8 @@ const mainNavItems = [
     title: "Home",
     url: "/",
     icon: RiHomeLine,
-    adminOnly: true,
-    hidden: true,
+    adminOnly: false,
+    hidden: false,
   },
   {
     title: "Forecasts",
@@ -102,11 +104,17 @@ const additionalNavItems = [
 
 const settingsItems = [
   {
-    title: "AI Agents",
+    title: "Agent Actions",
     url: "/agents",
     icon: RiRobotLine,
     adminOnly: true,
-    hidden: true,
+    hidden: false,
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    icon: RiFileTextLine,
+    adminOnly: false,
   },
   {
     title: "Teams",
@@ -133,40 +141,57 @@ const adminItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar } = useSidebar();
+  const { state } = useSidebar();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
+  const router = useRouter();
 
   return (
     <Sidebar collapsible="icon" className="border-r border-gray-200">
       <SidebarHeader
-        className={cn("border-b border-gray-100 p-6", {
+        className={cn("border-b border-gray-100 py-6 pr-2 pl-4", {
           "p-4": state === "collapsed",
         })}
       >
-        <div
-          className="flex cursor-pointer items-center space-x-3"
-          onClick={() => {
-            // router.replace("/");
-            toggleSidebar();
-          }}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg">
-            <Image src="/logo.svg" alt="CertainOS" width={32} height={32} />
+        {state === "collapsed" ? (
+          <div className="flex w-full items-center justify-center">
+            <SidebarTrigger />
           </div>
-          {state === "expanded" && (
-            <div className="group-data-[collapsible=icon]:hidden">
-              <Image
-                src="/logo_text.png"
-                alt="CertainOS"
-                width={100}
-                height={32}
-              />
+        ) : (
+          <div
+            className="flex cursor-pointer items-center space-x-2"
+            role="button"
+            tabIndex={0}
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg">
+              <Image src="/logo.svg" alt="CertainOS" width={32} height={32} />
             </div>
-          )}
-        </div>
+            <div className="flex w-full items-center justify-between space-x-2">
+              <div
+                className="group-data-[collapsible=icon]:hidden"
+                onClick={() => {
+                  router.replace("/");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.replace("/");
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                <Image
+                  src="/logo_text.png"
+                  alt="CertainOS"
+                  width={75}
+                  height={24}
+                />
+              </div>
+              <SidebarTrigger />
+            </div>
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent
@@ -175,81 +200,85 @@ export function AppSidebar() {
         })}
       >
         <SidebarMenu className="gap-0.5">
-          {mainNavItems.filter(item => !item.hidden).map((item) => {
-            const isRestricted = item.adminOnly && !isAdmin;
-            return (
-              <SidebarMenuItem key={item.title}>
-                <Tooltip disableHoverableContent={state === "expanded"}>
-                  <TooltipTrigger asChild>
-                    <SidebarMenuButton
-                      asChild={!isRestricted}
-                      isActive={pathname === item.url}
-                      className={cn(
-                        "h-10 gap-x-3 text-sm font-medium text-gray-600",
-                        isRestricted && "cursor-not-allowed opacity-50",
-                      )}
-                      disabled={isRestricted}
-                    >
-                      {isRestricted ? (
-                        <>
-                          <RiLockLine className="h-4 w-4" />
-                          <span>{item.title}</span>
-                        </>
-                      ) : (
-                        <Link href={item.url}>
-                          <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                          <span>{item.title}</span>
-                        </Link>
-                      )}
-                    </SidebarMenuButton>
-                  </TooltipTrigger>
-                  {state === "collapsed" && (
-                    <TooltipContent side="right">
-                      <p>{isRestricted ? "Coming Soon" : item.title}</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </SidebarMenuItem>
-            );
-          })}
+          {mainNavItems
+            .filter((item) => !item.hidden)
+            .map((item) => {
+              const isRestricted = item.adminOnly && !isAdmin;
+              return (
+                <SidebarMenuItem key={item.title}>
+                  <Tooltip disableHoverableContent={state === "expanded"}>
+                    <TooltipTrigger asChild>
+                      <SidebarMenuButton
+                        asChild={!isRestricted}
+                        isActive={pathname === item.url}
+                        className={cn(
+                          "h-10 gap-x-3 text-sm font-medium text-gray-600",
+                          isRestricted && "cursor-not-allowed opacity-50",
+                        )}
+                        disabled={isRestricted}
+                      >
+                        {isRestricted ? (
+                          <>
+                            <RiLockLine className="h-4 w-4" />
+                            <span>{item.title}</span>
+                          </>
+                        ) : (
+                          <Link href={item.url}>
+                            <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+                            <span>{item.title}</span>
+                          </Link>
+                        )}
+                      </SidebarMenuButton>
+                    </TooltipTrigger>
+                    {state === "collapsed" && (
+                      <TooltipContent side="right">
+                        <p>{isRestricted ? "Coming Soon" : item.title}</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </SidebarMenuItem>
+              );
+            })}
 
-          {additionalNavItems.filter(item => !item.hidden).map((item) => {
-            const isRestricted = item.adminOnly && !isAdmin;
-            return (
-              <SidebarMenuItem key={item.title}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <SidebarMenuButton
-                      asChild={!isRestricted}
-                      isActive={pathname === item.url}
-                      className={cn(
-                        "h-10 gap-x-3 text-sm font-medium text-gray-600",
-                        isRestricted && "cursor-not-allowed opacity-50",
-                      )}
-                      disabled={isRestricted}
-                    >
-                      {isRestricted ? (
-                        <>
-                          <RiLockLine className="h-4 w-4 text-gray-400" />
-                          <span>{item.title}</span>
-                        </>
-                      ) : (
-                        <Link href={item.url}>
-                          <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                          <span>{item.title}</span>
-                        </Link>
-                      )}
-                    </SidebarMenuButton>
-                  </TooltipTrigger>
-                  {state === "collapsed" && (
-                    <TooltipContent side="right">
-                      <p>{isRestricted ? "Coming Soon" : item.title}</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </SidebarMenuItem>
-            );
-          })}
+          {additionalNavItems
+            .filter((item) => !item.hidden)
+            .map((item) => {
+              const isRestricted = item.adminOnly && !isAdmin;
+              return (
+                <SidebarMenuItem key={item.title}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <SidebarMenuButton
+                        asChild={!isRestricted}
+                        isActive={pathname === item.url}
+                        className={cn(
+                          "h-10 gap-x-3 text-sm font-medium text-gray-600",
+                          isRestricted && "cursor-not-allowed opacity-50",
+                        )}
+                        disabled={isRestricted}
+                      >
+                        {isRestricted ? (
+                          <>
+                            <RiLockLine className="h-4 w-4 text-gray-400" />
+                            <span>{item.title}</span>
+                          </>
+                        ) : (
+                          <Link href={item.url}>
+                            <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+                            <span>{item.title}</span>
+                          </Link>
+                        )}
+                      </SidebarMenuButton>
+                    </TooltipTrigger>
+                    {state === "collapsed" && (
+                      <TooltipContent side="right">
+                        <p>{isRestricted ? "Coming Soon" : item.title}</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </SidebarMenuItem>
+              );
+            })}
         </SidebarMenu>
 
         {/* Settings Section */}
@@ -259,48 +288,50 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
-              {settingsItems.filter(item => !item.hidden).map((item) => {
-                const isRestricted = item.adminOnly && !isAdmin;
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <SidebarMenuButton
-                          asChild={!isRestricted}
-                          isActive={pathname === item.url}
-                          className={cn(
-                            "h-10 gap-x-3 text-sm font-medium text-gray-600",
-                            isRestricted && "cursor-not-allowed opacity-50",
-                          )}
-                          disabled={isRestricted}
-                        >
-                          {isRestricted ? (
-                            <>
-                              <RiLockLine className="h-4 w-4 text-gray-400" />
-                              <span>{item.title}</span>
-                            </>
-                          ) : (
-                            <Link href={item.url}>
-                              <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
-                              <span>{item.title}</span>
-                            </Link>
-                          )}
-                        </SidebarMenuButton>
-                      </TooltipTrigger>
-                      {state === "collapsed" && (
-                        <TooltipContent side="right">
-                          <p>{isRestricted ? "Coming Soon" : item.title}</p>
-                        </TooltipContent>
-                      )}
-                      {state === "expanded" && isRestricted && (
-                        <TooltipContent side="right">
-                          <p>Coming Soon</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
-                  </SidebarMenuItem>
-                );
-              })}
+              {settingsItems
+                .filter((item) => !item.hidden)
+                .map((item) => {
+                  const isRestricted = item.adminOnly && !isAdmin;
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <SidebarMenuButton
+                            asChild={!isRestricted}
+                            isActive={pathname === item.url}
+                            className={cn(
+                              "h-10 gap-x-3 text-sm font-medium text-gray-600",
+                              isRestricted && "cursor-not-allowed opacity-50",
+                            )}
+                            disabled={isRestricted}
+                          >
+                            {isRestricted ? (
+                              <>
+                                <RiLockLine className="h-4 w-4 text-gray-400" />
+                                <span>{item.title}</span>
+                              </>
+                            ) : (
+                              <Link href={item.url}>
+                                <item.icon className="h-4 w-4 text-gray-400 group-hover:text-gray-600" />
+                                <span>{item.title}</span>
+                              </Link>
+                            )}
+                          </SidebarMenuButton>
+                        </TooltipTrigger>
+                        {state === "collapsed" && (
+                          <TooltipContent side="right">
+                            <p>{isRestricted ? "Coming Soon" : item.title}</p>
+                          </TooltipContent>
+                        )}
+                        {state === "expanded" && isRestricted && (
+                          <TooltipContent side="right">
+                            <p>Coming Soon</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </SidebarMenuItem>
+                  );
+                })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -347,7 +378,7 @@ export function AppSidebar() {
           "p-2": state === "collapsed",
         })}
       >
-        <UserMenu collapsed={state === "collapsed"} />
+        <UserMenu isAdmin={isAdmin} collapsed={state === "collapsed"} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

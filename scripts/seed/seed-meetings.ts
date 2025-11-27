@@ -13,7 +13,18 @@ interface SeedOptions {
 }
 
 // Helper function to seed meetings
-export async function seedMeetings(db: DB, teamId: string, bdrIds: string[], bdrMap: Map<string, { name: string; email: string }>, options: SeedOptions, thirtyDaysAgo: Date, sevenDaysFromNow: Date, now: Date): Promise<void> {
+export async function seedMeetings(
+  db: DB, 
+  teamId: string, 
+  bdrIds: string[], 
+  bdrMap: Map<string, { name: string; email: string }>, 
+  accountIds: string[],
+  prospectIds: string[],
+  options: SeedOptions, 
+  thirtyDaysAgo: Date, 
+  sevenDaysFromNow: Date, 
+  now: Date
+): Promise<void> {
   if (!shouldSeedTable("meetings", options)) return;
 
   console.log("\n📅 Seeding meetings...");
@@ -39,6 +50,7 @@ export async function seedMeetings(db: DB, teamId: string, bdrIds: string[], bdr
   const meetingTypes = ["discovery", "demo", "follow-up", "check-in"] as const;
   const meetingStatuses = ["scheduled", "completed", "cancelled", "no-show"] as const;
   const sentiments = ["positive", "neutral", "negative"] as const;
+  const recordingStatuses = ["idle", "scheduled", "joining", "recording", "processing", "completed", "failed"] as const;
 
   for (let i = 0; i < 15; i++) {
     const bdrId = randomElement(bdrIds);
@@ -46,6 +58,20 @@ export async function seedMeetings(db: DB, teamId: string, bdrIds: string[], bdr
     const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour meeting
     const status = randomElement(meetingStatuses);
     const isPastMeeting = startTime < now;
+    const hasRecording = isPastMeeting && Math.random() > 0.5; // 50% of past meetings have recordings
+    const recordingStatus = hasRecording ? "completed" : "idle";
+    
+    // Assign account and prospect (70% of meetings have both)
+    const hasAccountProspect = Math.random() > 0.3;
+    const accountId = hasAccountProspect && accountIds.length > 0 ? randomElement(accountIds) : null;
+    const prospectId = hasAccountProspect && prospectIds.length > 0 ? randomElement(prospectIds) : null;
+    
+    // Meeting probability (for scheduled future meetings)
+    const probability = isPastMeeting ? (status === "completed" ? 100 : 0) : Math.floor(Math.random() * 40) + 50; // 50-90% for future meetings
+    
+    // Booked date (2-7 days before meeting)
+    const daysBeforeBooked = Math.floor(Math.random() * 5) + 2;
+    const booked = new Date(startTime.getTime() - daysBeforeBooked * 24 * 60 * 60 * 1000);
 
     await db.insert(schema.meeting).values({
       id: generateUUID(),
@@ -81,12 +107,57 @@ export async function seedMeetings(db: DB, teamId: string, bdrIds: string[], bdr
         : null,
       aiActionItems: isPastMeeting
         ? JSON.stringify([
-          `Follow up on pricing discussion`,
-          `Send product documentation`,
-          `Schedule demo with technical team`,
+          {
+            task: "Follow up on pricing discussion",
+            owner: "BDR",
+            priority: "high",
+            due_date: "next week"
+          },
+          {
+            task: "Send product documentation",
+            owner: "BDR",
+            priority: "medium",
+            due_date: null
+          },
+          {
+            task: "Schedule demo with technical team",
+            owner: "BDR",
+            priority: "high",
+            due_date: null
+          },
         ])
         : null,
       sentiment: isPastMeeting ? randomElement(sentiments) : null,
+      // New fields
+      booked,
+      alerts: !isPastMeeting && probability < 60 
+        ? JSON.stringify([{
+          type: "low_show_probability",
+          severity: "warning",
+          message: "This meeting has a lower than average show-up probability",
+          createdAt: new Date().toISOString(),
+        }])
+        : null,
+      probability,
+      suggestedActions: !isPastMeeting && probability < 60
+        ? JSON.stringify([
+          { action: "Send reminder email", priority: "high" },
+          { action: "Confirm attendance", priority: "medium" },
+        ])
+        : null,
+      accountId,
+      prospectId,
+      // Recall.ai recording fields
+      recallBotId: hasRecording ? `bot-${generateUUID()}` : null,
+      recordingStatus,
+      recordingUrl: hasRecording ? `https://recordings.recall.ai/${generateUUID()}` : null,
+      transcriptUrl: hasRecording ? `https://recordings.recall.ai/transcript/${generateUUID()}` : null,
+      transcriptData: null,
+      hasRecording,
+      recordingStartedAt: hasRecording ? new Date(startTime.getTime() + 2 * 60 * 1000) : null, // 2 minutes after start
+      recordingCompletedAt: hasRecording ? new Date(endTime.getTime() + 5 * 60 * 1000) : null, // 5 minutes after end
+      recordingDuration: hasRecording ? Math.floor((endTime.getTime() - startTime.getTime()) / 1000) + (3 * 60) : null, // Duration + buffer time
+      recordingError: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });

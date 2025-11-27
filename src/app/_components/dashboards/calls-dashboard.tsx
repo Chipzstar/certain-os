@@ -1,17 +1,25 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { RiDownloadLine, RiRefreshLine } from "@remixicon/react";
+import { FileText, MoreVertical } from "lucide-react";
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { GenerateReportDialog } from "~/components/generate-report-dialog";
-import { Button } from "~/components/ui/button";
-import { type TimeRange } from "~/lib/types";
-import { api, type RouterOutputs } from "~/trpc/react";
 import {
   TimeFilterSelect,
   getDateRangeFromFilter,
 } from "~/components/time-filter-select";
+import { Button } from "~/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { ONE_MINUTE_IN_MS } from "~/lib/constants";
+import { type TimeRange } from "~/lib/types";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { CallsKPISection, CallsTable } from "../calls";
 
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
@@ -31,8 +39,8 @@ export function CallsDashboard({
   teamMembers,
   initialCallStats,
 }: CallsDashboardProps) {
-  const [bdrFilter, setBdrFilter] = useState<string | undefined>(undefined);
   const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Get date range from time filter - memoize to prevent recreating Date objects
   const { startDate, endDate } = useMemo(
@@ -44,7 +52,6 @@ export function CallsDashboard({
   const { data: callsData, isLoading: callsLoading } =
     api.calls.getCalls.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
         limit: 50,
@@ -60,7 +67,6 @@ export function CallsDashboard({
   const { data: callStats, isLoading: statsLoading } =
     api.calls.getCallStats.useQuery(
       {
-        bdrId: bdrFilter,
         startDate,
         endDate,
       },
@@ -71,39 +77,104 @@ export function CallsDashboard({
       },
     );
 
+  // Mutation for triggering call sync
+  const triggerSyncMutation = api.calls.triggerSync.useMutation();
+
+  // tRPC utils for invalidating queries
+  const utils = api.useUtils();
+
+  // Handler for syncing all team members' calls
+  async function handleSyncAllCalls() {
+    if (isSyncing || teamMembers.length === 0) return;
+
+    setIsSyncing(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    toast.info(`Starting call sync for ${teamMembers.length} team member${teamMembers.length > 1 ? "s" : ""}...`);
+
+    // Sync each team member sequentially
+    for (const member of teamMembers) {
+      try {
+        await triggerSyncMutation.mutateAsync({
+          bdrId: member.id,
+        });
+        successCount++;
+        toast.success(`Synced calls for ${member.name ?? member.email}`);
+      } catch (error) {
+        failCount++;
+        toast.error(
+          `Failed to sync calls for ${member.name ?? member.email}: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`
+        );
+      }
+    }
+
+    setIsSyncing(false);
+
+    // Show final summary
+    if (successCount > 0) {
+      toast.success(
+        `Call sync complete! ${successCount} successful, ${failCount} failed`
+      );
+
+      // Invalidate queries to fetch fresh data
+      await utils.calls.getCalls.invalidate();
+      await utils.calls.getCallStats.invalidate();
+    } else {
+      toast.error("All call syncs failed");
+    }
+  }
+
   return (
-    <main className="relative min-h-screen w-full p-8">
-      <div className="flex items-center justify-between">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Calls</h2>
-          <p className="mt-1 text-sm text-gray-600">
-            View and analyze all your calls and their performance metrics
-          </p>
+    <main className="relative min-h-screen w-full py-8 pr-4">
+      <div className="mb-4 flex items-center justify-between pl-4">
+        <h2 className="text-lg font-semibold text-gray-900">Your Calls</h2>
+        <div className="flex items-center gap-3">
+          <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
+          <GenerateReportDialog context="calls" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Open actions menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={handleSyncAllCalls}
+                disabled={isSyncing || teamMembers.length === 0}
+              >
+                <RiRefreshLine
+                  className={`mr-2 h-4 w-4 ${isSyncing ? "animate-spin" : ""}`}
+                />
+                {isSyncing ? "Syncing..." : "Sync Calls"}
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/reports" className="cursor-pointer">
+                  <FileText className="mr-2 h-4 w-4" />
+                  View Reports
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <RiDownloadLine className="mr-2 h-4 w-4" />
+                Export
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <TimeFilterSelect value={timeFilter} onChange={setTimeFilter} />
       </div>
 
       <CallsKPISection
         callStats={callStats ?? initialCallStats}
+        timeFilter={timeFilter}
         isLoading={statsLoading}
       />
 
-      <div className="mb-8 flex items-center justify-end gap-3">
-        <Link href="/calls/reports">
-          <Button variant="outline">
-            <FileText className="mr-2 h-4 w-4" />
-            View Reports
-          </Button>
-        </Link>
-        <GenerateReportDialog context="home" />
-      </div>
-
       <CallsTable
-        key={bdrFilter}
         teamMembers={teamMembers}
         calls={callsData ?? initialCalls}
-        bdrFilter={bdrFilter}
-        onBdrFilterChange={setBdrFilter}
         isLoading={callsLoading}
       />
     </main>

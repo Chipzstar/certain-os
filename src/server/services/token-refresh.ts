@@ -4,12 +4,14 @@
  */
 
 import { db } from "~/server/db";
+import { z } from "zod";
 import { integrationCredential } from "~/server/db/schema";
 import { eq, and, lt } from "drizzle-orm";
-import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken } from "~/lib/oauth/oauth-utils";
+import { refreshGoogleToken, refreshSalesforceToken, refreshZoomToken, refreshSalesloftToken } from "~/lib/oauth/oauth-utils";
 import { encryptToken, decryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
-import { ONE_DAY_IN_MS } from "~/lib/constants";
+import { ONE_HOUR_IN_MS } from "~/lib/constants";
+import { IntegrationIdSchema } from "../validators/integrations";
 
 /**
  * Update a credential after a token refresh.
@@ -68,7 +70,7 @@ export async function updateCredentialAfterRefresh({
  * @param credential - The credential to refresh
  * @returns true if refreshed successfully, false otherwise
  */
-async function refreshCredential(
+export async function refreshCredential(
   credential: typeof integrationCredential.$inferSelect
 ): Promise<boolean> {
   try {
@@ -111,7 +113,7 @@ async function refreshCredential(
         if (tokenResponse.refresh_token) {
           newRefreshToken = tokenResponse.refresh_token;
         }
-        expiresIn = ONE_DAY_IN_MS;
+        expiresIn = ONE_HOUR_IN_MS * 2;
         break;
       }
 
@@ -120,6 +122,18 @@ async function refreshCredential(
         const tokenResponse = await refreshZoomToken(refreshToken);
         newAccessToken = tokenResponse.access_token;
         // Zoom returns a new refresh token
+        if (tokenResponse.refresh_token) {
+          newRefreshToken = tokenResponse.refresh_token;
+        }
+        expiresIn = tokenResponse.expires_in;
+        break;
+      }
+
+      case "salesloft": {
+        // Use Salesloft token refresh
+        const tokenResponse = await refreshSalesloftToken(refreshToken);
+        newAccessToken = tokenResponse.access_token;
+        // Salesloft returns a new refresh token
         if (tokenResponse.refresh_token) {
           newRefreshToken = tokenResponse.refresh_token;
         }
@@ -228,7 +242,7 @@ export async function refreshExpiringTokens(
  */
 export async function refreshUserToken(
   userId: string,
-  provider: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom"
+  provider: z.infer<typeof IntegrationIdSchema>
 ): Promise<boolean> {
   try {
     // Find the user's credential for this provider

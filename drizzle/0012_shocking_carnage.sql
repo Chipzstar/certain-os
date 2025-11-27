@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "account_team_sf_unique_idx" ON "certain-os_account_entity" USING btree ("teamId","salesforceAccountId");

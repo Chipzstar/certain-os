@@ -13,7 +13,16 @@ interface SeedOptions {
 }
 
 // Helper function to seed email conversations and messages
-export async function seedEmails(db: DB, teamId: string, bdrIds: string[], options: SeedOptions, thirtyDaysAgo: Date, now: Date): Promise<void> {
+export async function seedEmails(
+  db: DB, 
+  teamId: string, 
+  bdrIds: string[], 
+  accountIds: string[],
+  prospectIds: string[],
+  options: SeedOptions, 
+  thirtyDaysAgo: Date, 
+  now: Date
+): Promise<void> {
   if (!shouldSeedTable("emails", options)) return;
 
   console.log("\n📧 Seeding email conversations and messages...");
@@ -52,6 +61,11 @@ export async function seedEmails(db: DB, teamId: string, bdrIds: string[], optio
     const latestIntent = randomElement(intents);
     const latestSentiment = randomElement(sentiments);
     const latestUrgency = randomElement(urgencies);
+    
+    // Assign account and prospect (70% of emails have both)
+    const hasAccountProspect = Math.random() > 0.3;
+    const accountId = hasAccountProspect && accountIds.length > 0 ? randomElement(accountIds) : null;
+    const prospectId = hasAccountProspect && prospectIds.length > 0 ? randomElement(prospectIds) : null;
 
     // Create conversation
     await db.insert(schema.emailConversation).values({
@@ -72,6 +86,9 @@ export async function seedEmails(db: DB, teamId: string, bdrIds: string[], optio
       latestIntent,
       latestSentiment,
       latestUrgency,
+      // New fields
+      accountId,
+      prospectId,
       createdAt: new Date(lastMessageAt.getTime() - messageCount * 24 * 60 * 60 * 1000),
       updatedAt: new Date(),
     });

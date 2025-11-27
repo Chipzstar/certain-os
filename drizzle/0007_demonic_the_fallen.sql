@@ -1,0 +1,1 @@
+CREATE INDEX "call_salesloft_idx" ON "certain-os_call" USING btree ("salesloftId");

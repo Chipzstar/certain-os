@@ -15,4 +15,3 @@ export { AIWorkflowDialog } from "./modals/ai-workflow-dialog";
 export type { WorkflowContext } from "./modals/ai-workflow-dialog";
 export { agents, pipelineData, forecastData, formatCurrency } from "../../lib/constants";
 export type { AISuggestion, CRMIssue } from "../../lib/constants";
-

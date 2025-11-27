@@ -37,6 +37,9 @@ import { toast } from "sonner";
 import { ExternalLink, Loader2 } from "lucide-react";
 import Image from "next/image";
 import type { IntegrationConfig } from "./types";
+import { logger } from "~/lib/logger";
+import { Input } from "~/components/ui/input";
+import { SalesloftWebhookSettings } from "./salesloft-webhook-settings";
 
 interface IntegrationsGridProps {
   _integrationsData: RouterOutputs["integrations"]["getIntegrations"];
@@ -147,6 +150,11 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
     error: true,
     disconnected: true,
   });
+  const [slackEmail, setSlackEmail] = useState("");
+  const [salesloftEmail, setSalesloftEmail] = useState("");
+  const [linkingIntegrationId, setLinkingIntegrationId] = useState<
+    "slack" | "salesloft" | null
+  >(null);
 
   //Queries
   const {
@@ -173,6 +181,20 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
         void refetchIntegrations();
       },
     });
+  const { mutateAsync: linkSlackUser, isPending: linkSlackUserPending } =
+    api.onboarding.linkSlackUser.useMutation({
+      onSuccess: () => {
+        void refetchIntegrations();
+      },
+    });
+  const {
+    mutateAsync: linkSalesloftUser,
+    isPending: linkSalesloftUserPending,
+  } = api.onboarding.linkSalesloftUser.useMutation({
+    onSuccess: () => {
+      void refetchIntegrations();
+    },
+  });
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -203,16 +225,24 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       try {
         const result = await validateIntegrations();
 
-        // Show toast if any integrations failed validation
-        if (result.failedIntegrations.length > 0) {
+        // Show success toast if any integrations were automatically refreshed
+        if (result?.refreshedIntegrations.length > 0) {
+          toast.success(
+            `${result.refreshedIntegrations.length} integration(s) automatically refreshed`,
+            {
+              description: `Refreshed: ${result.refreshedIntegrations.join(", ")}`,
+            },
+          );
+        }
+
+        // Show toast if any integrations failed validation after refresh attempt
+        if (result?.failedIntegrations.length > 0) {
           toast.error(
             `${result.failedIntegrations.length} integration(s) need reconnection`,
             {
               description: `Please reconnect: ${result.failedIntegrations.join(", ")}`,
             },
           );
-          // Refresh to show updated statuses
-          void refetchIntegrations();
         }
       } catch (error) {
         console.error("Integration validation error:", error);
@@ -428,6 +458,50 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
     }
   };
 
+  const handleLinkSlack = async () => {
+    if (!slackEmail?.includes("@")) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      const result = await linkSlackUser({ email: slackEmail });
+      logger.info("Slack linking result:", result);
+      toast.success("Successfully linked Slack account!");
+      setSlackEmail("");
+      setLinkingIntegrationId(null);
+      if (settingsOpen) {
+        handleCloseSettings();
+      }
+      void refetchIntegrations();
+    } catch (error) {
+      // Error is already shown by tRPC error handler
+      console.error("Slack linking error:", error);
+    }
+  };
+
+  const handleLinkSalesloft = async () => {
+    if (!salesloftEmail?.includes("@")) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      const result = await linkSalesloftUser({ email: salesloftEmail });
+      logger.info("Salesloft linking result:", result);
+      toast.success("Successfully linked Salesloft account!");
+      setSalesloftEmail("");
+      setLinkingIntegrationId(null);
+      if (settingsOpen) {
+        handleCloseSettings();
+      }
+      void refetchIntegrations();
+    } catch (error) {
+      // Error is already shown by tRPC error handler
+      console.error("Salesloft linking error:", error);
+    }
+  };
+
   return (
     <div>
       <div className="mb-6 flex items-center justify-between gap-3">
@@ -623,30 +697,119 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
                     )}
                   </div>
 
-                  {integration.status === "error" ||
-                  integration.status === "expired" ? (
-                    <Button
-                      className="w-full bg-indigo-600 hover:bg-indigo-700"
-                      onClick={() => handleOpenConnect(integration)}
-                    >
-                      Reconnect
-                    </Button>
-                  ) : integration.status === "disconnected" ? (
-                    <Button
-                      className="w-full bg-indigo-600 hover:bg-indigo-700"
-                      onClick={() => handleOpenConnect(integration)}
-                    >
-                      Connect
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => handleOpenSettings(integration)}
-                    >
-                      Settings
-                    </Button>
-                  )}
+                  {(() => {
+                    // Check if this is Slack or Salesloft that needs user linking
+                    const isSlack = integration.id === "slack";
+                    const isSalesloft = integration.id === "salesloft";
+                    const isBDR = !integrationsData?.isManager;
+                    const needsSlackLinking =
+                      isSlack &&
+                      integrationsData?.hasSlackAccess &&
+                      !integrationsData?.hasSlackUserId &&
+                      isBDR; // Only show on card for BDRs
+                    const needsSalesloftLinking =
+                      isSalesloft &&
+                      integrationsData?.hasSalesloftAccess &&
+                      !integrationsData?.hasSalesloftUserId &&
+                      isBDR; // Only show on card for BDRs
+
+                    // Show linking interface on card for BDRs only (mandatory)
+                    if (needsSlackLinking) {
+                      return (
+                        <div className="space-y-2">
+                          <Input
+                            type="email"
+                            placeholder="your.email@company.com"
+                            value={slackEmail}
+                            onChange={(e) => setSlackEmail(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                void handleLinkSlack();
+                              }
+                            }}
+                          />
+                          <Button
+                            onClick={handleLinkSlack}
+                            disabled={linkSlackUserPending ?? !slackEmail}
+                            className="w-full"
+                          >
+                            {linkSlackUserPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              "Link Slack Account"
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    }
+
+                    if (needsSalesloftLinking) {
+                      return (
+                        <div className="space-y-2">
+                          <Input
+                            type="email"
+                            placeholder="your.email@company.com"
+                            value={salesloftEmail}
+                            onChange={(e) => setSalesloftEmail(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                void handleLinkSalesloft();
+                              }
+                            }}
+                          />
+                          <Button
+                            onClick={handleLinkSalesloft}
+                            disabled={
+                              linkSalesloftUserPending ?? !salesloftEmail
+                            }
+                            className="w-full"
+                          >
+                            {linkSalesloftUserPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              "Link Salesloft Account"
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    }
+
+                    // Normal button rendering for other cases
+                    if (
+                      integration.status === "error" ||
+                      integration.status === "expired"
+                    ) {
+                      return (
+                        <Button
+                          className="w-full bg-indigo-600 hover:bg-indigo-700"
+                          onClick={() => handleOpenConnect(integration)}
+                        >
+                          Reconnect
+                        </Button>
+                      );
+                    }
+
+                    if (integration.status === "disconnected") {
+                      return (
+                        <Button
+                          className="w-full bg-indigo-600 hover:bg-indigo-700"
+                          onClick={() => handleOpenConnect(integration)}
+                        >
+                          Connect
+                        </Button>
+                      );
+                    }
+
+                    return (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => handleOpenSettings(integration)}
+                      >
+                        Settings
+                      </Button>
+                    );
+                  })()}
                 </div>
               </CustomCard>
             );
@@ -771,53 +934,151 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
 
           {selectedIntegration && (
             <div className="space-y-6 py-4">
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  Sync Settings
-                </h4>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Auto-sync
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Automatically sync data at regular intervals
-                    </p>
+              {/* Re-link account section for Slack/Salesloft */}
+              {((selectedIntegration.id === "slack" &&
+                integrationsData?.hasSlackAccess) ||
+                (selectedIntegration.id === "salesloft" &&
+                  integrationsData?.hasSalesloftAccess)) && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900">
+                    Account Linking{" "}
+                    {integrationsData?.isManager && "(Optional)"}
+                  </h4>
+                  <p className="mb-3 text-xs text-gray-600">
+                    {selectedIntegration.id === "slack"
+                      ? integrationsData?.hasSlackUserId
+                        ? "Update your linked Slack account by entering your email"
+                        : integrationsData?.isManager
+                          ? "Optionally link your Slack account to receive personal notifications"
+                          : "Link your Slack account to enable notifications and features"
+                      : integrationsData?.hasSalesloftUserId
+                        ? "Update your linked Salesloft account by entering your email"
+                        : integrationsData?.isManager
+                          ? "Optionally link your Salesloft account to track your personal activities"
+                          : "Link your Salesloft account to sync your activities"}
+                  </p>
+                  <div className="space-y-2">
+                    <Input
+                      type="email"
+                      placeholder="your.email@company.com"
+                      value={
+                        selectedIntegration.id === "slack"
+                          ? slackEmail
+                          : salesloftEmail
+                      }
+                      onChange={(e) => {
+                        if (selectedIntegration.id === "slack") {
+                          setSlackEmail(e.target.value);
+                        } else {
+                          setSalesloftEmail(e.target.value);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          if (selectedIntegration.id === "slack") {
+                            void handleLinkSlack();
+                          } else {
+                            void handleLinkSalesloft();
+                          }
+                        }
+                      }}
+                    />
+                    <Button
+                      onClick={() => {
+                        if (selectedIntegration.id === "slack") {
+                          void handleLinkSlack();
+                        } else {
+                          void handleLinkSalesloft();
+                        }
+                      }}
+                      disabled={
+                        selectedIntegration.id === "slack"
+                          ? (linkSlackUserPending ?? !slackEmail)
+                          : (linkSalesloftUserPending ?? !salesloftEmail)
+                      }
+                      className="w-full"
+                      size="sm"
+                    >
+                      {selectedIntegration.id === "slack"
+                        ? linkSlackUserPending
+                          ? "Linking..."
+                          : integrationsData?.hasSlackUserId
+                            ? "Update Slack Link"
+                            : "Link Slack Account"
+                        : linkSalesloftUserPending
+                          ? "Linking..."
+                          : integrationsData?.hasSalesloftUserId
+                            ? "Update Salesloft Link"
+                            : "Link Salesloft Account"}
+                    </Button>
                   </div>
-                  <Switch defaultChecked />
                 </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Real-time updates
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Receive updates as they happen
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-              </div>
+              )}
 
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  Data Sync
-                </h4>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Contacts</span>
-                    <Switch defaultChecked />
+              {/* Webhook Management for Salesloft (Managers only) */}
+              {selectedIntegration.id === "salesloft" ? (
+                <SalesloftWebhookSettings
+                  isManager={integrationsData?.isManager ?? false}
+                  hasSalesloftAccess={
+                    integrationsData?.hasSalesloftAccess ?? false
+                  }
+                  onUpdate={() => void refetchIntegrations()}
+                />
+              ) : (
+                <>
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-gray-900">
+                      Sync Settings
+                    </h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">
+                          Auto-sync
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Automatically sync data at regular intervals
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">
+                          Real-time updates
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Receive updates as they happen
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Activities</span>
-                    <Switch defaultChecked />
+
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-gray-900">
+                      Data Sync
+                    </h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">Contacts</span>
+                        <Switch defaultChecked />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">
+                          Activities
+                        </span>
+                        <Switch defaultChecked />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-700">
+                          Opportunities
+                        </span>
+                        <Switch defaultChecked />
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-700">Opportunities</span>
-                    <Switch defaultChecked />
-                  </div>
-                </div>
-              </div>
+                </>
+              )}
             </div>
           )}
 

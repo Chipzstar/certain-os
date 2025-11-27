@@ -1,0 +1,1 @@
+ALTER TABLE "certain-os_team" ADD COLUMN "status" text DEFAULT 'active' NOT NULL;

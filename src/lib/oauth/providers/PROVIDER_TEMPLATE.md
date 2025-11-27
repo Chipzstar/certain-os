@@ -16,6 +16,7 @@ import { integrationCredential } from "~/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import { encryptToken } from "~/server/crypto";
 import { logger } from "~/lib/logger";
+import { getUserTeamInfo } from "~/server/api/helpers/team-context";
 import type { OAuthCallbackParams, OAuthCallbackResult } from "./index";
 
 /**
@@ -69,9 +70,17 @@ async function exchangeProviderCode(
 export async function handleProviderCallback(
   params: OAuthCallbackParams
 ): Promise<OAuthCallbackResult> {
-  const { code, userId, redirectUri } = params;
+  const { code, userId, redirectUri, redirectTo } = params;
 
   try {
+    // Get user's team information (CRITICAL: Always include for user-scoped integrations!)
+    const teamInfo = await getUserTeamInfo(userId);
+    const teamId = teamInfo?.teamId ?? null;
+
+    if (!teamId) {
+      logger.warn("User has no team assigned", { userId, provider: "provider-name" });
+    }
+
     // Exchange code for tokens
     const tokenResponse = await exchangeProviderCode(code, redirectUri);
 
@@ -108,6 +117,7 @@ export async function handleProviderCallback(
       await db
         .update(integrationCredential)
         .set({
+          teamId, // Update teamId in case it changed
           encryptedAccessToken,
           encryptedRefreshToken,
           tokenExpiresAt: expiresAt,
@@ -118,12 +128,13 @@ export async function handleProviderCallback(
         })
         .where(eq(integrationCredential.id, existing[0]!.id));
 
-      logger.info("Updated provider credential", { userId });
+      logger.info("Updated provider credential", { userId, teamId });
     } else {
       // Create new credential
       await db.insert(integrationCredential).values({
         id: `${userId}_provider-name_${Date.now()}`,
         userId,
+        teamId, // CRITICAL: Always include teamId for user-scoped credentials!
         provider: "provider-name",
         scope: "user", // or "team" or "company"
         encryptedAccessToken,
@@ -136,18 +147,18 @@ export async function handleProviderCallback(
         updatedAt: new Date(),
       });
 
-      logger.info("Created provider credential", { userId });
+      logger.info("Created provider credential", { userId, teamId });
     }
 
     return {
       success: true,
-      redirectUrl: "/onboarding/integrations?connected=provider-name",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?connected=provider-name`,
     };
   } catch (error) {
     logger.error("Provider OAuth callback failed", { error, userId });
     return {
       success: false,
-      redirectUrl: "/onboarding/integrations?error=connection_failed",
+      redirectUrl: `${redirectTo ?? "/onboarding/integrations"}?error=connection_failed`,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

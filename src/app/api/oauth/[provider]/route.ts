@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "~/lib/auth";
+import { logger } from "~/lib/logger";
 import { generateOAuthState, getOAuthRedirectUri } from "~/lib/oauth/oauth-utils";
 import {
   getInitiationHandler,
@@ -56,6 +57,8 @@ const handler = async (
       redirectUri,
       state: "", // Will be generated with PKCE info
     });
+
+    logger.info("OAuth initiation result", { result });
 
     // Generate secure state parameter with redirect context and PKCE code verifier
     const state = generateOAuthState(
