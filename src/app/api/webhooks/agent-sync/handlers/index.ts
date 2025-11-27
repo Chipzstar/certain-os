@@ -4,6 +4,7 @@
  * This module exports all webhook event handlers organized by domain:
  * - Agent run handlers: email, calendar, call sync events
  * - Recording handlers: meeting recording lifecycle events
+ * - Action handlers: CRM actions, Slack messages, meeting feedback
  */
 
 export {
@@ -30,3 +31,15 @@ export {
   handleSalesforceNoteCreated,
   handleSalesforceNoteFailed,
 } from "./salesforce-note-handlers";
+
+export {
+  handleCrmActionCreated,
+  handleSlackMessageSent,
+  handleMeetingFeedbackCreated,
+  handleMeetingAnalysisUpdated,
+  handleEngagementScoreUpdated,
+  handleShowUpProbabilityUpdated,
+  handleAccountSynced,
+  handleProspectSynced,
+  handleCallInsightCreated,
+} from "./action-handlers";

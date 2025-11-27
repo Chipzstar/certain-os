@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import {
   Activity,
   AlertCircle,
+  ArrowRight,
   CheckCircle,
   Database,
   FileText,
@@ -12,6 +13,7 @@ import {
   MessageSquare,
   Phone,
   Play,
+  TrendingUp,
   Video,
   XCircle
 } from "lucide-react";
@@ -236,15 +238,273 @@ export function AgentActionDetailPanel({ run }: AgentActionDetailPanelProps) {
               )}
             </Card>
 
+            {/* Field Updates */}
+            {linkedActions && (Array.isArray(linkedActions.fieldUpdates?.meetingAnalysis) && linkedActions.fieldUpdates.meetingAnalysis.length > 0 || 
+              Array.isArray(linkedActions.fieldUpdates?.engagementScores) && linkedActions.fieldUpdates.engagementScores.length > 0 || 
+              Array.isArray(linkedActions.fieldUpdates?.showUpProbabilities) && linkedActions.fieldUpdates.showUpProbabilities.length > 0 ||
+              Array.isArray(linkedActions.syncs?.accounts) && linkedActions.syncs.accounts.length > 0 ||
+              Array.isArray(linkedActions.syncs?.prospects) && linkedActions.syncs.prospects.length > 0) && (
+              <Card className="p-4">
+                <h4 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4" />
+                  Field Updates & Syncs
+                </h4>
+
+                <Accordion type="multiple" className="w-full">
+                  {/* Meeting Analysis Updates */}
+                  {Array.isArray(linkedActions.fieldUpdates?.meetingAnalysis) && linkedActions.fieldUpdates.meetingAnalysis.length > 0 && (
+                    <AccordionItem value="meeting-analysis">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <Video className="h-4 w-4 text-purple-600" />
+                          <span className="font-medium">Meeting Analysis Updates</span>
+                          <Badge variant="secondary">
+                            {linkedActions.fieldUpdates.meetingAnalysis.length}
+                          </Badge>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2">
+                          {linkedActions.fieldUpdates.meetingAnalysis.map((update: Record<string, unknown>, idx: number) => (
+                            <div
+                              key={idx}
+                              className="p-3 bg-purple-50 rounded-lg border border-purple-200"
+                            >
+                              <p className="text-sm font-medium text-gray-900 mb-2">
+                                Meeting {typeof update.meeting_id === 'string' ? update.meeting_id.slice(0, 8) : 'unknown'}...
+                              </p>
+                              {typeof update.summary === 'string' && (
+                                <p className="text-xs text-gray-600 mb-2 line-clamp-2">
+                                  {update.summary}
+                                </p>
+                              )}
+                              <div className="grid grid-cols-2 gap-2 text-xs">
+                                {typeof update.sentiment === 'string' && (
+                                  <div>
+                                    <span className="text-gray-500">Sentiment:</span>{" "}
+                                    <Badge variant="outline" className="text-xs ml-1">
+                                      {update.sentiment}
+                                    </Badge>
+                                  </div>
+                                )}
+                                {typeof update.prospect_qualification === 'string' && (
+                                  <div>
+                                    <span className="text-gray-500">Qualification:</span>{" "}
+                                    <Badge variant="outline" className="text-xs ml-1">
+                                      {labelize(update.prospect_qualification)}
+                                    </Badge>
+                                  </div>
+                                )}
+                                {typeof update.action_items_count === 'number' && (
+                                  <div>
+                                    <span className="text-gray-500">Action Items:</span>{" "}
+                                    <span className="font-medium">{update.action_items_count}</span>
+                                  </div>
+                                )}
+                                {typeof update.quality_score === 'number' && (
+                                  <div>
+                                    <span className="text-gray-500">Quality Score:</span>{" "}
+                                    <span className="font-medium">{update.quality_score}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+
+                  {/* Engagement Score Updates */}
+                  {Array.isArray(linkedActions.fieldUpdates?.engagementScores) && linkedActions.fieldUpdates.engagementScores.length > 0 && (
+                    <AccordionItem value="engagement-scores">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-green-600" />
+                          <span className="font-medium">Engagement Score Updates</span>
+                          <Badge variant="secondary">
+                            {linkedActions.fieldUpdates.engagementScores.length}
+                          </Badge>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2">
+                          {linkedActions.fieldUpdates.engagementScores.map((update: Record<string, unknown>, idx: number) => (
+                            <div
+                              key={idx}
+                              className="p-3 bg-green-50 rounded-lg border border-green-200"
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <div>
+                                  <Badge variant="outline" className="text-xs">
+                                    {labelize(typeof update.entity_type === 'string' ? update.entity_type : "unknown")}
+                                  </Badge>
+                                  <span className="text-xs text-gray-500 ml-2">
+                                    {typeof update.entity_id === 'string' ? update.entity_id.slice(0, 8) : 'unknown'}...
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm font-medium">
+                                  <span className="text-gray-500">{typeof update.previous_score === 'number' ? update.previous_score : '—'}</span>
+                                  <ArrowRight className="h-3 w-3 text-gray-400" />
+                                  <span className={cn(
+                                    typeof update.new_score === 'number' && typeof update.previous_score === 'number' && update.new_score > update.previous_score
+                                      ? "text-green-600"
+                                      : "text-gray-900"
+                                  )}>
+                                    {typeof update.new_score === 'number' ? update.new_score : '—'}
+                                  </span>
+                                </div>
+                              </div>
+                              {Array.isArray(update.factors) && update.factors.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {update.factors.map((factor: unknown, i: number) => (
+                                    <Badge key={i} variant="secondary" className="text-xs">
+                                      {String(factor)}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+
+                  {/* Show Up Probability Updates */}
+                  {Array.isArray(linkedActions.fieldUpdates?.showUpProbabilities) && linkedActions.fieldUpdates.showUpProbabilities.length > 0 && (
+                    <AccordionItem value="show-up-probabilities">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <Activity className="h-4 w-4 text-blue-600" />
+                          <span className="font-medium">Show Up Probability Updates</span>
+                          <Badge variant="secondary">
+                            {linkedActions.fieldUpdates.showUpProbabilities.length}
+                          </Badge>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2">
+                          {linkedActions.fieldUpdates.showUpProbabilities.map((update: Record<string, unknown>, idx: number) => (
+                            <div
+                              key={idx}
+                              className="p-3 bg-blue-50 rounded-lg border border-blue-200"
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-xs text-gray-500">
+                                  Meeting {typeof update.meeting_id === 'string' ? update.meeting_id.slice(0, 8) : 'unknown'}...
+                                </span>
+                                <div className="flex items-center gap-2 text-sm font-medium">
+                                  <span className="text-gray-500">
+                                    {typeof update.previous_probability === 'number'
+                                      ? `${Math.round(update.previous_probability * 100)}%`
+                                      : "—"}
+                                  </span>
+                                  <ArrowRight className="h-3 w-3 text-gray-400" />
+                                  <span className={cn(
+                                    typeof update.probability === 'number' && typeof update.previous_probability === 'number' && update.probability > update.previous_probability
+                                      ? "text-green-600"
+                                      : "text-gray-900"
+                                  )}>
+                                    {typeof update.probability === 'number'
+                                      ? `${Math.round(update.probability * 100)}%`
+                                      : "—"}
+                                  </span>
+                                </div>
+                              </div>
+                              {Array.isArray(update.factors) && update.factors.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {update.factors.map((factor: unknown, i: number) => (
+                                    <Badge key={i} variant="secondary" className="text-xs">
+                                      {String(factor)}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+
+                  {/* Account Syncs */}
+                  {Array.isArray(linkedActions.syncs?.accounts) && linkedActions.syncs.accounts.length > 0 && (
+                    <AccordionItem value="account-syncs">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <Database className="h-4 w-4 text-orange-600" />
+                          <span className="font-medium">Account Syncs</span>
+                          <Badge variant="secondary">
+                            {linkedActions.syncs.accounts.length}
+                          </Badge>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2">
+                          {linkedActions.syncs.accounts.map((sync: Record<string, unknown>, idx: number) => (
+                            <div
+                              key={idx}
+                              className="p-3 bg-orange-50 rounded-lg border border-orange-200"
+                            >
+                              <p className="text-sm font-medium text-gray-900 mb-1">
+                                Account {typeof sync.account_id === 'string' ? sync.account_id.slice(0, 8) : 'unknown'}...
+                              </p>
+                              {sync.sync_details && (
+                                <pre className="text-xs text-gray-600 overflow-x-auto">
+                                  {JSON.stringify(sync.sync_details, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+
+                  {/* Prospect Syncs */}
+                  {Array.isArray(linkedActions.syncs?.prospects) && linkedActions.syncs.prospects.length > 0 && (
+                    <AccordionItem value="prospect-syncs">
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <Database className="h-4 w-4 text-pink-600" />
+                          <span className="font-medium">Prospect Syncs</span>
+                          <Badge variant="secondary">
+                            {linkedActions.syncs.prospects.length}
+                          </Badge>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-2">
+                          {linkedActions.syncs.prospects.map((sync: Record<string, unknown>, idx: number) => (
+                            <div
+                              key={idx}
+                              className="p-3 bg-pink-50 rounded-lg border border-pink-200"
+                            >
+                              <p className="text-sm font-medium text-gray-900 mb-1">
+                                Prospect {typeof sync.prospect_id === 'string' ? sync.prospect_id.slice(0, 8) : 'unknown'}...
+                              </p>
+                              {sync.sync_details && (
+                                <pre className="text-xs text-gray-600 overflow-x-auto">
+                                  {JSON.stringify(sync.sync_details, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
+                </Accordion>
+              </Card>
+            )}
+
             {/* Linked Actions */}
             {linkedActions && (
               <Card className="p-4">
                 <h4 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                   <Database className="h-4 w-4" />
                   Linked Actions
-                  <span className="text-xs text-gray-500 font-normal">
-                    (within ±5 minutes of run)
-                  </span>
                 </h4>
 
                 <Accordion type="multiple" className="w-full">

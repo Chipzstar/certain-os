@@ -207,6 +207,7 @@ export const agentsRouter = createTRPCRouter({
 
   /**
    * Get linked actions created during an agent run
+   * Uses agentRunId foreign keys for precise tracking
    */
   getLinkedActions: managerProcedure
     .input(
@@ -218,7 +219,7 @@ export const agentsRouter = createTRPCRouter({
       const { user: { id: userId } } = ctx;
       const { runId } = input;
 
-      // Get the agent run to verify access and get time range
+      // Get the agent run to verify access and parse metadata
       const run = await ctx.db.query.agentRun.findFirst({
         where: eq(agentRun.id, runId),
       });
@@ -233,13 +234,7 @@ export const agentsRouter = createTRPCRouter({
       // Verify access
       const managedBdrIds = await getManagedTeamMemberIds(userId);
 
-      // Define time window (±5 minutes around agent run)
-      const startWindow = new Date(run.startedAt.getTime() - 5 * 60 * 1000);
-      const endWindow = run.completedAt 
-        ? new Date(run.completedAt.getTime() + 5 * 60 * 1000)
-        : new Date(Date.now() + 5 * 60 * 1000);
-
-      // Query all linked action types in parallel
+      // Query all linked action types using agentRunId foreign key
       const [
         salesforceNotes,
         crmActions,
@@ -248,84 +243,83 @@ export const agentsRouter = createTRPCRouter({
         callInsights,
         meetingFeedbacks,
       ] = await Promise.all([
-        // Salesforce Notes
+        // Salesforce Notes - linked by agentRunId
         ctx.db
           .select()
           .from(salesforceNote)
           .where(
             and(
-              inArray(salesforceNote.bdrId, managedBdrIds),
-              gte(salesforceNote.createdAt, startWindow),
-              lte(salesforceNote.createdAt, endWindow)
+              eq(salesforceNote.agentRunId, runId),
+              inArray(salesforceNote.bdrId, managedBdrIds)
             )
           )
           .orderBy(desc(salesforceNote.createdAt)),
         
-        // CRM Actions
+        // CRM Actions - linked by agentRunId
         ctx.db
           .select()
           .from(crmAction)
           .where(
             and(
-              inArray(crmAction.bdrId, managedBdrIds),
-              gte(crmAction.createdAt, startWindow),
-              lte(crmAction.createdAt, endWindow)
+              eq(crmAction.agentRunId, runId),
+              inArray(crmAction.bdrId, managedBdrIds)
             )
           )
           .orderBy(desc(crmAction.createdAt)),
         
-        // Slack Messages
+        // Slack Messages - linked by agentRunId
         ctx.db
           .select()
           .from(slackMessage)
           .where(
             and(
-              inArray(slackMessage.sentToBdrId, managedBdrIds),
-              gte(slackMessage.createdAt, startWindow),
-              lte(slackMessage.createdAt, endWindow)
+              eq(slackMessage.agentRunId, runId),
+              inArray(slackMessage.sentToBdrId, managedBdrIds)
             )
           )
           .orderBy(desc(slackMessage.createdAt)),
         
-        // Email Insights
+        // Email Insights - not yet linked (no agentRunId field)
+        // Keep time-window approach for now
         ctx.db
           .select()
           .from(emailInsight)
           .where(
             and(
               inArray(emailInsight.bdrId, managedBdrIds),
-              gte(emailInsight.createdAt, startWindow),
-              lte(emailInsight.createdAt, endWindow)
+              gte(emailInsight.createdAt, run.startedAt),
+              run.completedAt ? lte(emailInsight.createdAt, run.completedAt) : sql`true`
             )
           )
           .orderBy(desc(emailInsight.createdAt)),
         
-        // Call Insights
+        // Call Insights - linked by agentRunId
         ctx.db
           .select()
           .from(callInsight)
           .where(
             and(
-              inArray(callInsight.bdrId, managedBdrIds),
-              gte(callInsight.createdAt, startWindow),
-              lte(callInsight.createdAt, endWindow)
+              eq(callInsight.agentRunId, runId),
+              inArray(callInsight.bdrId, managedBdrIds)
             )
           )
           .orderBy(desc(callInsight.createdAt)),
         
-        // Meeting Feedbacks
+        // Meeting Feedbacks - linked by agentRunId
         ctx.db
           .select()
           .from(meetingFeedback)
           .where(
             and(
-              inArray(meetingFeedback.bdrId, managedBdrIds),
-              gte(meetingFeedback.createdAt, startWindow),
-              lte(meetingFeedback.createdAt, endWindow)
+              eq(meetingFeedback.agentRunId, runId),
+              inArray(meetingFeedback.bdrId, managedBdrIds)
             )
           )
           .orderBy(desc(meetingFeedback.createdAt)),
       ]);
+
+      // Parse metadata for field updates
+      const metadata = run.metadata ? JSON.parse(run.metadata) as Record<string, unknown> : {};
 
       return {
         salesforceNotes,
@@ -334,9 +328,16 @@ export const agentsRouter = createTRPCRouter({
         emailInsights,
         callInsights,
         meetingFeedbacks,
-        timeWindow: {
-          start: startWindow,
-          end: endWindow,
+        // Field updates from metadata
+        fieldUpdates: {
+          meetingAnalysis: (metadata.meeting_analysis_updates as unknown[] | undefined) ?? [],
+          engagementScores: (metadata.engagement_score_updates as unknown[] | undefined) ?? [],
+          showUpProbabilities: (metadata.show_up_probability_updates as unknown[] | undefined) ?? [],
+        },
+        // Sync operations from metadata
+        syncs: {
+          accounts: (metadata.account_syncs as unknown[] | undefined) ?? [],
+          prospects: (metadata.prospect_syncs as unknown[] | undefined) ?? [],
         },
       };
     }),

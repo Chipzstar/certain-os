@@ -18,6 +18,15 @@ export const WebhookEventSchema = z.enum([
   "insights_generated",
   "salesforce_note_created",
   "salesforce_note_failed",
+  "crm_action_created",
+  "slack_message_sent",
+  "meeting_feedback_created",
+  "meeting_analysis_updated",
+  "engagement_score_updated",
+  "show_up_probability_updated",
+  "account_synced",
+  "prospect_synced",
+  "call_insight_created",
 ]);
 
 /**
@@ -49,6 +58,40 @@ export const WebhookPayloadSchema = z.object({
     touchpoint_id: z.string().uuid().optional(),
     notes_created: z.number().optional(),
     notes_failed: z.number().optional(),
+    // CRM action fields
+    action_type: z.enum(["salesforce_note", "crm_action", "slack_message", "meeting_feedback"]).optional(),
+    action_id: z.string().uuid().optional(),
+    entity_type: z.enum(["meeting", "call", "email", "account", "prospect"]).optional(),
+    entity_id: z.string().uuid().optional(),
+    //Engagement score fields
+    previous_score: z.number().optional(),
+    new_score: z.number().optional(),
+    factors: z.array(z.string()).optional(),
+    //Show up probability fields
+    previous_probability: z.number().optional(),
+    probability: z.number().optional(),
+    // Additional action fields
+    tasks_created: z.number().optional(),
+    stage_updates: z.number().optional(),
+    actions: z.array(z.string()).optional(),
+    // Meeting feedback fields
+    action_items_count: z.number().optional(),
+    summary: z.string().optional(),
+    prospect_qualification: z.string().optional(),
+    qualification_score: z.number().optional(),
+    sentiment: z.string().optional(),
+    key_topics: z.array(z.string()).optional(),
+    next_steps: z.string().optional(),
+    pain_points: z.array(z.string()).optional(),
+    meeting_url: z.string().optional(),
+    // Call insight fields
+    call_id: z.string().uuid().optional(),
+    insight_type: z.string().optional(),
+    quality_score: z.number().optional(),
+    severity: z.enum(["info", "warning", "critical"]).optional(),
+    priority: z.enum(["low", "medium", "high", "best-practice"]).optional(),
+    confidence: z.number().optional(),
+    recommendations: z.array(z.string()).optional(),
   }),
 });
 

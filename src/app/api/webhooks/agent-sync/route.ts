@@ -16,6 +16,15 @@ import {
   handleTranscriptFailed,
   handleSalesforceNoteCreated,
   handleSalesforceNoteFailed,
+  handleCrmActionCreated,
+  handleSlackMessageSent,
+  handleMeetingFeedbackCreated,
+  handleMeetingAnalysisUpdated,
+  handleEngagementScoreUpdated,
+  handleShowUpProbabilityUpdated,
+  handleAccountSynced,
+  handleProspectSynced,
+  handleCallInsightCreated,
 } from "./handlers";
 
 /**
@@ -127,6 +136,33 @@ export async function POST(request: NextRequest) {
         break;
       case "salesforce_note_failed":
         await handleSalesforceNoteFailed(payload.data);
+        break;
+      case "crm_action_created":
+        await handleCrmActionCreated(payload.data);
+        break;
+      case "slack_message_sent":
+        await handleSlackMessageSent(payload.data);
+        break;
+      case "meeting_feedback_created":
+        await handleMeetingFeedbackCreated(payload.data);
+        break;
+      case "meeting_analysis_updated":
+        await handleMeetingAnalysisUpdated(payload.data);
+        break;
+      case "engagement_score_updated":
+        await handleEngagementScoreUpdated(payload.data);
+        break;
+      case "show_up_probability_updated":
+        await handleShowUpProbabilityUpdated(payload.data);
+        break;
+      case "account_synced":
+        await handleAccountSynced(payload.data);
+        break;
+      case "prospect_synced":
+        await handleProspectSynced(payload.data);
+        break;
+      case "call_insight_created":
+        await handleCallInsightCreated(payload.data);
         break;
       default:
         logger.warn("Unknown webhook event type", { event: payload.event });
