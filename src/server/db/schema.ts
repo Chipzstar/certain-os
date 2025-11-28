@@ -784,6 +784,27 @@ export const slackMessage = createTable("slack_message", {
   index("slack_message_agent_run_idx").on(t.agentRunId),
 ]);
 
+// Meeting briefs (AI-generated prospect research briefs sent to BDRs)
+export const meetingBrief = createTable("meeting_brief", {
+  id: text("id").primaryKey(),
+  meetingId: text("meetingId").notNull().references(() => meeting.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+
+  // Brief content
+  content: text("content").notNull(), // Generated brief text (250-300 words)
+  researchData: text("researchData"), // JSON: research results, sources, timestamps
+
+  // Status
+  status: text("status", { enum: ["generated", "sent", "failed"] }).notNull().default("generated"),
+
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("meeting_brief_meeting_idx").on(t.meetingId),
+  index("meeting_brief_team_idx").on(t.teamId),
+  index("meeting_brief_status_idx").on(t.status),
+]);
+
 // Salesforce notes (audit log for AI-generated notes synced to Salesforce)
 export const salesforceNote = createTable("salesforce_note", {
   id: text("id").primaryKey(),

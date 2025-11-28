@@ -183,6 +183,13 @@
       "when": 1764175900028,
       "tag": "0025_productive_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1764252670798,
+      "tag": "0026_keen_starhawk",
+      "breakpoints": true
     }
   ]
 }
