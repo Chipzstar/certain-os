@@ -2,7 +2,7 @@ import { db } from "~/server/db";
 import { meeting } from "~/server/db/schema";
 import { logger } from "~/lib/logger";
 import { eq } from "drizzle-orm";
-import { findMeetingByBotId, mapBotEventToStatus, triggerRecordingProcessing } from "../utils";
+import { findMeetingByBotId, mapBotEventToStatus } from "../utils";
 import type { BotData, MeetingUpdateData } from "../schemas";
 
 
@@ -74,11 +74,6 @@ export async function handleBotEvent(event: string, data: BotData) {
     .update(meeting)
     .set(updateData)
     .where(eq(meeting.id, meetingRecord.id));
-
-  // Trigger transcript processing for all bot.done events
-  if (event === "bot.done") {
-    await triggerRecordingProcessing(meetingRecord.id, botId);
-  }
 
   logger.info("Updated meeting recording status", {
     meetingId: meetingRecord.id,
