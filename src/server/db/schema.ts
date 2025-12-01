@@ -793,6 +793,7 @@ export const meetingBrief = createTable("meeting_brief", {
   // Brief content
   content: text("content").notNull(), // Generated brief text (250-300 words)
   researchData: text("researchData"), // JSON: research results, sources, timestamps
+  painPoints: text("painPoints"), // JSON: [{category, source, description, confidence}]
 
   // Status
   status: text("status", { enum: ["generated", "sent", "failed"] }).notNull().default("generated"),
@@ -803,6 +804,26 @@ export const meetingBrief = createTable("meeting_brief", {
   index("meeting_brief_meeting_idx").on(t.meetingId),
   index("meeting_brief_team_idx").on(t.teamId),
   index("meeting_brief_status_idx").on(t.status),
+]);
+
+// Brief preferences (user/team preferences for meeting brief delivery)
+export const briefPreferences = createTable("brief_preferences", {
+  id: text("id").primaryKey(),
+  userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").references(() => team.id, { onDelete: "cascade" }),
+
+  // Timing configuration (minutes before meeting)
+  deliveryTimingMinutes: integer("deliveryTimingMinutes").notNull().default(60), // 10-120 minutes
+
+  // Notification preferences
+  enableSlackNotification: boolean("enableSlackNotification").notNull().default(true),
+  enableEmailNotification: boolean("enableEmailNotification").notNull().default(false),
+
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("brief_preferences_user_idx").on(t.userId),
+  index("brief_preferences_team_idx").on(t.teamId),
 ]);
 
 // Salesforce notes (audit log for AI-generated notes synced to Salesforce)

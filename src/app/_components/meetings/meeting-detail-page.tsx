@@ -9,7 +9,6 @@ import {
   RiFlag2Line,
   RiLightbulbLine,
   RiLoader4Line,
-  RiMessage3Line,
   RiPlayCircleLine,
   RiQuestionLine,
   RiVolumeUpLine,

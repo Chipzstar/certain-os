@@ -7,6 +7,7 @@ import { team } from "~/server/db/schema";
 import { eq } from "drizzle-orm";
 import { TeamSettingsForm } from "~/components/team-settings-form";
 import { MappingsDashboard } from "~/app/_components/settings/mappings-dashboard";
+import { BriefPreferencesForm } from "~/components/brief-preferences-form";
 import { api } from "~/trpc/server";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
@@ -26,15 +27,21 @@ export default async function SettingsPage() {
     .where(eq(team.managerId, session.user.id))
     .limit(1);
 
-  const isManager = !!managedTeam;
-  const isAdmin = session.user.role === "admin";
-
-  if (!isManager && !isAdmin) {
+  if (!managedTeam) {
     redirect("/integrations");
   }
 
   // Fetch teams for Mappings dashboard (server-side)
   const teams = await api.teams.getTeams();
+
+  // Fetch brief preferences (server-side)
+  const briefPreferences = await api.briefPreferences.get({
+    teamId: managedTeam.id
+  });
+
+  void api.accounts.getMappingOverrides.prefetch(
+    { teamId: managedTeam.id, limit: 50 }
+  );
 
   return (
     <main className="relative min-h-screen w-full p-8">
@@ -55,6 +62,12 @@ export default async function SettingsPage() {
                   className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
                 >
                   Team
+                </TabsTrigger>
+                <TabsTrigger
+                  value="brief-preferences"
+                  className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
+                >
+                  Brief Preferences
                 </TabsTrigger>
                 <TabsTrigger
                   value="mappings"
@@ -85,6 +98,17 @@ export default async function SettingsPage() {
                 </div>
               )}
             </TabsContent>
+            <TabsContent value="brief-preferences" className="mt-6">
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <div className="mb-4">
+                  <h2 className="text-base font-medium text-gray-900">Meeting Brief Preferences</h2>
+                  <p className="mt-1 text-sm text-gray-600">
+                    Configure when and how you receive meeting briefs
+                  </p>
+                </div>
+                <BriefPreferencesForm teamId={managedTeam.id} initialData={briefPreferences} />
+              </div>
+            </TabsContent>
 
             <TabsContent value="mappings" className="mt-6">
               <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -94,7 +118,7 @@ export default async function SettingsPage() {
                     Manage mappings and data associations for your teams
                   </p>
                 </div>
-                <MappingsDashboard teams={teams} />
+                <MappingsDashboard initialTeamId={managedTeam.id} teams={teams} />
               </div>
             </TabsContent>
           </Tabs>

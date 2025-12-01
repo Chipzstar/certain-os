@@ -102,6 +102,7 @@ export function initiateSlackOAuth(
     // Bot scopes - permissions for the bot token
     scopes: [
       "chat:write",       // Send messages as bot
+      "chat:write.public", // Send messages to public channels
       "users:read",       // View users in workspace
       "users:read.email", // View email addresses of users
       "groups:write",     // Manage private channels

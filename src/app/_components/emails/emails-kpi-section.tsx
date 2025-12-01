@@ -44,10 +44,9 @@ interface EmailsKPISectionProps {
     };
   };
   timeFilter: TimeRange;
-  isLoading?: boolean;
 }
 
-export function EmailsKPISection({ emailStats, timeFilter, isLoading = false }: EmailsKPISectionProps) {
+export function EmailsKPISection({ emailStats, timeFilter }: EmailsKPISectionProps) {
   // Use metrics from API (already calculated in the router)
   const responseRate = Math.round(emailStats.responseRate);
   const sentimentScore = Math.round(emailStats.sentimentScore);

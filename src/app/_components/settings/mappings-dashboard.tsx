@@ -32,8 +32,10 @@ import {
 import { api, type RouterOutputs } from "~/trpc/react";
 
 export function MappingsDashboard({
+  initialTeamId,
   teams,
 }: {
+  initialTeamId: string;
   teams: RouterOutputs["teams"]["getTeams"];
 }) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -52,7 +54,7 @@ export function MappingsDashboard({
 
   // Get user's teams
   const [selectedTeamId, setSelectedTeamId] = useState<string>(
-    teams[0]?.id ?? "",
+    initialTeamId,
   );
 
   // Fetch mappings for selected team
@@ -62,13 +64,11 @@ export function MappingsDashboard({
     refetch: refetchMappings,
   } = api.accounts.getMappingOverrides.useQuery(
     { teamId: selectedTeamId, limit: 50 },
-    { enabled: !!selectedTeamId },
   );
 
   // Fetch accounts for dropdown
   const { data: accountsData } = api.accounts.list.useQuery(
     { teamId: selectedTeamId, limit: 100 },
-    { enabled: !!selectedTeamId },
   );
 
   const mappings = useMemo(

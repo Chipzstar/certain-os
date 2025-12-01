@@ -30,13 +30,11 @@ interface MeetingKPI {
 interface MeetingsKPISectionProps {
   meetingStats: RouterOutputs["meetings"]["getMeetingStats"];
   timeFilter: TimeRange;
-  isLoading?: boolean;
 }
 
 export function MeetingsKPISection({
   meetingStats,
   timeFilter,
-  isLoading = false,
 }: MeetingsKPISectionProps) {
   // Use show rate from API
   const showRate = Math.round(meetingStats.showRate);
