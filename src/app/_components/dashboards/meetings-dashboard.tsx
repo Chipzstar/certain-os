@@ -178,7 +178,6 @@ export function MeetingsDashboard({
       <MeetingsKPISection
         meetingStats={meetingStats ?? initialMeetingStats}
         timeFilter={timeFilter}
-        isLoading={statsLoading}
       />
 
       <UpcomingMeetingsSection
