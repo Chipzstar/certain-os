@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import type { IntegrationData } from "~/app/_components/integrations/types";
 import { logger } from "~/lib/logger";
@@ -130,7 +130,8 @@ export const integrationsRouter = createTRPCRouter({
       .where(
         and(
           eq(integrationCredential.userId, userId),
-          eq(integrationCredential.scope, "user")
+          eq(integrationCredential.scope, "user"),
+          ne(integrationCredential.status, "revoked")
         )
       );
 
@@ -148,7 +149,8 @@ export const integrationsRouter = createTRPCRouter({
       .where(
         and(
           eq(integrationCredential.teamId, teamId),
-          eq(integrationCredential.scope, "company")
+          eq(integrationCredential.scope, "company"),
+          ne(integrationCredential.status, "revoked")
         )
       ) : [];
 
