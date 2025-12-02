@@ -170,7 +170,7 @@ export function BriefPreferencesForm({ teamId, initialData }: BriefPreferencesFo
             </div>
             <Switch
               id="slack-notifications"
-              checked={preferences.enableSlackNotification}
+              checked={enableSlackNotification}
               onCheckedChange={(checked: boolean) => {
                 setEnableSlackNotification(checked);
               }}
