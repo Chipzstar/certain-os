@@ -47,7 +47,7 @@ export function MeetingsDashboard({
   );
 
   // Fetch meeting stats with caching enabled (time filter applies here)
-  const { data: meetingStats, isLoading: statsLoading } =
+  const { data: meetingStats } =
     api.meetings.getMeetingStats.useQuery(
       {
         startDate,

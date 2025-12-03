@@ -934,3 +934,140 @@ export const report = createTable("report", {
   index("report_status_idx").on(t.status),
   index("report_created_idx").on(t.createdAt),
 ]);
+
+// Email drafts (AI-generated follow-up emails)
+export const emailDraft = createTable("email_draft", {
+  id: text("id").primaryKey(),
+  
+  // Ownership
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // Trigger context
+  triggeredBy: text("triggeredBy", { enum: ["email", "call", "meeting"] }).notNull(),
+  triggeredByEntityId: text("triggeredByEntityId").notNull(), // conversation_id, call_id, or meeting_id
+  
+  // Draft content
+  draftSubject: text("draftSubject").notNull(),
+  draftBody: text("draftBody").notNull(),
+  draftBodyHtml: text("draftBodyHtml"),
+  
+  // Recipient and thread context
+  recipientEmail: text("recipientEmail").notNull(),
+  recipientName: text("recipientName"),
+  threadId: text("threadId"), // Gmail thread ID for replies
+  inReplyToMessageId: text("inReplyToMessageId"), // Gmail message ID for replies
+  
+  // Generation metadata
+  generatedAt: timestamp("generatedAt").notNull().defaultNow(),
+  model: text("model").notNull(), // 'gemini-2.5-flash-lite', etc.
+  writingStyleVersion: text("writingStyleVersion"), // Version of analyzed writing style
+  
+  // Context used for generation
+  contextSources: text("contextSources"), // JSON array: ['email_thread', 'salesforce_account', 'recent_calls']
+  prompt: text("prompt"), // Full prompt for debugging/tuning
+  
+  // Status and actions
+  status: text("status", { enum: ["pending", "synced_to_gmail", "sent", "archived", "deleted"] }).notNull().default("pending"),
+  gmailDraftId: text("gmailDraftId"), // Gmail Draft ID after sync
+  gmailDraftUrl: text("gmailDraftUrl"), // Direct link to draft in Gmail
+  
+  // BDR feedback
+  wasEdited: boolean("wasEdited").default(false),
+  wasSent: boolean("wasSent").default(false),
+  sentAt: timestamp("sentAt"),
+  feedbackRating: integer("feedbackRating"), // 1-5 stars (for tuning)
+  feedbackComment: text("feedbackComment"),
+  
+  // Audit
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+  
+  // Relationships (properly reference account and prospect tables)
+  accountId: text("accountId").references(() => accountEntity.id, { onDelete: "set null" }),
+  prospectId: text("prospectId").references(() => prospect.id, { onDelete: "set null" }),
+}, (t) => [
+  index("email_draft_bdr_idx").on(t.bdrId),
+  index("email_draft_team_idx").on(t.teamId),
+  index("email_draft_triggered_by_idx").on(t.triggeredBy),
+  index("email_draft_triggered_by_entity_idx").on(t.triggeredByEntityId),
+  index("email_draft_status_idx").on(t.status),
+  index("email_draft_recipient_idx").on(t.recipientEmail),
+  index("email_draft_account_idx").on(t.accountId),
+  index("email_draft_prospect_idx").on(t.prospectId),
+  index("email_draft_created_idx").on(t.createdAt),
+]);
+
+// Draft settings (team-wide defaults and per-BDR overrides)
+export const draftSettings = createTable("draft_settings", {
+  id: text("id").primaryKey(),
+  
+  // Ownership (nullable bdrId for team-level defaults)
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  bdrId: text("bdrId").references(() => user.id, { onDelete: "cascade" }), // NULL = team default
+  
+  // Feature toggles
+  enabled: boolean("enabled").notNull().default(true),
+  autoSyncToGmail: boolean("autoSyncToGmail").notNull().default(true),
+  sendSlackNotification: boolean("sendSlackNotification").notNull().default(true),
+  
+  // Trigger configuration
+  draftAfterIncomingEmail: boolean("draftAfterIncomingEmail").notNull().default(true),
+  draftAfterCall: boolean("draftAfterCall").notNull().default(true),
+  draftAfterMeeting: boolean("draftAfterMeeting").notNull().default(true),
+  
+  // Filtering rules
+  minConfidenceForProspect: real("minConfidenceForProspect").notNull().default(0.7), // 70% confidence
+  excludedIntents: text("excludedIntents"), // JSON array: ['out-of-office', 'not-interested']
+  requireAccountMapping: boolean("requireAccountMapping").default(false), // Only draft if mapped to CRM
+  
+  // Writing style settings
+  writingStyleAnalyzed: boolean("writingStyleAnalyzed").default(false),
+  writingStyleSampleCount: integer("writingStyleSampleCount").default(0), // Number of emails analyzed
+  writingStyleUpdatedAt: timestamp("writingStyleUpdatedAt"),
+  writingStyleProfile: text("writingStyleProfile"), // JSON: {tone, vocabulary, structure, etc.}
+  
+  // Timing
+  draftDelayMinutes: integer("draftDelayMinutes").default(5), // Wait 5 minutes before drafting
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+}, (t) => [
+  index("draft_settings_team_idx").on(t.teamId),
+  index("draft_settings_bdr_idx").on(t.bdrId),
+  uniqueIndex("draft_settings_team_bdr_unique_idx").on(t.teamId, t.bdrId),
+]);
+
+// Prospect detection log (audit trail for prospect classification)
+export const prospectDetectionLog = createTable("prospect_detection_log", {
+  id: text("id").primaryKey(),
+  
+  bdrId: text("bdrId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  teamId: text("teamId").notNull().references(() => team.id, { onDelete: "cascade" }),
+  
+  // Email being analyzed
+  messageId: text("messageId").notNull(), // Gmail message ID
+  conversationId: text("conversationId").references(() => emailConversation.id, { onDelete: "set null" }),
+  senderEmail: text("senderEmail").notNull(),
+  subject: text("subject").notNull(),
+  
+  // Detection result
+  isProspect: boolean("isProspect").notNull(),
+  confidence: real("confidence").notNull(), // 0.0-1.0
+  reasoning: text("reasoning").notNull(),
+  detectedCategory: text("detectedCategory", { enum: ["prospect", "newsletter", "internal", "automated", "support"] }).notNull(),
+  keyIndicators: text("keyIndicators"), // JSON array
+  
+  // Decision
+  shouldDraft: boolean("shouldDraft").notNull(),
+  draftId: text("draftId").references(() => emailDraft.id, { onDelete: "set null" }), // Link to created draft if shouldDraft=true
+  
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+}, (t) => [
+  index("prospect_detection_bdr_idx").on(t.bdrId),
+  index("prospect_detection_team_idx").on(t.teamId),
+  index("prospect_detection_message_idx").on(t.messageId),
+  index("prospect_detection_conversation_idx").on(t.conversationId),
+  index("prospect_detection_category_idx").on(t.detectedCategory),
+  index("prospect_detection_created_idx").on(t.createdAt),
+]);

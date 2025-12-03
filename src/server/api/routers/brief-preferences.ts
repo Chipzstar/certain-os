@@ -170,7 +170,7 @@ export const briefPreferencesRouter = createTRPCRouter({
         teamId: z.string().optional(),
       })
     )
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx }) => {
       const userId = ctx.user.id;
 
       // Delete user preferences

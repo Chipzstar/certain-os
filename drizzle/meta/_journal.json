@@ -190,6 +190,13 @@
       "when": 1764252670798,
       "tag": "0026_keen_starhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1764762285548,
+      "tag": "0027_yellow_invaders",
+      "breakpoints": true
     }
   ]
 }

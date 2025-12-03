@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { TeamSettingsForm } from "~/components/team-settings-form";
 import { MappingsDashboard } from "~/app/_components/settings/mappings-dashboard";
 import { BriefPreferencesForm } from "~/components/brief-preferences-form";
+import { DraftSettingsForm } from "~/components/draft-settings-form";
 import { api } from "~/trpc/server";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
@@ -36,6 +37,11 @@ export default async function SettingsPage() {
 
   // Fetch brief preferences (server-side)
   const briefPreferences = await api.briefPreferences.get({
+    teamId: managedTeam.id
+  });
+
+  // Fetch draft settings (server-side)
+  const draftSettings = await api.drafts.getTeamDraftSettings({
     teamId: managedTeam.id
   });
 
@@ -68,6 +74,12 @@ export default async function SettingsPage() {
                   className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
                 >
                   Brief Preferences
+                </TabsTrigger>
+                <TabsTrigger
+                  value="email-drafts"
+                  className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-0 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 data-[state=active]:border-gray-900 data-[state=active]:bg-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none"
+                >
+                  Email Drafts
                 </TabsTrigger>
                 <TabsTrigger
                   value="mappings"
@@ -107,6 +119,18 @@ export default async function SettingsPage() {
                   </p>
                 </div>
                 <BriefPreferencesForm teamId={managedTeam.id} initialData={briefPreferences} />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="email-drafts" className="mt-6">
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <div className="mb-4">
+                  <h2 className="text-base font-medium text-gray-900">Email Draft Settings</h2>
+                  <p className="mt-1 text-sm text-gray-600">
+                    Configure automated email draft generation for your team
+                  </p>
+                </div>
+                <DraftSettingsForm teamId={managedTeam.id} initialData={draftSettings} />
               </div>
             </TabsContent>
 

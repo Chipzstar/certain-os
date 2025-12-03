@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { logger } from "~/lib/logger";
 import {
   accountEntity,
   call,
@@ -8,12 +9,10 @@ import {
   meeting,
   prospect,
   team,
-  teamMember,
   touchpointMapping,
-  user,
+  user
 } from "~/server/db/schema";
 import { createTRPCRouter, managerProcedure } from "../trpc";
-import { logger } from "~/lib/logger";
 
 interface TouchpointMetadata {
   emailCount?: number;
@@ -497,10 +496,10 @@ export const accountsRouter = createTRPCRouter({
       const { teamId, identifier, identifierType, accountId, prospectId } = input;
 
       // Verify team is managed by user
-      if (!managedTeamIds.includes(teamId)) {
+      if (!managedTeamIds.includes(teamId) && !ctx.isAdmin) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can only create mappings for your teams",
+          message: "You can only create mappings for your teams or as an admin",
         });
       }
 
@@ -573,23 +572,13 @@ export const accountsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      const { managedTeamIds } = ctx;
       const { teamId, limit, offset } = input;
 
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          teamMember,
-          and(eq(teamMember.teamId, team.id), eq(teamMember.userId, ctx.user.id)),
-        )
-      ;
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
-      if (!managedTeamIds.includes(teamId)) {
+      if (!managedTeamIds.includes(teamId) && !ctx.isAdmin) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can only view mappings for your teams",
+          message: "You can only view mappings for your teams or as an admin",
         });
       }
 
@@ -657,6 +646,7 @@ export const accountsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       // Get mapping to verify team access
+      const { managedTeamIds } = ctx;
       const [mapping] = await ctx.db
         .select({ teamId: touchpointMapping.teamId })
         .from(touchpointMapping)
@@ -669,21 +659,10 @@ export const accountsRouter = createTRPCRouter({
         });
       }
 
-      // Verify manager has access to this team
-      const managedTeams = await ctx.db
-        .select({ id: team.id })
-        .from(team)
-        .innerJoin(
-          sql`"certain-os_team_member"`,
-          sql`"certain-os_team_member"."teamId" = ${team.id} AND "certain-os_team_member"."userId" = ${ctx.user.id}`,
-        );
-
-      const managedTeamIds = managedTeams.map((t) => t.id);
-
-      if (!managedTeamIds.includes(mapping.teamId)) {
+      if (!managedTeamIds.includes(mapping.teamId) && !ctx.isAdmin) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can only delete mappings for your teams",
+          message: "You can only delete mappings for your teams or as an admin",
         });
       }
 

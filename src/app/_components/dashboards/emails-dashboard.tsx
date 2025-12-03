@@ -50,7 +50,7 @@ export function EmailsDashboard({
   );
 
   // Fetch email statistics with filters and caching
-  const { data: emailStats, isLoading: statsLoading } =
+  const { data: emailStats } =
     api.emails.getEmailStats.useQuery(
       {
         startDate,
