@@ -83,7 +83,6 @@ export function MeetingDetailPage({
   const [recordingUrl, setRecordingUrl] = useState<string | null>(
     initialRecordingUrl,
   );
-  const [recordingError, setRecordingError] = useState<string | null>(null);
 
   const isValidRecording = useMemo(
     () => initialRecordingValid || recordingUrl !== initialRecordingUrl,
@@ -692,24 +691,6 @@ export function MeetingDetailPage({
                       <p className="text-sm text-white/60">
                         Refreshing recording URL...
                       </p>
-                    </div>
-                  </div>
-                ) : recordingError ? (
-                  <div className="flex aspect-video items-center justify-center bg-gray-900">
-                    <div className="text-center">
-                      <p className="text-sm text-red-400">{recordingError}</p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="mt-4"
-                        onClick={() =>
-                          void refreshRecordingUrl({
-                            meetingId: meeting.id,
-                          })
-                        }
-                      >
-                        Retry
-                      </Button>
                     </div>
                   </div>
                 ) : (

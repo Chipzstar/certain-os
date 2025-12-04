@@ -208,7 +208,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       // Clean up URL
       router.replace("/integrations");
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, refetchIntegrations]);
 
   // Validate integrations on mount
   useEffect(() => {

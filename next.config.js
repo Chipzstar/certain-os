@@ -52,6 +52,7 @@ const config = {
   },
   experimental: {
     optimizePackageImports: ['@radix-ui/react-icons', 'lucide-react'],
+    // nodeMiddleware: true
   },
 };
 

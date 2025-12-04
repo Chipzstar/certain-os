@@ -463,7 +463,7 @@ export const draftsRouter = createTRPCRouter({
   // Manual draft generation
   generateDraftForEmail: protectedProcedure
     .input(z.object({ messageId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ input }) => {
       // Call Python backend to generate draft for specific email
       const response = await fetch(
         `${env.PYTHON_BACKEND_URL}/api/emails/${input.messageId}/generate-draft`,
