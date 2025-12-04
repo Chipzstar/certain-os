@@ -308,6 +308,7 @@ export const meeting = createTable("meeting", {
   booked: timestamp("booked"), // When the meeting was originally booked/scheduled
   alerts: text("alerts"), // JSON array: [{type, severity, message, createdAt}]
   probability: real("probability").default(50), // Show-up probability (0-100)
+  probabilityDrivers: text("probabilityDrivers"), // JSON: detailed breakdown with scoring factors, touchpoint counts, engagement trends
   suggestedActions: text("suggestedActions"), // JSON array: [{action, priority, dueDate?}]
 
   // Account/Prospect mapping

@@ -318,6 +318,7 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
     booked: dbMeeting.booked,
     alerts: dbMeeting.alerts,
     probability: dbMeeting.probability,
+    probabilityDrivers: dbMeeting.probabilityDrivers,
     suggestedActions: dbMeeting.suggestedActions,
     hasRecording: dbMeeting.hasRecording,
     recordingStatus: dbMeeting.recordingStatus ?? undefined,

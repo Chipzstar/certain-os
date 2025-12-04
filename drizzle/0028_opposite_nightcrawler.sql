@@ -1,0 +1,1 @@
+ALTER TABLE "certain-os_meeting" ADD COLUMN "probabilityDrivers" text;
