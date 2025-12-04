@@ -4,6 +4,28 @@ export type Attendee = {
   responseStatus: string;
 };
 
+export interface ProbabilityDrivers {
+  scoring_breakdown: {
+    historical_score: number;
+    engagement_factor: number;
+    days_factor: number;
+    invite_response_score: number;
+    time_score: number;
+    total: number;
+  };
+  touchpoint_summary: {
+    emails_sent: number;
+    emails_received: number;
+    calls_completed: number;
+    previous_meetings: number;
+    total_touchpoints: number;
+    last_contact_at: string | null;
+  };
+  last_contact_at: string | null;
+  engagement_trend: "increasing" | "stable" | "decreasing" | "unknown";
+  risk_factors: string[];
+}
+
 export interface SalesforceData {
   id: number;
   call_uuid: string;

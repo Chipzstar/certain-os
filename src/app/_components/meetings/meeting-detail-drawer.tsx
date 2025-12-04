@@ -9,6 +9,7 @@ import {
   RiMagicLine,
   RiQuestionLine,
 } from "@remixicon/react";
+import { formatDistanceToNow } from "date-fns";
 import {
   CheckCircle2,
   CircleDot,
@@ -17,7 +18,6 @@ import {
   Play,
   Video,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import {
   Accordion,
@@ -41,7 +41,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-import { labelize, safeJsonParse } from "~/lib/utils";
+import { labelize } from "~/lib/utils";
+import { type MeetingDetail } from "~/lib/types";
 import {
   formatDuration,
   formatTimestamp,
@@ -55,73 +56,8 @@ import {
 import { api } from "~/trpc/react";
 import { AccountTouchpointsSection } from "../shared/account-touchpoints-section";
 
-interface Attendee {
-  email: string;
-  name: string;
-  responseStatus: string;
-}
-
-interface ProbabilityDrivers {
-  scoring_breakdown: {
-    historical_score: number;
-    engagement_factor: number;
-    days_factor: number;
-    invite_response_score: number;
-    time_score: number;
-    total: number;
-  };
-  touchpoint_summary: {
-    emails_sent: number;
-    emails_received: number;
-    calls_completed: number;
-    previous_meetings: number;
-    total_touchpoints: number;
-    last_contact_at: string | null;
-  };
-  last_contact_at: string | null;
-  engagement_trend: "increasing" | "stable" | "decreasing" | "unknown";
-  risk_factors: string[];
-}
-
-interface Meeting {
-  id?: string; // Meeting ID for linking
-  rep: {
-    name: string;
-    avatar: string;
-  };
-  account: string | undefined;
-  accountId?: string | null; // For touchpoints section
-  time: string;
-  status: "accepted" | "pending" | "declined" | "in-progress";
-  meetingType: string;
-  showProbability: string;
-  participants: string;
-  attendees: Attendee[];
-  location: string;
-  aiRecommendations: string[];
-  booked: Date | null;
-  alerts: Array<{
-    type: string;
-    severity: "info" | "warning" | "critical";
-    message: string;
-    createdAt: Date;
-  }>;
-  probability: number | null;
-  probabilityDrivers?: string | null; // JSON string from database
-  // Recording fields
-  hasRecording?: boolean;
-  recordingStatus?: string;
-  recordingUrl?: string | null;
-  recordingDuration?: number | null;
-  transcriptData?: string | null;
-  // AI insights fields
-  aiSummary?: string | null;
-  aiActionItems?: string | null;
-  sentiment?: string | null;
-}
-
 interface MeetingDetailDrawerProps {
-  meeting: Meeting | null;
+  meeting: MeetingDetail | null;
   isUrl: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -134,19 +70,17 @@ const statusConfig = {
   "in-progress": { label: "In Progress", variant: "in-progress" as const },
 };
 
-function getProbabilityExplanation(meeting: Meeting): string {
+function getProbabilityExplanation(meeting: MeetingDetail): string {
   const probability = meeting.probability ?? 0;
-  const drivers = safeJsonParse<ProbabilityDrivers | null>(
-    meeting.probabilityDrivers,
-    null
-  );
+
 
   // If we have drivers data, use it for detailed explanation
-  if (drivers) {
+  if (meeting.probabilityDrivers) {
+    const { scoring_breakdown, touchpoint_summary, last_contact_at, engagement_trend, risk_factors } = meeting.probabilityDrivers;
     const factors: string[] = [];
 
     // Scoring breakdown factors
-    const breakdown = drivers.scoring_breakdown;
+    const breakdown = scoring_breakdown;
     if (breakdown.historical_score > 0) {
       factors.push(
         `✓ Historical show-up rate: ${((breakdown.historical_score / 40) * 100).toFixed(0)}%`,
@@ -187,11 +121,11 @@ function getProbabilityExplanation(meeting: Meeting): string {
     }
 
     // Touchpoint summary
-    const touchpoints = drivers.touchpoint_summary;
+    const touchpoints = touchpoint_summary;
     if (touchpoints.total_touchpoints > 0) {
       const touchpointParts: string[] = [];
-      const lastContact = drivers.last_contact_at
-        ? formatDistanceToNow(new Date(drivers.last_contact_at), {
+      const lastContact = last_contact_at
+        ? formatDistanceToNow(new Date(last_contact_at), {
             addSuffix: true,
           })
         : null;
@@ -225,15 +159,15 @@ function getProbabilityExplanation(meeting: Meeting): string {
     }
 
     // Engagement trend
-    if (drivers.engagement_trend === "increasing") {
+    if (engagement_trend === "increasing") {
       factors.push("✓ Engagement trending up");
-    } else if (drivers.engagement_trend === "decreasing") {
+    } else if (engagement_trend === "decreasing") {
       factors.push("⚠ Engagement trending down");
     }
 
     // Risk factors
-    if (drivers.risk_factors.length > 0) {
-      drivers.risk_factors.forEach((risk) => {
+    if (risk_factors.length > 0) {
+      risk_factors.forEach((risk) => {
         factors.push(`⚠ ${risk}`);
       });
     }
