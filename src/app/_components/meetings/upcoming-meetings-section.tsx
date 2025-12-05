@@ -5,70 +5,19 @@ import {
   isToday as isTodayFn,
   isTomorrow as isTomorrowFn,
 } from "date-fns";
-import { useMemo, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { FilterX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
 import { CustomCard } from "~/components/CustomCard";
 import { MeetingsDataTable, type MeetingsDataTableHandle } from "~/components/meetings-data-table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Button } from "~/components/ui/button";
-import type { RouterOutputs } from "~/trpc/react";
-import {
-  AIWorkflowDialog,
-  type WorkflowContext,
-} from "../modals/ai-workflow-dialog";
-import { MeetingDetailDrawer } from "./meeting-detail-drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { type MeetingDetail } from "~/lib/types";
 import { parseActionItems } from "~/lib/utils/meeting-utils";
-
+import type { RouterOutputs } from "~/trpc/react";
+import { MeetingDetailDrawer } from "./meeting-detail-drawer";
 type TeamMember = RouterOutputs["teams"]["getTeamMembers"][number];
 type DatabaseMeeting = RouterOutputs["meetings"]["getMeetings"][number];
-
-interface Attendee {
-  email: string;
-  name: string;
-  responseStatus: string;
-}
-
-interface Meeting {
-  id?: string; // Meeting ID for linking
-  rep: {
-    name: string;
-    avatar: string;
-  };
-  account: string | undefined;
-  accountId?: string | null; // For touchpoints section
-  time: string;
-  status: "accepted" | "pending" | "declined" | "in-progress";
-  meetingType: string;
-  showProbability: string;
-  participants: string;
-  attendees: Attendee[];
-  location: string;
-  aiRecommendations: string[];
-  booked: Date | null;
-  alerts: Array<{
-    type: string;
-    severity: "info" | "warning" | "critical";
-    message: string;
-    createdAt: Date;
-  }>;
-  probability: number | null;
-  suggestedActions: Array<{
-    action: string;
-    priority: "low" | "medium" | "high";
-    dueDate?: Date;
-  }>;
-  // Recording fields
-  hasRecording?: boolean;
-  recordingStatus?: string;
-  recordingUrl?: string | null;
-  recordingDuration?: number | null;
-  transcriptData?: string | null;
-  // AI insights fields
-  aiSummary?: string | null;
-  aiActionItems?: string | null;
-  sentiment?: string | null;
-}
 
 interface UpcomingMeetingsSectionProps {
   meetings: DatabaseMeeting[];
@@ -92,7 +41,7 @@ export function UpcomingMeetingsSection({
 
   // Filter for scheduled and in-progress meetings
   const upcomingMeetings = useMemo(() => {
-    return meetings.filter((m) => m.status === "scheduled" || m.status === "in-progress");
+    return meetings.filter((m) => ["scheduled", "in-progress"].includes(m.status));
   }, [meetings]);
 
   // Filter for meetings that are not scheduled or in-progress
@@ -104,7 +53,6 @@ export function UpcomingMeetingsSection({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<DatabaseMeeting | null>(null);
-  const [workflowDialogOpen, setWorkflowDialogOpen] = useState(false);
 
   function handleClearFilters() {
     if (activeTab === "upcoming") {
@@ -124,64 +72,8 @@ export function UpcomingMeetingsSection({
     router.push(`/meetings/${meeting.id}?tab=past`);
   }
 
-  // Build context for the AI workflow dialog based on selected meeting
-  const bdrName = selectedMeeting?.bdr?.name ?? "Unknown Rep";
-  const accountName = selectedMeeting?.account && typeof selectedMeeting.account === 'object' && 'name' in selectedMeeting.account && typeof selectedMeeting.account.name === 'string'
-    ? selectedMeeting.account.name
-    : "Unknown Account";
-  const workflowContext: WorkflowContext | undefined = selectedMeeting
-    ? {
-        currentState: `Upcoming Meeting - ${bdrName} with ${accountName}. ${selectedMeeting.meetingType ?? "Meeting"} scheduled for ${format(new Date(selectedMeeting.startTime), "EEE, MMM d, h:mm a")}. Status: ${selectedMeeting.status}. Show probability: ${selectedMeeting.probability ?? 50}%.`,
-        historicalPerformance: [
-          {
-            metric: "Show Probability:",
-            value: `${selectedMeeting.probability ?? 50}%`,
-          },
-          {
-            metric: "Status:",
-            value: selectedMeeting.status,
-          },
-          { metric: "Meeting Type:", value: selectedMeeting.meetingType ?? "Meeting" },
-          {
-            metric: "Suggested Actions:",
-            value: String(selectedMeeting.suggestedActions.length),
-          },
-        ],
-        executionSteps: (() => {
-          const actionItems = parseActionItems(selectedMeeting.aiActionItems);
-          const tasks = actionItems.map(item => item.task);
-          return tasks
-            .slice(0, 3)
-            .concat(
-              tasks.length > 3
-                ? ["Monitor meeting attendance and follow-up"]
-                : ["Ensure meeting preparation is complete"],
-            );
-        })(),
-        workflowSummary:
-          selectedMeeting.status === "cancelled"
-            ? "Execute re-engagement and rescheduling workflow to recover this meeting opportunity."
-            : `Prepare for ${selectedMeeting.meetingType?.toLowerCase() ?? "meeting"} with focus on AI-recommended actions.`,
-      }
-    : undefined;
-
   return (
     <>
-      <AIWorkflowDialog
-        open={workflowDialogOpen}
-        onOpenChange={setWorkflowDialogOpen}
-        workflowTitle={
-          selectedMeeting
-            ? `Meeting Prep: ${accountName}`
-            : "Meeting Preparation"
-        }
-        workflowDescription={
-          selectedMeeting
-            ? `${selectedMeeting.meetingType ?? "Meeting"} - ${format(new Date(selectedMeeting.startTime), "EEE, MMM d, h:mm a")}`
-            : "AI-powered meeting preparation"
-        }
-        context={workflowContext}
-      />
       <section className="mb-8">
         <CustomCard className="rounded-none border-l-0 border-r-0 border-t-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -240,14 +132,13 @@ export function UpcomingMeetingsSection({
         isUrl={selectedMeeting?.location?.includes("http") ?? false}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        onExecuteWorkflow={() => setWorkflowDialogOpen(true)}
       />
     </>
   );
 }
 
-// Helper to transform DatabaseMeeting to Meeting format for the drawer
-function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
+// Helper to transform DatabaseMeeting to MeetingDetail format for the drawer
+function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): MeetingDetail {
   const meetingTime = new Date(dbMeeting.startTime);
   let timeDisplay = format(meetingTime, "P");
   
@@ -318,7 +209,7 @@ function transformMeetingForDrawer(dbMeeting: DatabaseMeeting): Meeting {
     booked: dbMeeting.booked,
     alerts: dbMeeting.alerts,
     probability: dbMeeting.probability,
-    suggestedActions: dbMeeting.suggestedActions,
+    probabilityDrivers: dbMeeting.probabilityDrivers,
     hasRecording: dbMeeting.hasRecording,
     recordingStatus: dbMeeting.recordingStatus ?? undefined,
     recordingUrl: dbMeeting.recordingUrl,

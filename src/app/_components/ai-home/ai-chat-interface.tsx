@@ -141,7 +141,7 @@ export function AIChatInterface() {
 
             {/* Thinking Steps */}
             <div className="space-y-4">
-              {thinkingSteps.map((step, idx) => (
+              {thinkingSteps.map((step) => (
                 <div
                   key={step.id}
                   className={cn(

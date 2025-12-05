@@ -17,7 +17,6 @@ import {
 import { api } from "~/trpc/react";
 import { toast } from "sonner";
 import { Loader2, Video, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
-import { errorUtil } from "node_modules/zod/v3/helpers/errorUtil.cjs";
 import { logger } from "~/lib/logger";
 
 /**

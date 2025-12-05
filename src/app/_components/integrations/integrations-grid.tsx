@@ -152,9 +152,6 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
   });
   const [slackEmail, setSlackEmail] = useState("");
   const [salesloftEmail, setSalesloftEmail] = useState("");
-  const [linkingIntegrationId, setLinkingIntegrationId] = useState<
-    "slack" | "salesloft" | null
-  >(null);
 
   //Queries
   const {
@@ -211,7 +208,7 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       // Clean up URL
       router.replace("/integrations");
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, refetchIntegrations]);
 
   // Validate integrations on mount
   useEffect(() => {
@@ -469,7 +466,6 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       logger.info("Slack linking result:", result);
       toast.success("Successfully linked Slack account!");
       setSlackEmail("");
-      setLinkingIntegrationId(null);
       if (settingsOpen) {
         handleCloseSettings();
       }
@@ -491,7 +487,6 @@ export function IntegrationsGrid({ _integrationsData }: IntegrationsGridProps) {
       logger.info("Salesloft linking result:", result);
       toast.success("Successfully linked Salesloft account!");
       setSalesloftEmail("");
-      setLinkingIntegrationId(null);
       if (settingsOpen) {
         handleCloseSettings();
       }

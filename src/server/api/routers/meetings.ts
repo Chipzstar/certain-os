@@ -4,7 +4,7 @@ import { z } from "zod";
 import { syncCalendar } from "~/lib/python-client";
 import { calculatePercentageChange } from "~/lib/utils";
 import { accountEntity, meeting, meetingFeedback, prospect, user } from "~/server/db/schema";
-import type { Attendee, MeetingAlert, SuggestedAction, TranscriptData } from "~/server/types";
+import type { Attendee, MeetingAlert, ProbabilityDrivers, SuggestedAction, TranscriptData } from "~/server/types";
 import { getManagedTeamMemberIds } from "../helpers/team-context";
 import { createTRPCRouter, managerProcedure } from "../trpc";
 import { processRecallTranscript, type RecallTranscriptSegment, groupConsecutiveSpeakerSegments } from "~/lib/transcript-processor";
@@ -123,6 +123,7 @@ export const meetingsRouter = createTRPCRouter({
         account: account ?? undefined,
         prospect: prospectData ?? undefined,
         attendees: safeJsonParse<Array<Attendee>>(m.attendees, []),
+        probabilityDrivers: safeJsonParse<ProbabilityDrivers | null>(m.probabilityDrivers, null),
         aiActionItems: m.aiActionItems, // Keep as JSON string, parse in component
         alerts: safeJsonParse<Array<MeetingAlert>>(m.alerts, []),
         suggestedActions: safeJsonParse<Array<SuggestedAction>>(m.suggestedActions, []),
@@ -194,6 +195,7 @@ export const meetingsRouter = createTRPCRouter({
         prospect: prospectData ?? undefined,
         feedback: feedback ?? undefined,
         attendees: safeJsonParse<Array<Attendee>>(m.attendees, []),
+        probabilityDrivers: safeJsonParse<ProbabilityDrivers | null>(m.probabilityDrivers, null),
         aiActionItems: m.aiActionItems, // Keep as JSON string, parse in component
         alerts: safeJsonParse<Array<MeetingAlert>>(m.alerts, []),
         suggestedActions: safeJsonParse<Array<SuggestedAction>>(m.suggestedActions, []),

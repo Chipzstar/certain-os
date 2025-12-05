@@ -16,6 +16,7 @@ import {
   handleTranscriptFailed,
   handleSalesforceNoteCreated,
   handleSalesforceNoteFailed,
+  handleShowUpProbabilityUpdated,
 } from "./handlers";
 
 /**
@@ -37,6 +38,9 @@ import {
  * - recording_processed: Recording is processed
  * - recording_insights_ready: AI insights generated from recording
  * - recording_failed: Recording failed
+ * 
+ * Show-Up Probability Events:
+ * - show_up_probability_updated: Show-up probability recalculated for meeting
  */
 
 /**
@@ -127,6 +131,9 @@ export async function POST(request: NextRequest) {
         break;
       case "salesforce_note_failed":
         await handleSalesforceNoteFailed(payload.data);
+        break;
+      case "show_up_probability_updated":
+        await handleShowUpProbabilityUpdated(payload.data);
         break;
       default:
         logger.warn("Unknown webhook event type", { event: payload.event });

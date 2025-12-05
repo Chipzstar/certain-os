@@ -18,6 +18,7 @@ export const WebhookEventSchema = z.enum([
   "insights_generated",
   "salesforce_note_created",
   "salesforce_note_failed",
+  "show_up_probability_updated", // Show-up probability recalculation
 ]);
 
 /**
@@ -49,6 +50,13 @@ export const WebhookPayloadSchema = z.object({
     touchpoint_id: z.string().uuid().optional(),
     notes_created: z.number().optional(),
     notes_failed: z.number().optional(),
+    // Show-up probability fields
+    prospect_id: z.string().uuid().optional(),
+    old_probability: z.number().optional(),
+    new_probability: z.number().optional(),
+    probability_change: z.number().optional(),
+    drivers: z.record(z.unknown()).optional(), // Full drivers breakdown JSON
+    trigger_reason: z.string().optional(), // Why recalculation was triggered
   }),
 });
 

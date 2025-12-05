@@ -371,7 +371,7 @@ export function generateSlackOAuthUrl(config: {
   scopes?: string[]; // Bot scopes
   userScopes?: string[]; // User scopes
 }): string {
-  const defaultBotScopes = "chat:write,users:read,users:read.email,groups:write,im:write,mpim:write,team:read";
+  const defaultBotScopes = "chat:write,chat:write.public,users:read,users:read.email,groups:write,im:write,mpim:write,team:read";
   const defaultUserScopes = "channels:write";
   
   const params = new URLSearchParams({

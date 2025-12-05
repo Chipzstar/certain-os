@@ -10,6 +10,8 @@ import { onboardingRouter } from "./routers/onboarding";
 import { integrationsRouter } from "./routers/integrations";
 import { accountsRouter } from "./routers/accounts";
 import { agentsRouter } from "./routers/agents";
+import { briefPreferencesRouter } from "./routers/brief-preferences";
+import { draftsRouter } from "./routers/drafts";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -33,6 +35,8 @@ export const appRouter = createTRPCRouter({
   integrations: integrationsRouter,
   accounts: accountsRouter,
   agents: agentsRouter,
+  briefPreferences: briefPreferencesRouter,
+  drafts: draftsRouter,
 });
 
 // export type definition of API

@@ -30,3 +30,5 @@ export {
   handleSalesforceNoteCreated,
   handleSalesforceNoteFailed,
 } from "./salesforce-note-handlers";
+
+export { handleShowUpProbabilityUpdated } from "./show-up-probability-handlers";
