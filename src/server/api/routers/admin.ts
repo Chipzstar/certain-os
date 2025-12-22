@@ -1,6 +1,6 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, notInArray } from "drizzle-orm";
 import { user, team, teamMember } from "~/server/db/schema";
-import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { createTRPCRouter, protectedProcedure, managerProcedure } from "../trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "crypto";
@@ -57,6 +57,58 @@ export const adminRouter = createTRPCRouter({
     }),
 
   /**
+   * Get users who are not part of any team (not managers and not team members)
+   */
+  getUsersWithoutTeams: managerProcedure
+    .query(async ({ ctx }) => {
+      // Get all user IDs who are managers
+      const managerIds = await ctx.db
+        .select({ userId: team.managerId })
+        .from(team);
+
+      // Get all user IDs who are team members
+      const memberIds = await ctx.db
+        .select({ userId: teamMember.userId })
+        .from(teamMember);
+
+      // Combine and get unique IDs
+      const allTeamUserIds = [
+        ...new Set([
+          ...managerIds.map((m) => m.userId),
+          ...memberIds.map((m) => m.userId),
+        ]),
+      ];
+
+      // logger.debug("allTeamUserIds", allTeamUserIds);
+
+      // If all users are in teams, return empty array
+      if (allTeamUserIds.length === 0) {
+        // Get all users
+        const allUsers = await ctx.db
+          .select({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+          })
+          .from(user)
+
+        return allUsers;
+      }
+
+      // Get users who are not in any team
+      const usersWithoutTeams = await ctx.db
+        .select({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        })
+        .from(user)
+        .where(notInArray(user.id, allTeamUserIds));
+
+      return usersWithoutTeams;
+    }),
+
+  /**
    * Create a new team with a user as manager
    */
   createTeamWithManager: protectedProcedure
@@ -86,6 +138,34 @@ export const adminRouter = createTRPCRouter({
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Manager user not found",
+        });
+      }
+
+      // Check if user is already a manager of another team
+      const existingManager = await ctx.db
+        .select({ id: team.id })
+        .from(team)
+        .where(eq(team.managerId, input.managerId))
+        .limit(1);
+
+      if (existingManager.length > 0) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "User is already a manager of another team",
+        });
+      }
+
+      // Check if user is already a team member
+      const existingMember = await ctx.db
+        .select({ id: teamMember.id })
+        .from(teamMember)
+        .where(eq(teamMember.userId, input.managerId))
+        .limit(1);
+
+      if (existingMember.length > 0) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "User is already a member of a team",
         });
       }
 

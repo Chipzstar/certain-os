@@ -20,6 +20,7 @@ const publicInvitePaths = [
 ];
 
 const publicPaths = [
+  '/maintenance',
   "/zoom-integration",
   "/api/cron/refresh-tokens",
 ];

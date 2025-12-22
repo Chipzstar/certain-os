@@ -10,7 +10,9 @@ import {
 import { auth } from "~/lib/auth";
 import { api } from "~/trpc/server";
 import { CreateUserForm } from "./create-user-form";
+import { CreateTeamForm } from "./create-team-form";
 import { UsersTableWrapper } from "./users-table-wrapper";
+import { logger } from "~/lib/logger";
 
 interface User {
   id: string;
@@ -44,7 +46,7 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const searchQuery = params.search ?? "";
   const currentPage = parseInt(params.page ?? "1", 10);
-  const usersPerPage = 9;
+  const usersPerPage = 15;
 
   // Fetch users using Better Auth admin API
   const usersData = await auth.api.listUsers({
@@ -66,6 +68,9 @@ export default async function AdminUsersPage({
   // Fetch teams using tRPC
   const teams = await api.admin.getAllTeams();
 
+  // Fetch users without teams
+  const usersWithoutTeams = await api.admin.getUsersWithoutTeams();
+
   return (
     <div className="mx-auto space-y-8 p-8">
       <div>
@@ -75,9 +80,10 @@ export default async function AdminUsersPage({
 
       {/* Two Column Layout */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Left Column - Create User */}
+        {/* Left Column - Create User and Team */}
         <div className="space-y-8">
           <CreateUserForm teams={teams} />
+          <CreateTeamForm usersWithoutTeams={usersWithoutTeams} />
         </div>
 
         {/* Right Column - Users List */}

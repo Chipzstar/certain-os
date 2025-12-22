@@ -73,3 +73,30 @@ export async function removeUser(userId: string) {
     };
   }
 }
+
+export async function createTeamWithManager({
+  teamName,
+  managerId,
+}: {
+  teamName: string;
+  managerId: string;
+}) {
+  try {
+    await api.admin.createTeamWithManager({
+      teamName,
+      managerId,
+    });
+
+    revalidatePath("/admin/users");
+    return {
+      success: true,
+      message: "Team created successfully with manager assigned",
+    };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      message:
+        error instanceof Error ? error.message : "An unexpected error occurred",
+    };
+  }
+}

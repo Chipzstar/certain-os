@@ -129,7 +129,7 @@ export const google = createGoogleGenerativeAI({
   apiKey: process.env.GOOGLE_AI_API_KEY,
 });
 
-export const model = google("gemini-2.0-flash-exp");
+export const model = google("gemini-2.5-flash-lite");
 ```
 
 ### 3. Create API Route
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
   
   const result = await google.generateText({
-    model: "gemini-2.0-flash-exp",
+    model: "gemini-2.5-flash-lite",
     messages,
     stream: true,
   });
