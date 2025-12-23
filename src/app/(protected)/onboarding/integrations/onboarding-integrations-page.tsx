@@ -102,7 +102,7 @@ export function OnboardingIntegrationsPage({
   } = api.onboarding.completeOnboarding.useMutation({
     onSuccess: () => {
       toast.success("Onboarding completed! Welcome to CertainAI");
-      router.push("/");
+      router.replace("/");
     },
     onError: (error) => {
       toast.error("Failed to complete onboarding");
