@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "~/lib/auth";
 import { OnboardingIntegrationsPage } from "./onboarding-integrations-page";
+import { env } from "~/env";
 
 export default async function IntegrationsOnboardingPage() {
   const session = await auth.api.getSession({
@@ -17,5 +18,5 @@ export default async function IntegrationsOnboardingPage() {
     redirect("/meetings");
   }
 
-  return <OnboardingIntegrationsPage />;
+  return <OnboardingIntegrationsPage environment={env.DOPPLER_ENVIRONMENT}/>;
 }

@@ -19,7 +19,14 @@ import Image from "next/image";
 import { logger } from "~/lib/logger";
 
 interface Integration {
-  id: "gmail" | "calendar" | "salesforce" | "slack" | "hubspot" | "zoom" | "salesloft";
+  id:
+    | "gmail"
+    | "calendar"
+    | "salesforce"
+    | "slack"
+    | "hubspot"
+    | "zoom"
+    | "salesloft";
   name: string;
   icon: string;
   iconBg: string;
@@ -78,7 +85,11 @@ const requiredIntegrations: Integration[] = [
   },
 ];
 
-export function OnboardingIntegrationsPage() {
+export function OnboardingIntegrationsPage({
+  environment,
+}: {
+  environment: string;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [slackEmail, setSlackEmail] = useState("");
@@ -103,8 +114,10 @@ export function OnboardingIntegrationsPage() {
     api.onboarding.disconnectIntegration.useMutation();
   const { mutateAsync: linkSlackUser, isPending: linkSlackUserPending } =
     api.onboarding.linkSlackUser.useMutation();
-  const { mutateAsync: linkSalesloftUser, isPending: linkSalesloftUserPending } =
-    api.onboarding.linkSalesloftUser.useMutation();
+  const {
+    mutateAsync: linkSalesloftUser,
+    isPending: linkSalesloftUserPending,
+  } = api.onboarding.linkSalesloftUser.useMutation();
 
   // Handle OAuth callback results
   useEffect(() => {
@@ -161,7 +174,9 @@ export function OnboardingIntegrationsPage() {
         }
 
         if (!progress?.isManager) {
-          toast.error("Only team managers can connect Salesloft for the company");
+          toast.error(
+            "Only team managers can connect Salesloft for the company",
+          );
           return;
         }
       }
@@ -346,7 +361,7 @@ export function OnboardingIntegrationsPage() {
                       </CardTitle>
                       {integration.required && (
                         <span className="text-xs font-medium text-orange-600">
-                          Required{'\u00A0'}
+                          Required{"\u00A0"}
                         </span>
                       )}
                       {(isSalesforce || isSlack || isSalesloft) && (
@@ -455,7 +470,9 @@ export function OnboardingIntegrationsPage() {
                         )}
                       </Button>
                     </div>
-                  ) : salesforceNotManager || slackNotManager || salesloftNotManager ? (
+                  ) : salesforceNotManager ||
+                    slackNotManager ||
+                    salesloftNotManager ? (
                     <div className="space-y-2">
                       <div className="text-center text-sm text-gray-500">
                         Ask your team manager to connect
@@ -492,13 +509,15 @@ export function OnboardingIntegrationsPage() {
 
         {/* Action Buttons */}
         <div className="flex flex-col justify-center gap-4 sm:flex-row">
-          <Button
-            variant="outline"
-            onClick={handleSkipForNow}
-            className="sm:order-2"
-          >
-            Skip for now
-          </Button>
+          {environment !== "prd" && (
+            <Button
+              variant="outline"
+              onClick={handleSkipForNow}
+              className="sm:order-2"
+            >
+              Skip for now
+            </Button>
+          )}
           <Button
             onClick={handleCompleteSetup}
             disabled={

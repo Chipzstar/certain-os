@@ -36,6 +36,9 @@ export const env = createEnv({
     TRUSTED_ORIGINS: z.string().default("").transform((val) => val.split(",")),
     WEBHOOK_SECRET: z.string(), // Shared secret for webhook signature verification
     DEV_WEBHOOK_BASE_URL: z.string().url().optional(),
+    DOPPLER_PROJECT: z.string(),
+    DOPPLER_ENVIRONMENT: z.enum(["loc", "dev", "stg", "prd"]).default("loc"),
+    DOPPLER_CONFIG: z.string(),
   },
 
   /**
@@ -80,6 +83,9 @@ export const env = createEnv({
     TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS,
     WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
     DEV_WEBHOOK_BASE_URL: process.env.DEV_WEBHOOK_BASE_URL,
+    DOPPLER_PROJECT: process.env.DOPPLER_PROJECT,
+    DOPPLER_ENVIRONMENT: process.env.DOPPLER_ENVIRONMENT,
+    DOPPLER_CONFIG: process.env.DOPPLER_CONFIG
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
