@@ -12,7 +12,7 @@ import {
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Progress } from "~/components/ui/progress";
-import { CheckCircle, ExternalLink, Loader2 } from "lucide-react";
+import { CheckCircle, ExternalLink, Loader2, Video } from "lucide-react";
 import { api } from "~/trpc/react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -26,9 +26,11 @@ interface Integration {
     | "slack"
     | "hubspot"
     | "zoom"
-    | "salesloft";
+    | "salesloft"
+    | "recording";
   name: string;
-  icon: string;
+  icon?: string;
+  iconComponent?: React.ReactNode;
   iconBg: string;
   description: string;
   required: boolean;
@@ -50,6 +52,14 @@ const requiredIntegrations: Integration[] = [
     iconBg: "bg-blue-50",
     description: "Track your meetings and schedule management",
     required: true,
+  },
+  {
+    id: "recording",
+    name: "Meeting Recording",
+    iconComponent: <Video className="h-6 w-6 text-white" />,
+    iconBg: "bg-gradient-to-br from-blue-500 to-blue-600",
+    description: "Automatically record and transcribe your meetings with AI",
+    required: false,
   },
   {
     id: "salesforce",
@@ -119,6 +129,36 @@ export function OnboardingIntegrationsPage({
     isPending: linkSalesloftUserPending,
   } = api.onboarding.linkSalesloftUser.useMutation();
 
+  // Calendar Recording Logic
+  const { data: recordingStatus, refetch: refetchRecordingStatus } =
+    api.integrations.getCalendarRecordingStatus.useQuery();
+  const { mutateAsync: connectRecording, isPending: connectRecordingPending } =
+    api.integrations.connectCalendarForRecording.useMutation({
+      onSuccess: () => {
+        toast.success("Meeting recording enabled successfully!");
+        void refetchRecordingStatus();
+      },
+      onError: (error) => {
+        toast.error("Failed to enable recording", {
+          description: error.message,
+        });
+      },
+    });
+  const {
+    mutateAsync: disconnectRecording,
+    isPending: disconnectRecordingPending,
+  } = api.integrations.disconnectCalendarRecording.useMutation({
+    onSuccess: () => {
+      toast.success("Meeting recording disabled");
+      void refetchRecordingStatus();
+    },
+    onError: (error) => {
+      toast.error("Failed to disable recording", {
+        description: error.message,
+      });
+    },
+  });
+
   // Handle OAuth callback results
   useEffect(() => {
     const connected = searchParams.get("connected");
@@ -181,6 +221,12 @@ export function OnboardingIntegrationsPage({
         }
       }
 
+      // Special handling for Meeting Recording
+      if (integration.id === "recording") {
+        await connectRecording({ provider: "google" });
+        return;
+      }
+
       toast.info(`Connecting to ${integration.name}...`);
 
       // Each integration has its own OAuth flow
@@ -229,6 +275,15 @@ export function OnboardingIntegrationsPage({
   };
 
   const handleDisconnect = async (integration: Integration) => {
+    if (integration.id === "recording") {
+      try {
+        await disconnectRecording();
+      } catch (error) {
+        console.error("Recording disconnection error:", error);
+      }
+      return;
+    }
+
     try {
       await disconnectIntegration.mutateAsync({
         provider: integration.id,
@@ -299,10 +354,24 @@ export function OnboardingIntegrationsPage({
         {/* Integrations Grid */}
         <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {requiredIntegrations.map((integration) => {
-            const isConnected = progress.connectedIntegrations.includes(
-              integration.id,
-            );
-            const isConnecting = connectIntegration.isPending;
+            // Only show recording if calendar is connected
+            if (
+              integration.id === "recording" &&
+              !progress.connectedIntegrations.includes("calendar")
+            ) {
+              return null;
+            }
+
+            const isRecording = integration.id === "recording";
+            const isConnected = isRecording
+              ? recordingStatus?.isConnected
+              : (progress.connectedIntegrations as string[]).includes(
+                  integration.id,
+                );
+
+            const isConnecting = isRecording
+              ? connectRecordingPending
+              : connectIntegration.isPending;
 
             // Special handling for Salesforce
             const isSalesforce = integration.id === "salesforce";
@@ -348,12 +417,14 @@ export function OnboardingIntegrationsPage({
                     <div
                       className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.iconBg}`}
                     >
-                      <Image
-                        src={integration.icon}
-                        alt={integration.name}
-                        width={24}
-                        height={24}
-                      />
+                      {integration.iconComponent ?? (
+                        <Image
+                          src={integration.icon!}
+                          alt={integration.name}
+                          width={24}
+                          height={24}
+                        />
+                      )}
                     </div>
                     <div className="flex-1">
                       <CardTitle className="text-lg">
@@ -370,7 +441,7 @@ export function OnboardingIntegrationsPage({
                         </span>
                       )}
                     </div>
-                    {(isConnected || salesforceAlreadyConnected) && (
+                    {(isConnected ?? salesforceAlreadyConnected) && (
                       <CheckCircle className="h-5 w-5 text-green-500" />
                     )}
                   </div>
@@ -408,11 +479,27 @@ export function OnboardingIntegrationsPage({
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDisconnect(integration)}
-                          disabled={disconnectIntegration.isPending}
+                          onClick={() => {
+                            if (isRecording) {
+                              void disconnectRecording();
+                            } else {
+                              void handleDisconnect(integration);
+                            }
+                          }}
+                          disabled={
+                            isRecording
+                              ? disconnectRecordingPending
+                              : disconnectIntegration.isPending
+                          }
                           className="w-full"
                         >
-                          {disconnectIntegration.isPending ? (
+                          {isRecording ? (
+                            disconnectRecordingPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              "Disable Recording"
+                            )
+                          ) : disconnectIntegration.isPending ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             "Disconnect"
@@ -435,7 +522,7 @@ export function OnboardingIntegrationsPage({
                       />
                       <Button
                         onClick={handleLinkSlack}
-                        disabled={linkSlackUserPending ?? !slackEmail}
+                        disabled={linkSlackUserPending || !slackEmail}
                         className="w-full"
                       >
                         {linkSlackUserPending ? (
@@ -460,7 +547,7 @@ export function OnboardingIntegrationsPage({
                       />
                       <Button
                         onClick={handleLinkSalesloft}
-                        disabled={linkSalesloftUserPending ?? !salesloftEmail}
+                        disabled={linkSalesloftUserPending || !salesloftEmail}
                         className="w-full"
                       >
                         {linkSalesloftUserPending ? (
@@ -493,10 +580,12 @@ export function OnboardingIntegrationsPage({
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          {isSalesforce || isSlack || isSalesloft
+                          {isRecording ? "Enable Recording" : isSalesforce || isSlack || isSalesloft
                             ? "Connect for Company"
                             : "Connect"}
-                          <ExternalLink className="ml-2 h-4 w-4" />
+                          {!isRecording && (
+                            <ExternalLink className="ml-2 h-4 w-4" />
+                          )}
                         </>
                       )}
                     </Button>

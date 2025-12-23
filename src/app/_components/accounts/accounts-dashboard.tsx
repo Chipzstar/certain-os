@@ -195,76 +195,93 @@ export function AccountsDashboard({ initialData }: AccountsDashboardProps) {
             </div>
           ) : (
             <div className="space-y-3">
-              {accounts.map((item) => (
-                <Button
-                  key={item.account.id}
-                  variant="ghost"
-                  className="h-auto w-full justify-start p-4 hover:bg-gray-50"
-                  onClick={() => handleAccountClick(item.account.id)}
-                >
-                  <div className="flex w-full items-center gap-4">
-                    {/* Account Info */}
-                    <div className="flex-1 text-left">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-900">
-                          {item.account.name}
-                        </span>
-                        {item.account.domain && (
-                          <span className="text-sm text-gray-500">
-                            ({item.account.domain})
+              {accounts.map((item) => {
+                const imageUrl = item.account.imageUrl;
+                const domain = item.account.domain;
+                const faviconUrl = imageUrl ?? (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : undefined);
+                console.log(faviconUrl);
+                return (
+                  <Button
+                    key={item.account.id}
+                    variant="ghost"
+                    className="h-auto w-full justify-start p-4 hover:bg-gray-50"
+                    onClick={() => handleAccountClick(item.account.id)}
+                  >
+                    <div className="flex w-full items-center gap-4">
+                      {/* Account Info */}
+                      <div className="flex-1 text-left">
+                        <div className="flex items-center gap-2">
+                          {faviconUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={faviconUrl}
+                              alt={item.account.name}
+                              className="h-5 w-5 shrink-0 rounded"
+                              onError={(e) => {
+                                // Hide image on error
+                                e.currentTarget.style.display = "none";
+                              } } />
+                          )}
+                          <span className="font-semibold text-gray-900">
+                            {item.account.name}
                           </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex items-center gap-3 text-xs text-gray-500">
-                        {item.account.industry && (
-                          <span>{item.account.industry}</span>
-                        )}
-                        {item.prospectCount > 0 && (
-                          <span>• {item.prospectCount} prospects</span>
-                        )}
-                        {item.account.totalTouchpoints > 0 && (
-                          <span>• {item.account.totalTouchpoints} touchpoints</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Engagement Score */}
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-                          Engagement
-                        </p>
-                        <div className="mt-1 flex items-center gap-2">
-                          <Badge
-                            className={getEngagementColor(item.account.engagementScore)}
-                          >
-                            {item.account.engagementScore?.toFixed(0) ?? "N/A"}
-                          </Badge>
-                          {item.account.engagementTrend && (
-                            <span
-                              className={`text-lg ${getTrendColor(item.account.engagementTrend)}`}
-                            >
-                              {getTrendIcon(item.account.engagementTrend)}
+                          {item.account.domain && (
+                            <span className="text-sm text-gray-500">
+                              ({item.account.domain})
                             </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center gap-3 text-xs text-gray-500">
+                          {item.account.industry && (
+                            <span>{item.account.industry}</span>
+                          )}
+                          {item.prospectCount > 0 && (
+                            <span>• {item.prospectCount} prospects</span>
+                          )}
+                          {item.account.totalTouchpoints > 0 && (
+                            <span>• {item.account.totalTouchpoints} touchpoints</span>
                           )}
                         </div>
                       </div>
 
-                      {/* Last Touched */}
-                      {item.account.lastTouchedAt && (
+                      {/* Engagement Score */}
+                      <div className="flex items-center gap-3">
                         <div className="text-right">
                           <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-                            Last Touch
+                            Engagement
                           </p>
-                          <p className="mt-1 text-sm text-gray-700">
-                            {new Date(item.account.lastTouchedAt).toLocaleDateString()}
-                          </p>
+                          <div className="mt-1 flex items-center gap-2">
+                            <Badge
+                              className={getEngagementColor(item.account.engagementScore)}
+                            >
+                              {item.account.engagementScore?.toFixed(0) ?? "N/A"}
+                            </Badge>
+                            {item.account.engagementTrend && (
+                              <span
+                                className={`text-lg ${getTrendColor(item.account.engagementTrend)}`}
+                              >
+                                {getTrendIcon(item.account.engagementTrend)}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      )}
+
+                        {/* Last Touched */}
+                        {item.account.lastTouchedAt && (
+                          <div className="text-right">
+                            <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+                              Last Touch
+                            </p>
+                            <p className="mt-1 text-sm text-gray-700">
+                              {new Date(item.account.lastTouchedAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </Button>
-              ))}
+                  </Button>
+                );
+              })}
             </div>
           )}
         </CustomCard>

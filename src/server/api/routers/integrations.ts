@@ -850,7 +850,7 @@ export const integrationsRouter = createTRPCRouter({
         const calendarData = await recallClient.createCalendar(
           refreshToken,
           input.provider,
-          userEmail ?? undefined
+          userEmail
         );
 
         // Update database with Recall calendar ID

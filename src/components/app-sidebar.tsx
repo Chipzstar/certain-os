@@ -3,6 +3,7 @@
 import {
   RiAlarmWarningLine,
   RiBrush2Line,
+  RiBuilding2Line,
   RiFileTextLine,
   RiHeartPulseLine,
   RiHomeLine,
@@ -133,7 +134,12 @@ const settingsItems = [
 
 const adminItems = [
   {
-    title: "User Management",
+    title: "Accounts",
+    url: "/accounts",
+    icon: RiBuilding2Line,
+  },
+  {
+    title: "Users",
     url: "/admin/users",
     icon: RiShieldUserLine,
   },

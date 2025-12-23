@@ -5,6 +5,7 @@
  * meeting recording. It's used by the integrations tRPC router.
  */
 
+import 'server-only';
 import axios, { AxiosError, type AxiosInstance } from "axios";
 import { env } from "~/env";
 import { logger } from "~/lib/logger";
@@ -33,7 +34,7 @@ export class RecallAIClient {
     this.client = axios.create({
       baseURL: RECALL_AI_API_URL,
       headers: {
-        "Authorization": `Token ${key}`,
+        "Authorization": `${key}`,
         "Content-Type": "application/json",
       },
       timeout: 30000,
@@ -65,12 +66,13 @@ export class RecallAIClient {
       const oauthClientSecret = provider === "microsoft" 
         ? env.MICROSOFT_OAUTH_CLIENT_SECRET 
         : env.GOOGLE_OAUTH_CLIENT_SECRET;
-
+        
       const response = await this.client.post("/calendars/", {
         platform: platformMap[provider],
         oauth_client_id: oauthClientId,
         oauth_client_secret: oauthClientSecret,
         oauth_refresh_token: refreshToken,
+        oauth_email: userEmail,
       });
 
       const calendarData = response.data as { id: string; platform: string };
@@ -89,6 +91,7 @@ export class RecallAIClient {
         provider: provider,
       };
     } catch (error) {
+      console.error((error as AxiosError)?.response?.data);
       logger.error("Failed to create Recall.ai calendar", {
         message: error instanceof AxiosError ? error.message : String(error),
         error: error instanceof AxiosError ? error.response?.data as Record<string, unknown> : null,
