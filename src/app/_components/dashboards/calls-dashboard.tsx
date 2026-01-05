@@ -39,7 +39,7 @@ export function CallsDashboard({
   teamMembers,
   initialCallStats,
 }: CallsDashboardProps) {
-  const [timeFilter, setTimeFilter] = useState<TimeRange>("30d");
+  const [timeFilter, setTimeFilter] = useState<TimeRange>("90d");
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Get date range from time filter - memoize to prevent recreating Date objects
