@@ -149,7 +149,7 @@ export function AppSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
   const { data: session } = useSession();
-  const isAdmin = session?.user?.role === "admin";
+  const isAdmin = session?.user?.role === "admin" || session?.session?.impersonatedBy;
   const router = useRouter();
 
   return (
